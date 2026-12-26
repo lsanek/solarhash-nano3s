@@ -1,6 +1,16 @@
 # SolarHash – firmware pro Avalon Nano 3S
 
-**[Stáhnout hotový firmware](https://solarhash.cz/firmware-nano3s)** · **[Download (English)](https://solarhash.cz/firmware-nano3s-en)**
+## Ke stažení / Download
+
+**[SolarHash 1.0.2 – ZIP (83 MB)](https://github.com/lsanek/solarhash-nano3s/raw/main/download/SolarHash-Nano3S-1.0.2.zip)**
+
+SHA-256: `e79f98a41585b927be64034a4914e205549fbdb0864baa5c8e475e9f0d68d466`
+
+V balíčku / In the package:
+- Česky: `NAVOD.html`, `1-INSTALACE.bat`, `2-NAVRAT-K-PUVODNIMU.bat`
+- English: `MANUAL-EN.html`, `1-INSTALL-EN.bat`, `2-RESTORE-EN.bat`
+
+Web: [solarhash.cz](https://solarhash.cz/firmware-nano3s) · [English](https://solarhash.cz/firmware-nano3s-en)
 
 | Zdarma / Free | Placené / Paid (od / from 5 000 sats, Lightning, per Nano) |
 |---|---|
