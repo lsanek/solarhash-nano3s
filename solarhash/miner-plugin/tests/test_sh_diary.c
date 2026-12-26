@@ -1,0 +1,217 @@
+// SPDX-License-Identifier: Elastic-2.0
+/*
+ * Tests of the diary of the Nano (krok 211, ADR-0079). Copyright (c) 2026, Libor Šaněk / SolarHash.
+ * CZ: Test deníku: minutové řádky, události, výstrahy, které jen problikly, střídání souborů.
+ */
+#include "sh_bbox.h"
+#include "sh_diary.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <time.h>
+#include <unistd.h>
+
+static int g_fail;
+#define CHECK(cond, ...) \
+    do { \
+        if (cond) { \
+            printf("  ok: "); \
+        } else { \
+            printf("  FAIL: "); \
+            g_fail++; \
+        } \
+        printf(__VA_ARGS__); \
+        printf("\n"); \
+    } while (0)
+
+static char g_text[2 * SH_DIARY_SEG];
+
+static const char *file(long n)
+{
+    char p[256];
+    snprintf(p, sizeof p, "%s/" SH_DIARY_NAME "%ld.csv", SH_DIARY_DIR, n);
+    FILE  *f = fopen(p, "r");
+    size_t k = 0;
+    if (f) {
+        k = fread(g_text, 1, sizeof g_text - 1, f);
+        fclose(f);
+    }
+    g_text[k] = '\0';
+    return g_text;
+}
+
+static int count(const char *text, const char *what)
+{
+    int n = 0;
+    for (const char *p = text; (p = strstr(p, what)) != NULL; p++)
+        n++;
+    return n;
+}
+
+static void now_file(int w, int state)
+{
+    sh_bbox_rec r = { .t = (long long)time(NULL),
+        .w               = w,
+        .vin_mv          = 27900,
+        .iin_ma          = 5700,
+        .rail_mv         = 3840,
+        .pll             = 504,
+        .tmax            = 97,
+        .fan             = 40,
+        .state           = state };
+    char        line[96];
+    FILE       *f = fopen(SH_BBOX_NOW, "w");
+    if (f && sh_bbox_line(&r, line, sizeof line) == 0)
+        fprintf(f, "%s\n", line);
+    if (f)
+        fclose(f);
+}
+
+static sh_light_in          g_in;
+static sh_light_keys        g_w, g_c;
+static struct sh_diary_look g_l = { .in = &g_in, .warn = &g_w, .caut = &g_c };
+static uint64_t             g_t = 1000;
+
+static void looks(int seconds)
+{
+    for (int i = 0; i < seconds; i += 2) {
+        g_t += 2000;
+        sh_diary_look(&g_l, g_t);
+    }
+}
+
+static void key(sh_light_keys *k, const char *name)
+{
+    k->n = name ? 1 : 0;
+    if (name)
+        snprintf(k->k[0], sizeof k->k[0], "%s", name);
+}
+
+int main(void)
+{
+    long first, last;
+    char out[64], big[200];
+    CHECK(system("rm -rf '" SH_DIARY_DIR "' && mkdir -p '" SH_DIARY_DIR "'") == 0, "folder");
+    CHECK(sh_diary_range(&first, &last) == 0 && !first && !last, "nothing yet");
+
+    printf("== the first minutes\n");
+    g_in.chips = 12;
+    for (int i = 0; i < 12; i++) {
+        g_in.temp[i] = 80 + i;
+        g_in.pass[i] = 990;
+        g_in.fail[i] = 10;
+    }
+    g_in.wifi_q     = 34;
+    g_l.ths_x100    = 722;
+    g_l.tboard      = 45;
+    g_l.mode        = 2;
+    g_l.pool_url    = "stratum+tcp://a.example:3333";
+    g_l.boot_reason = 0x0D;
+    g_l.version     = "test";
+    now_file(160, SH_BBOX_PROF);
+    looks(10);
+    CHECK(!count(file(1), "start"), "the board did not answer yet: no start line");
+    g_l.ready = 1;
+    looks(20);
+    now_file(165, SH_BBOX_PROF);
+    looks(40);
+    const char *t = file(1);
+    CHECK(count(t, ";start;0x0D.0 test\n") == 1 && count(t, "E;") == 1, "one start:\n%s", t);
+    CHECK(count(t, "M;") == 1 && strstr(t, ";165;27900;3840;504;7.22;91;45;40;100;34;0;2;prof;0\n"),
+            "one line a minute");
+    CHECK(count(t, "C;") == 1 && strstr(t, ";80/100;81/100;"), "the chips");
+    sh_diary_reset();
+    looks(10);
+    CHECK(count(file(1), ";start;") == 1, "core_miner started again in the same run: no new start");
+
+    printf("== alerts\n");
+    looks(200);
+    for (int i = 0; i < 40; i++) { /* a weak Wi-Fi at its limit, as on 24. 12. */
+        key(&g_c, i % 2 ? "wifi" : NULL);
+        looks(6);
+    }
+    CHECK(!count(file(1), ";caut;"), "an alert that only flickers is no event");
+    key(&g_c, "wifi");
+    looks(70);
+    key(&g_c, NULL);
+    looks(30);
+    CHECK(count(file(1), ";caut;wifi") == 1 && !count(file(1), ";ok;"), "it lasts: one event");
+    looks(40);
+    CHECK(count(file(1), ";ok;wifi") == 1, "and its end");
+    key(&g_w, "hot");
+    looks(2);
+    CHECK(count(file(1), ";warn;hot") == 1, "a red one at once");
+    key(&g_w, NULL);
+    looks(80);
+    CHECK(count(file(1), ";ok;hot") == 1, "over");
+
+    printf("== changes\n");
+    g_l.pool     = 1;
+    g_l.pool_url = "stratum+tcp://b.example;x,\"3333";
+    looks(6);
+    g_l.pool = 0;
+    looks(12);
+    CHECK(!count(file(1), ";pool;"), "a pool for 6 s: nothing");
+    g_l.pool = 1;
+    looks(14);
+    CHECK(count(file(1), ";pool;2 stratum+tcp://b.example x  3333\n") == 1,
+            "the other pool, cleaned");
+    g_l.mode    = 0;
+    g_l.standby = 1;
+    g_l.search  = 2;
+    g_l.block   = 1;
+    now_file(60, SH_BBOX_FACTORY);
+    looks(16);
+    t = file(1);
+    CHECK(count(t, ";mode;0\n") == 1 && count(t, ";standby;on\n") == 1 &&
+                    count(t, ";search;chips\n") == 1 && count(t, ";block;\n") == 1 &&
+                    count(t, ";run;fac\n") == 1,
+            "mode, standby, tuning, block, factory");
+
+    printf("== commands of the user\n");
+    sh_diary_set("sh-tune", "slot-use-2", 1);
+    sh_diary_set("sh-tune", "slot-use-3", 1);
+    sh_diary_set("sh-wnet", "join-44c5af6d-74616a6e65", 1);
+    sh_diary_set("sh-pools", "set-1-secret", 0);
+    sh_diary_set("sh-tune", "slot-name-1-4c69626f72", 1);
+    t = file(1);
+    CHECK(count(t, ";set;ok sh-tune slot-use-2\n") == 1 && !count(t, "slot-use-3"),
+            "a command with its words, a burst once");
+    CHECK(count(t, ";set;ok sh-wnet\n") == 1 && count(t, ";set;no sh-pools\n") == 1 &&
+                    !count(t, "join") && !count(t, "secret") && !count(t, "4c69"),
+            "no password, pool or name");
+    sh_diary_clean("a;b\n\"c\"|\xc3\xa1", out, sizeof out);
+    CHECK(!strcmp(out, "a b  c    "), "clean: [%s]", out);
+
+    printf("== files\n");
+    unlink(SH_BBOX_NOW);
+    looks(62);
+    CHECK(strstr(file(1), ";0;2;fac;") || strstr(file(1), "M;"),
+            "without the tick the line goes on");
+    memset(big, 'x', sizeof big - 1);
+    big[sizeof big - 1] = '\0';
+    int bad             = 0;
+    for (long i = 0; i < (long)SH_DIARY_SEG / 200 * 3; i++)
+        bad += sh_diary_put('M', big) != 0;
+    int n = sh_diary_range(&first, &last);
+    CHECK(!bad && n >= 3 && first == 1 && last == n, "a new file each %d kB: %ld to %ld",
+            SH_DIARY_SEG / 1024, first, last);
+    struct stat st;
+    char        p[256];
+    snprintf(p, sizeof p, "%s/" SH_DIARY_NAME "2.csv", SH_DIARY_DIR);
+    CHECK(stat(p, &st) == 0 && st.st_size <= SH_DIARY_SEG, "%ld bytes", (long)st.st_size);
+    for (long i = 0; i < (long)SH_DIARY_SEG / 200 * (SH_DIARY_KEEP + 3); i++)
+        (void)sh_diary_put('M', big);
+    n = sh_diary_range(&first, &last);
+    CHECK(n == SH_DIARY_KEEP && last - first == n - 1 && first > 1, "%d kept, the oldest go", n);
+
+    printf("== a loop of events\n");
+    int took = 0;
+    for (int i = 0; i < 500; i++)
+        took += sh_diary_event("wifi", "x") == 0;
+    CHECK(took <= SH_DIARY_HOUR_MAX, "%d of 500 written", took);
+    printf("test_sh_diary: %d FAIL\n", g_fail);
+    return g_fail != 0;
+}

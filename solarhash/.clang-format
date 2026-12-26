@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: Elastic-2.0
+# SolarHash – styl C kódu pluginu (clang-format 18). Odvozeno od stylu Canaan SDK: na apps/miner/app
+# dává 57 změněných řádků z 11 675 (99,5 % shoda). CZ: formát kódu hlídá run_tests.sh.
+BasedOnStyle: LLVM
+IndentWidth: 4
+ColumnLimit: 100
+ContinuationIndentWidth: 8
+BreakBeforeBraces: Linux
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AlignConsecutiveAssignments: Consecutive
+AlignConsecutiveDeclarations: Consecutive
+AlignConsecutiveMacros: Consecutive
+AlignEscapedNewlines: DontAlign
+AlignTrailingComments: true
+AlignOperands: DontAlign
+AlignAfterOpenBracket: DontAlign
+BinPackArguments: true
+BinPackParameters: true
+PointerAlignment: Right
+SortIncludes: Never
+IncludeBlocks: Preserve
+SpaceAfterCStyleCast: false
+Cpp11BracedListStyle: false
+IndentCaseLabels: false
+ReflowComments: false
+MaxEmptyLinesToKeep: 1
+AllowAllArgumentsOnNextLine: false
+AllowAllParametersOfDeclarationOnNextLine: false
+PenaltyBreakBeforeFirstCallParameter: 1000

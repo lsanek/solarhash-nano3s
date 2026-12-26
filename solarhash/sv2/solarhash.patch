@@ -1,0 +1,35 @@
+diff --git a/miner-apps/translator/src/lib/sv1/sv1_server/mod.rs b/miner-apps/translator/src/lib/sv1/sv1_server/mod.rs
+index 23c24d5..eb396ae 100644
+--- a/miner-apps/translator/src/lib/sv1/sv1_server/mod.rs
++++ b/miner-apps/translator/src/lib/sv1/sv1_server/mod.rs
+@@ -81,7 +81,9 @@ use tokio::net::TcpListener;
+ use tokio_util::sync::CancellationToken;
+ use tracing::{debug, error, info, warn};
+ 
+-const SV1_MIN_DIFFICULTY_FOR_INTEGER_POWER_OF_TWO_ROUNDING: f64 = 1.0;
++// SolarHash: never rounded. core_miner takes any difficulty; rounded down, it would count shares
++// that the pool never sees.
++const SV1_MIN_DIFFICULTY_FOR_INTEGER_POWER_OF_TWO_ROUNDING: f64 = f64::MAX;
+ 
+ /// Builds the `mining.set_difficulty` advertising `target`, paired with the target shares are
+ /// validated against once it is sent: the advertised difficulty, after SV1 power-of-two rounding.
+@@ -1483,16 +1485,10 @@ impl Sv1Server {
+             Target::from_le_bytes([0xff; 32])
+         };
+ 
+-        let miner_id = self.miner_counter.fetch_add(1, Ordering::SeqCst) + 1;
++        // SolarHash: one miner behind this proxy, the pool gets the worker name as it was entered
++        // (upstream appends ".miner<N>", a new worker at the pool with every connection).
++        self.miner_counter.fetch_add(1, Ordering::SeqCst);
+         let user_identity = self.user_identity();
+-        // SRI patterns use `/`-delimited segments for payout mode parsing, so appending
+-        // a suffix would break pool-side validation.
+-        // See: https://github.com/stratum-mining/sv2-apps/issues/369
+-        let user_identity = if user_identity.starts_with("sri/") {
+-            user_identity.clone()
+-        } else {
+-            format!("{user_identity}.miner{miner_id}")
+-        };
+ 
+         let open_channel_msg = build_sv2_open_extended_mining_channel(
+             request_id,

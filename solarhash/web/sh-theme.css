@@ -1,0 +1,59 @@
+/* SPDX-License-Identifier: Elastic-2.0 */
+/*
+ * SolarHash firmware for the Avalon Nano 3S – SolarHash look of the Canaan main page
+ * (0.6.1, ADR-0013). Same colours as the chip page (sh-chips.html). Loaded by
+ * dashboard.html after its own styles; only colours, borders and the brand change,
+ * the Canaan layout and scripts stay as they are.
+ * Copyright (c) 2026, Libor Šaněk / SolarHash.
+ * CZ: Vzhled SolarHash pro hlavní stránku Canaanu (jen barvy a logo, rozložení zůstává).
+ */
+:root {
+    --sh-bg: #040705;
+    --sh-card: #0c1510;
+    --sh-card2: #08100b;
+    --sh-line: #1d2a22;
+    --sh-text: #e6efe9;
+    --sh-muted: #8fa397;
+    --sh-accent: #3ddc84;
+}
+
+body { background-color: var(--sh-bg) !important; color: var(--sh-text); }
+
+.header, .card, .footer, .loading, .sh-power-box {
+    background-color: var(--sh-card) !important;
+    color: var(--sh-text) !important;
+    border: 1px solid var(--sh-line);
+}
+.dashboard { background-color: var(--sh-card2) !important; border: 1px solid var(--sh-line); }
+
+.header .header-right, .dashboard-title, .card-head-title, .card-span .card-pool-content,
+.card-span .card-pool-content-text, .elapsed-time .elapsed-cell div, .status-text {
+    color: var(--sh-text) !important;
+}
+.header-logout-text, .card-sub-text, .elapsed-time .elapsed-cell { color: var(--sh-muted) !important; }
+.header-separator { border-color: var(--sh-line) !important; }
+
+/* the Canaan logo is dark on white: light on the dark header */
+.header-logo { filter: invert(1) brightness(1.6); }
+.sh-brand { margin-left: 16px; font-weight: 700; font-size: 20px; color: var(--sh-accent); letter-spacing: .3px; }
+.header-name { margin-left: 12px !important; color: var(--sh-muted); }
+
+.sh-chips-link { color: var(--sh-accent) !important; border-color: var(--sh-accent) !important; }
+.card-button-title, .footer-middle .newverion a { color: var(--sh-accent) !important; }
+.footer button { background-color: var(--sh-accent) !important; color: #04130a !important; }
+.footer button:hover { filter: brightness(1.1); }
+.card-current-text { color: var(--sh-text); }
+.header-status-text { color: var(--sh-text); }
+
+/* Canaan icons are drawn on light circles: flip lightness, keep the hue */
+.header-load-icon, .header-logout-icon, .card-head-icon { filter: invert(1) hue-rotate(180deg) brightness(1.1); }
+.header-name { white-space: nowrap; }
+/* "Pool Config" / "Upgrade": the white pill is a picture – a plain accent button instead */
+.card-button-title {
+    background-image: none !important;
+    border: 1px solid var(--sh-accent);
+    justify-content: center !important;
+    padding: 0 12px !important;
+}
+.card-button-title::after { content: " \2192"; margin-left: 6px; }
+.sh-chips-link { margin-left: 14px; }

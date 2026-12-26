@@ -1,0 +1,17 @@
+SolarHash pro Avalon Nano 3S – licence
+Copyright (c) 2026, Libor Šaněk / SolarHash
+
+SolarHash není výrobek firmy Canaan ani s ní není spojený.
+
+SolarHash-Elastic-2.0.txt     firmware, stránka a instalátor SolarHash
+Ladeni-cipu.txt               ladění čipů (zdrojový kód není zveřejněný)
+Canaan-SDK-MIT.txt            Canaan SDK, ze kterého firmware vychází
+Canaan-SDK-NOTICE.txt         další části použité v Canaan SDK
+ZDROJE-GPL.md                 části pod GPL a LGPL: verze, zdroje a písemná nabídka
+k230_flash-BSD.txt            nastroje\k230: k230_flash_cli 0.0.17, Canaan
+                              https://github.com/kendryte/k230_flash
+                              s knihovnou libusb (LGPL-2.1-or-later, https://github.com/libusb/libusb)
+Zadig                         nastroje\zadig: Zadig 2.9, Akeo Consulting, GPL-3.0-or-later
+                              https://github.com/pbatard/libwdi (zdrojový kód, značka v1.5.1)
+
+Texty licencí GPL a LGPL: GPL-2.0.txt, GPL-3.0.txt, LGPL-2.1.txt

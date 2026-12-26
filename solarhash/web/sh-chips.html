@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: Elastic-2.0 -->
+<!--
+  SolarHash firmware for the Avalon Nano 3S – chip page (Change A).
+  Copyright (c) 2026, Libor Šaněk / SolarHash.
+  CZ: Stránka čipů: teplota, napětí, hashrate a chyby každého čipu, ventilátor, panel Výkon.
+
+  Fan settings (Change B, ADR-0006, controller ADR-0008) in the "Ventilátor / Fan" section.
+  Power panel (0.6.x ADR-0013; 0.7.2 ADR-0017: only on this page, not on the main page): sh-power.js.
+
+  Data: GET  /api/v1/estats?parameter=all   (per-chip PVT, PASS/FAIL counters, PLL, fan)
+        POST /api/v1/solarhash {"command":"sh-power"}   (board power in mW)
+        POST /api/v1/solarhash {"command":"sh-fan"[,"parameter":"..."]}   (fan settings)
+  Both need the web login (session cookie), like every other page.
+-->
+<html lang="cs">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SolarHash – čipy</title>
+    <style>
+        :root {
+            --bg: #040705;
+            --card: #0c1510;
+            --line: #1d2a22;
+            --text: #e6efe9;
+            --muted: #8fa397;
+            --accent: #3ddc84;
+            --warn: #f2b134;
+            --bad: #ff5c5c;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+            font-size: 15px;
+        }
+
+        .wrap { max-width: 1200px; margin: 0 auto; padding: 16px; }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        h1 { font-size: 22px; margin: 0; font-weight: 600; }
+        h1 span { color: var(--accent); }
+
+        .tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+        a.btn, button {
+            background: var(--card);
+            color: var(--text);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 7px 12px;
+            font: inherit;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        button.on { border-color: var(--accent); color: var(--accent); }
+
+        .status { color: var(--muted); font-size: 13px; }
+        .status.err { color: var(--bad); }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 12px 14px;
+        }
+
+        .card .k { color: var(--muted); font-size: 12px; }
+        .card .v { font-size: clamp(18px, 2.2vw, 22px); margin-top: 4px; font-variant-numeric: tabular-nums;
+                   white-space: nowrap; }
+        .card .v small { font-size: 13px; color: var(--muted); }
+        .card .s { color: var(--muted); font-size: 12px; margin-top: 2px; }
+
+        .tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+
+        table { border-collapse: collapse; width: 100%; min-width: 860px; }
+
+        th, td {
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--line);
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        th { color: var(--muted); font-weight: 500; font-size: 13px; cursor: help; }
+        th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--bg); }
+        tr:last-child td { border-bottom: 0; }
+        tfoot td { color: var(--muted); }
+
+        .w { color: var(--warn); }
+        .b { color: var(--bad); font-weight: 600; }
+
+        .bar { display: inline-flex; height: 8px; width: 90px; border-radius: 4px; overflow: hidden;
+               background: var(--line); vertical-align: middle; margin-left: 6px; }
+        .bar i { display: block; height: 100%; }
+
+        details { margin-top: 16px; background: var(--card); border: 1px solid var(--line);
+                  border-radius: 12px; padding: 10px 14px; }
+        summary { cursor: pointer; color: var(--muted); }
+        dl { margin: 8px 0 0; }
+        dt { margin-top: 8px; font-weight: 600; }
+        dd { margin: 2px 0 0; color: var(--muted); }
+
+        .fan { margin-top: 16px; background: var(--card); border: 1px solid var(--line);
+               border-radius: 12px; padding: 12px 14px; }
+        .fan h2 { font-size: 17px; margin: 0 0 4px; font-weight: 600; }
+        .fan .now { color: var(--muted); font-size: 13px; margin-bottom: 10px; }
+        .fan .ctl { font-size: 15px; font-weight: 600; margin: 6px 0 2px; }
+        .verbanner { margin: 12px 0; padding: 10px 14px; border: 1px solid var(--warn); border-radius: 10px;
+            color: var(--warn); font-weight: 600; }
+        .fan .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+        .fan label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+        .fan select { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line);
+                      border-radius: 8px; padding: 7px 8px; font: inherit; }
+        .fan .hint { color: var(--muted); font-size: 12px; margin-top: 4px; }
+        .fan .act { margin-top: 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .fan .risk { color: var(--warn); font-size: 12px; margin-top: 10px; }
+    </style>
+</head>
+
+<body>
+    <div class="wrap">
+        <header>
+            <h1><span>SolarHash</span> · <span id="t_title"></span></h1>
+            <div class="tools">
+                <span class="status" id="status"></span>
+                <button id="b_pause"></button>
+                <button id="b_cs">CZ</button>
+                <button id="b_en">EN</button>
+                <a class="btn" href="dashboard.html" id="t_back"></a>
+            </div>
+        </header>
+
+        <div class="verbanner" id="verbanner" hidden></div>
+
+        <section id="pw"></section>
+
+        <div class="cards" id="cards"></div>
+
+        <div class="tbl">
+            <table>
+                <thead><tr id="thead"></tr></thead>
+                <tbody id="tbody"></tbody>
+                <tfoot><tr id="tfoot"></tr></tfoot>
+            </table>
+        </div>
+
+        <section class="fan" id="fan">
+            <h2 id="t_fan"></h2>
+            <div class="ctl" id="fan_ctl"></div>
+            <div class="now" id="fan_now"></div>
+            <div class="grid" id="fan_grid"></div>
+            <div class="risk" id="fan_risk"></div>
+            <div class="act">
+                <button id="b_fan_save"></button>
+                <span class="status" id="fan_status"></span>
+            </div>
+        </section>
+
+        <details>
+            <summary id="t_help"></summary>
+            <dl id="help"></dl>
+        </details>
+    </div>
+
+    <script src="sh-model.js"></script>
+    <script src="sh-power.js"></script>
+    <script>
+    "use strict";
+
+    /* ---- texts (CZ / EN) ------------------------------------------------ */
+    var TXT = {
+        cs: {
+            title: "čipy", back: "← Přehled", pause: "Pozastavit", resume: "Pokračovat",
+            help: "Co znamenají jednotlivé údaje", updated: "aktualizováno",
+            login: "Nejste přihlášeni – otevřete Přehled a přihlaste se.",
+            neterr: "Nano neodpovídá", nopower: "příkon nedostupný (starší firmware bez měření příkonu)",
+            sum: "celkem / průměr", rail: "regulátor",
+            fan: {
+                title: "Ventilátor",
+                now: "Teď: ventilátor {pct} % · {rpm} ot./min · nejteplejší čip {tmax} °C · průměr {tavg} °C",
+                ctlOwn: "Řízení: SolarHash – nejteplejší čip na {t} °C",
+                ctlFac: "Řízení: tovární (Canaan) – průměr čipů na {t} °C",
+                ctlNight: "Řízení: noční tichý režim – ventilátor nejvýš {cap} %, nejteplejší čip na {t} °C (od 102 °C ochrana zrychlí)",
+                modes: ["Nejteplejší čip – režim 0 (nízký, ~62 W)", "Nejteplejší čip – režim 1 (střední, ~95 W)",
+                        "Nejteplejší čip – režim 2 (vysoký, ~133 W)"],
+                def: "tovární (hlídá průměr čipů)", fixedL: "Otáčky ventilátoru", auto: "automaticky (podle teploty)",
+                hintT: "Ventilátor drží NEJTEPLEJŠÍ čip na této teplotě. Nižší = chladnější čipy, hlučnější ventilátor. Tovární řízení Canaanu hlídá průměr čipů (80 / 85 / 90 °C), nejteplejší čip je pak asi o 10 °C výš.",
+                hintF: "Pevné otáčky platí hned. Jsou to nejnižší otáčky: když se nejteplejší čip dostane nad cíl (bez cíle nad 102 °C), firmware je sám zvýší a po ochlazení vrátí – nikdy je nesníží pod nastavenou hodnotu.",
+                risk: "Ochrany zůstávají vždy zapnuté: při 113 °C firmware těžbu zastaví a bez údaje o teplotě dá ventilátor na 100 %. Nastavení se ukládá do Nana a platí i po restartu.",
+                save: "Uložit nastavení ventilátoru", saving: "ukládám…", saved: "uloženo", nochange: "beze změny",
+                loadErr: "nastavení ventilátoru nelze načíst (starší firmware?)", saveErr: "chyba při ukládání",
+                checking: "ověřuji nastavení v Nanu…", loading: "načítám nastavení ventilátoru z Nana…", stale: "nastavení se teď nepodařilo ověřit, zkouším znovu – zobrazené je poslední načtené",
+                changed: "nastavení se v Nanu změnilo – formulář je aktualizovaný",
+                nightL: "Noční tichý režim", nightOff: "vypnutý", nightCap: "nejvýš {v} %",
+                fromL: "Noc od", toL: "Noc do",
+                hintN: "V noci ventilátor nepřekročí nastavené otáčky, i když je nastavený cíl teploty nebo pevné otáčky. Výjimka: když nejteplejší čip dosáhne 102 °C, firmware ventilátor přesto zrychlí (pod 99 °C zase ztiší). Čas podle hodin Nana: {clock}.",
+                clockUnknown: "hodiny Nana nejsou nastavené – noční režim se zapne, až Nano bude znát čas"
+            },
+            ver: "Firmware v Nanu se změnil ({a} → {b}). Obnovte stránku (F5), ať máte stránku k nové verzi.",
+            cards: {
+                power: ["Příkon desky", "INA226, přesnost na mW"],
+                hash: ["Výkon čipů", "součet čítačů úspěšných výpočtů"],
+                jth: ["Účinnost", "J/TH, příkon / výkon čipů"],
+                temp: ["Teplota max / průměr", "°C, ochrana vypíná při 113 °C"],
+                volt: ["Napětí větve", "součet napětí čipů"],
+                err: ["Chyby čipů", "chybné / (úspěšné + chybné)"]
+            },
+            cols: [
+                ["Čip", "Pořadí čipu v sériovém řetězci, jak ho čísluje firmware (1–12)."],
+                ["Teplota °C", "Teplota uvnitř čipu z jeho teplotního senzoru. Firmware zastaví těžbu při 113 °C. Žlutě od 95 °C, červeně od 105 °C."],
+                ["Napětí mV", "Napětí na čipu z jeho měření. Čipy jsou zapojené za sebou, součet ≈ napětí větve. Čip, který pracuje víc, má nižší napětí."],
+                ["Výkon GH/s", "Výkon čipu z jeho čítačů úspěšných výpočtů (úspěšné × 0,256 MH/s). Žlutě, když je o víc než 5 % pod mediánem čipů."],
+                ["Chyby %", "Podíl chybných výpočtů čipu: chybné / (úspěšné + chybné). Žlutě od 3 %, červeně od 5 %. Vyšší chyby = čip je na hraně napětí nebo teploty."],
+                ["Frekvence MHz", "Průměrná frekvence jader čipu: čip má 4 frekvenční body a jádra mezi nimi rozděluje sám. Proužek ukazuje podíl jader na bodech od nejnižšího po nejvyšší."],
+                ["Příkon W ≈", "ODHAD: příkon desky rozdělený podle napětí čipů (čipy v sérii mají stejný proud). Obsahuje poměrnou část ventilátoru a ztrát desky."],
+                ["J/TH ≈", "ODHAD účinnosti čipu: odhadnutý příkon / výkon čipu. Slouží k porovnání čipů mezi sebou, ne jako přesné číslo."],
+                ["Výsledky", "Počet platných výsledků, které čip našel od startu. Když se číslo nemění, čip nepracuje."]
+            ]
+        },
+        en: {
+            title: "chips", back: "← Dashboard", pause: "Pause", resume: "Resume",
+            help: "What the values mean", updated: "updated",
+            login: "Not logged in – open the Dashboard and log in.",
+            neterr: "Nano does not answer", nopower: "power unavailable (firmware without sh-power)",
+            sum: "total / average", rail: "regulator",
+            fan: {
+                title: "Fan",
+                now: "Now: fan {pct} % · {rpm} rpm · hottest chip {tmax} °C · average {tavg} °C",
+                ctlOwn: "Control: SolarHash – hottest chip at {t} °C",
+                ctlFac: "Control: factory (Canaan) – chip average at {t} °C",
+                ctlNight: "Control: quiet night – fan at most {cap} %, hottest chip at {t} °C (from 102 °C the protection speeds it up)",
+                modes: ["Hottest chip – mode 0 (low, ~62 W)", "Hottest chip – mode 1 (medium, ~95 W)",
+                        "Hottest chip – mode 2 (high, ~133 W)"],
+                def: "factory (watches the chip average)", fixedL: "Fan speed", auto: "automatic (by temperature)",
+                hintT: "The fan holds the HOTTEST chip at this temperature. Lower = cooler chips, louder fan. The Canaan factory control watches the chip average (80 / 85 / 90 °C); the hottest chip is then about 10 °C higher.",
+                hintF: "A fixed speed applies at once. It is the lowest speed: if the hottest chip gets above the target (without a target above 102 °C), the firmware raises it and lowers it back once cool – never below the set value.",
+                risk: "Protections always stay on: at 113 °C the firmware stops mining and without a temperature reading it runs the fan at 100 %. Settings are stored in the Nano and survive a restart.",
+                save: "Save fan settings", saving: "saving…", saved: "saved", nochange: "no change",
+                loadErr: "fan settings cannot be read (firmware without sh-fan?)", saveErr: "saving failed",
+                checking: "checking the settings in the Nano…", loading: "loading the fan settings from the Nano…", stale: "settings could not be checked just now, retrying – showing the last ones read",
+                changed: "settings changed in the Nano – the form is updated",
+                nightL: "Quiet night", nightOff: "off", nightCap: "at most {v} %",
+                fromL: "Night from", toL: "Night until",
+                hintN: "At night the fan never goes above this speed, even with a temperature target or a fixed speed. Exception: when the hottest chip reaches 102 °C the firmware still speeds the fan up (quiet again below 99 °C). Time by the Nano's clock: {clock}.",
+                clockUnknown: "the Nano's clock is not set – night mode starts once the Nano knows the time"
+            },
+            ver: "The firmware in the Nano changed ({a} → {b}). Reload the page (F5) to get the page of the new version.",
+            cards: {
+                power: ["Board power", "INA226, mW resolution"],
+                hash: ["Chip hashrate", "sum of PASS counters"],
+                jth: ["Efficiency", "J/TH, power / chip hashrate"],
+                temp: ["Temperature max / avg", "°C, protection stops at 113 °C"],
+                volt: ["Rail voltage", "sum of chip voltages"],
+                err: ["Chip errors", "FAIL / (PASS + FAIL)"]
+            },
+            cols: [
+                ["Chip", "Position of the chip in the series chain as numbered by the firmware (1–12)."],
+                ["Temp °C", "Temperature inside the chip from its PVT sensor. The firmware stops mining at 113 °C. Amber from 95 °C, red from 105 °C."],
+                ["Voltage mV", "Voltage across the chip from its PVT sensor. Chips are in series, the sum ≈ rail voltage. A chip that works harder has a lower voltage."],
+                ["Hashrate GH/s", "Chip output from its hardware counters of good results (PASS × 0.256 MH/s). Amber when more than 5 % below the chip median."],
+                ["Errors %", "Share of bad results: FAIL / (PASS + FAIL). Amber from 3 %, red from 5 %. Higher errors = the chip is at its voltage or temperature limit."],
+                ["Frequency MHz", "Average core frequency: the chip has 4 frequency points and spreads its cores across them itself (SmartSpeed). The bar shows the share of cores from the lowest to the highest point."],
+                ["Power W ≈", "ESTIMATE: board power split by chip voltage (chips in series carry the same current). Includes a share of the fan and board losses."],
+                ["J/TH ≈", "ESTIMATE of chip efficiency: estimated power / chip hashrate. For comparing chips, not an exact figure."],
+                ["Nonces", "Valid nonces the chip found since start. If it stops growing, the chip is not working."]
+            ]
+        }
+    };
+
+    /* ---- model: sh-model.js (0.8.0: shared with the cockpit) ------------ */
+    var SH = SHModel;
+
+    /* ---- view ------------------------------------------------------------ */
+    /* fetch with a 4 s limit: on the Nano's Wi-Fi a lost packet otherwise keeps a
+       request hanging for 15 s or more (TCP retransmission) */
+    var FETCH_TIMEOUT_MS = 4000;
+    function fetchT(url, opt) {
+        if (typeof AbortController === "undefined") return fetch(url, opt);
+        var ac = new AbortController(), o = {}, k;
+        for (k in opt || {}) o[k] = opt[k];
+        o.signal = ac.signal;
+        var t = setTimeout(function () { ac.abort(); }, (opt && opt.timeoutMs) || FETCH_TIMEOUT_MS);
+        return fetch(url, o).then(function (r) { clearTimeout(t); return r; },
+            function (e) { clearTimeout(t); throw e; });
+    }
+
+    var lang = "cs", paused = false, last = null, timer = null, power = null;
+    /* sh-power is a POST and every POST writes a line to the web log on flash:
+       read it at most once a minute, chips (GET, not logged) every 10 s */
+    var POWER_EVERY_MS = 60000, CHIPS_EVERY_MS = 10000, pmw = null, powerAt = 0, updatedAt = null;
+    try { lang = localStorage.getItem("sh_lang") === "en" ? "en" : "cs"; } catch (e) { /* private mode */ }
+
+    function $(id) { return document.getElementById(id); }
+    function fmt(v, d) {
+        if (v === null || v === undefined || isNaN(v)) return "–";
+        return v.toLocaleString(lang === "cs" ? "cs-CZ" : "en-GB",
+            {minimumFractionDigits: d, maximumFractionDigits: d});
+    }
+    function esc(s) { return String(s).replace(/[&<>"]/g, function (c) {
+        return {"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;"}[c]; }); }
+
+    function setStatus(text, isErr) {
+        var s = $("status");
+        s.textContent = text;
+        s.className = "status" + (isErr ? " err" : "");
+    }
+
+    function showUpdated() {
+        if (updatedAt)
+            setStatus(TXT[lang].updated + " " + updatedAt.toLocaleTimeString(lang === "cs" ? "cs-CZ" : "en-GB"));
+    }
+
+    function renderStatic() {
+        var T = TXT[lang];
+        document.documentElement.lang = lang;
+        $("t_title").textContent = T.title;
+        $("t_back").textContent = T.back;
+        $("t_help").textContent = T.help;
+        $("b_pause").textContent = paused ? T.resume : T.pause;
+        $("b_cs").className = lang === "cs" ? "on" : "";
+        $("b_en").className = lang === "en" ? "on" : "";
+        $("thead").innerHTML = T.cols.map(function (c) {
+            return "<th title=\"" + esc(c[1]) + "\">" + esc(c[0]) + "</th>";
+        }).join("");
+        $("help").innerHTML = T.cols.map(function (c) {
+            return "<dt>" + esc(c[0]) + "</dt><dd>" + esc(c[1]) + "</dd>";
+        }).join("");
+    }
+
+    function card(key, value, sub) {
+        var c = TXT[lang].cards[key];
+        return "<div class=\"card\"><div class=\"k\">" + esc(c[0]) + "</div><div class=\"v\">" +
+            value + "</div><div class=\"s\">" + esc(sub || c[1]) + "</div></div>";
+    }
+
+    var MIXC = ["#1f5c3a", "#2a8a52", "#34b46a", "#3ddc84"];
+    function mixBar(mix) {
+        return "<span class=\"bar\">" + mix.map(function (p, i) {
+            return "<i style=\"width:" + (p * 100).toFixed(1) + "%;background:" + MIXC[i] + "\"></i>";
+        }).join("") + "</span>";
+    }
+
+    function render(m) {
+        var T = TXT[lang];
+        $("cards").innerHTML =
+            card("power", m.powerW === null ? "–" : fmt(m.powerW, 2) + " W", m.powerW === null ? T.nopower : "") +
+            card("hash", fmt(m.ghs / 1000, 3) + " TH/s") +
+            card("jth", m.jth === null ? "–" : fmt(m.jth, 2) + " <small>J/TH</small>") +
+            card("temp", fmt(m.tmax, 0) + " / " + fmt(m.tavg, 0) + " °C") +
+            card("volt", fmt(m.sumMv, 0) + " mV",
+                TXT[lang].cards.volt[1] + (m.railMv ? " · " + TXT[lang].rail + " " + fmt(m.railMv, 0) + " mV" : "")) +
+            card("err", fmt(m.err, 2) + " %");
+        $("tbody").innerHTML = m.chips.map(function (c) {
+            return "<tr><td>" + c.n + "</td>" +
+                "<td class=\"" + SH.tempClass(c.temp) + "\">" + fmt(c.temp, 0) + "</td>" +
+                "<td>" + fmt(c.mv, 0) + "</td>" +
+                "<td class=\"" + (c.lowHash ? "w" : "") + "\">" + fmt(c.ghs, 1) + "</td>" +
+                "<td class=\"" + SH.errClass(c.err) + "\">" + fmt(c.err, 2) + "</td>" +
+                "<td>" + fmt(c.mhz, 0) + mixBar(c.mix) + "</td>" +
+                "<td>" + fmt(c.w, 2) + "</td>" +
+                "<td>" + fmt(c.jth, 2) + "</td>" +
+                "<td>" + fmt(c.mw, 0) + "</td></tr>";
+        }).join("");
+        var tmaxChip = m.chips.reduce(function (a, c) { return c.temp > a.temp ? c : a; }, m.chips[0] || {temp: 0});
+        $("tfoot").innerHTML = "<td>" + esc(T.sum) + "</td><td>" + fmt(tmaxChip.temp, 0) + " (#" + (tmaxChip.n || "–") +
+            ")</td><td>" + fmt(m.sumMv, 0) + "</td><td>" + fmt(m.ghs, 1) + "</td><td>" + fmt(m.err, 2) +
+            "</td><td></td><td>" + fmt(m.powerW, 2) + "</td><td>" + fmt(m.jth, 2) + "</td><td></td>";
+        if ($("fan_now") && TXT[lang].fan) showFanLines();
+    }
+
+    function refresh() {
+        var est = fetchT("/api/v1/estats?parameter=all", {cache: "no-store"});
+        var pow = Date.now() - powerAt < POWER_EVERY_MS ? Promise.resolve(pmw) : fetchT("/api/v1/solarhash", {
+            method: "POST", cache: "no-store",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({command: "sh-power"})
+        }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+            .then(function (p) { powerAt = Date.now(); pmw = SH.parsePower(p); return pmw; });
+        return est.then(function (r) {
+            if (r.status === 401 || r.status === 403) throw {login: true};
+            if (!r.ok) throw new Error("HTTP " + r.status);
+            return r.json();
+        }).then(function (e) {
+            return pow.then(function (mw) {
+                last = SH.model(e, mw);
+                updatedAt = new Date();
+                render(last);
+                showUpdated();
+                checkVersion(last.ver);
+                if (!fanBusy && Date.now() - fanTriedAt >= (fanHave ? FAN_EVERY_MS : FAN_FIRST_RETRY_MS)) loadFan();
+                if (power && power.feed) power.feed(e);
+            });
+        }).catch(function (err) {
+            setStatus(err && err.login ? TXT[lang].login : TXT[lang].neterr + " (" + (err && err.message || err) + ")", true);
+        });
+    }
+
+    /* ---- firmware version (0.4.1) ------------------------------------------ */
+    /* the page is served by the Nano: after an OTA an open tab still runs the old
+       page, so a version change of estats Ver asks for a reload */
+    var verSeen = null;
+    function checkVersion(v) {
+        if (!v) return;
+        if (verSeen === null) { verSeen = v; return; }
+        var b = $("verbanner");
+        if (v !== verSeen) {
+            b.textContent = TXT[lang].ver.replace("{a}", verSeen).replace("{b}", v);
+            b.hidden = false;
+        }
+    }
+
+    /* ---- fan panel (Change B) --------------------------------------------- */
+    /* The settings are read on load and then once a minute (POSTs are logged on
+       flash, so not more often), so a change made elsewhere (another tab, the
+       Canaan app, a restart) shows up. A failed read never hides the form: the last
+       settings read stay, marked as not checked, and the next read retries. The
+       form is replaced by a newer read only when the user has not edited it. */
+    var fanHave = null, fanBusy = false, fanTriedAt = 0, FAN_EVERY_MS = 60000, fanStale = false;
+
+    /* The Nano is on Wi-Fi: a request now and then never reaches it or its answer is
+       lost (seen 26. 11.: the Nano answered 80/80 from the wired PC, the browser had
+       to reload several times). Network errors and 5xx are retried, 2 more times
+       after 1.5 s and 3 s; a 4xx is an answer and is not retried. */
+    var RETRY_DELAYS_MS = [1500, 3000];
+    /* 0.6.3: the Nano's web sometimes answers only after 5-30 s (27. 11.); with the old 4 s
+       limit the fan settings often never loaded. Settings reads and writes wait 20 s. */
+    var SH_TIMEOUT_MS = 20000, FAN_FIRST_RETRY_MS = 10000;
+    var retryWait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+
+    function postSh(param, attempt) {
+        attempt = attempt || 0;
+        var body = {command: "sh-fan"};
+        if (param) body.parameter = param;
+        return fetchT("/api/v1/solarhash", {
+            method: "POST", cache: "no-store", headers: {"Content-Type": "application/json"},
+            /* 0.7.4: a retry 1 or 2 bytes longer – 4. 12. a 45 B write hung again and
+               again, another length went through (ADR-0022) */
+            /* krok 97: a 45-byte body never goes out (ADR-0022), not even the first time */
+            body: JSON.stringify(body) + new Array(attempt + 1).join(" ") + (JSON.stringify(body).length === 45 ? " " : ""), timeoutMs: SH_TIMEOUT_MS
+        }).then(function (r) {
+            if (r.status >= 500) throw {retry: true, message: "HTTP " + r.status};
+            if (!r.ok) throw new Error("HTTP " + r.status);
+            return r.json();
+        }, function (e) {
+            throw {retry: true, message: e && e.message || String(e)};
+        }).catch(function (e) {
+            if (e && e.retry && attempt < RETRY_DELAYS_MS.length)
+                return retryWait(RETRY_DELAYS_MS[attempt]).then(function () { return postSh(param, attempt + 1); });
+            throw e instanceof Error ? e : new Error(e && e.message || String(e));
+        });
+    }
+
+    function fanNow(m) {
+        var F = TXT[lang].fan;
+        return F.now.replace("{pct}", fmt(m.fanPct, 0)).replace("{rpm}", fmt(m.fanRpm, 0))
+            .replace("{tmax}", fmt(m.tmax, 0)).replace("{tavg}", fmt(m.tavg, 0));
+    }
+    /* one plain line: who drives the fan right now */
+    function fanCtl(m) {
+        var F = TXT[lang].fan, c = SH.fanControl(m, fanHave);
+        if (!fanHave) return "";
+        return (c.night ? F.ctlNight.replace("{cap}", c.cap) : c.own ? F.ctlOwn : F.ctlFac)
+            .replace("{t}", fmt(c.t, 0));
+    }
+    function showFanLines() {
+        if (!last) return;
+        $("fan_now").textContent = fanNow(last);
+        $("fan_ctl").textContent = fanCtl(last);
+    }
+
+    function fanStatus(text, isErr) {
+        var s = $("fan_status");
+        s.textContent = text || "";
+        s.className = "status" + (isErr ? " err" : "");
+    }
+
+    function renderFan() {
+        var F = TXT[lang].fan, i, v, html = "";
+        $("t_fan").textContent = F.title;
+        $("fan_risk").textContent = F.risk;
+        $("b_fan_save").textContent = F.save;
+        showFanLines();
+        if (!fanHave) { $("fan_grid").innerHTML = ""; $("b_fan_save").disabled = true; return; }
+        $("b_fan_save").disabled = fanBusy;
+        for (i = 0; i < 3; i++) {
+            html += "<div><label for=\"fan_t" + i + "\">" + esc(F.modes[i]) + "</label><select id=\"fan_t" + i + "\">" +
+                "<option value=\"0\">" + esc(F.def) + "</option>";
+            for (v = SH.FAN_T_MIN; v <= SH.FAN_T_MAX; v++)
+                html += "<option value=\"" + v + "\"" + (fanHave.target[i] === v ? " selected" : "") + ">" + v + " °C</option>";
+            html += "</select>" + (i === 0 ? "<div class=\"hint\">" + esc(F.hintT) + "</div>" : "") + "</div>";
+        }
+        html += "<div><label for=\"fan_f\">" + esc(F.fixedL) + "</label><select id=\"fan_f\"><option value=\"0\">" +
+            esc(F.auto) + "</option>";
+        for (v = SH.FAN_D_MIN; v <= SH.FAN_D_MAX; v++)
+            html += "<option value=\"" + v + "\"" + (fanHave.fixed === v ? " selected" : "") + ">" + v + " %</option>";
+        html += "</select><div class=\"hint\">" + esc(F.hintF) + "</div></div>";
+        /* 0.6.4: the quiet night fan is gone (Libor 28. 11.); the night is the power mode,
+           set in the "Výkon" panel (night mode Low / Mid with its own hours) */
+        $("fan_grid").innerHTML = html;
+    }
+
+    /* what the form says now (null when there is no form) */
+    function fanForm() {
+        if (!fanHave || !$("fan_f")) return null;
+        var bad = false, g = function (id) {
+            var v = parseInt($(id).value, 10);
+            if (isNaN(v)) bad = true;
+            return v;
+        };
+        var f = {
+            target: [0, 1, 2].map(function (i) { return g("fan_t" + i); }),
+            fixed: g("fan_f"),
+            night: null
+        };
+        return bad ? null : f;
+    }
+
+    /* read the stored settings; quiet: a periodic read (no "checking" text) */
+    function loadFan(quiet) {
+        var F = TXT[lang].fan;
+        fanTriedAt = Date.now();
+        if (!quiet && fanHave) fanStatus(F.checking);
+        if (!fanHave) fanStatus(F.loading);
+        return postSh(null).then(function (r) {
+            var got = SH.parseFan(r);
+            if (!got) throw new Error("sh-fan");
+            if (power && power.feedFan) power.feedFan(r);
+            var form = fanForm();
+            if (form && !form.night) form.night = fanHave.night;
+            var edited = form && !SH.fanSame(form, fanHave);
+            var changed = fanHave && !SH.fanSame(fanHave, got);
+            fanHave = got;
+            fanStale = false;
+            if (!edited) renderFan(); else showFanLines();
+            fanStatus(changed && !edited ? F.changed : "");
+            return true;
+        }).catch(function () {
+            if (fanHave) { fanStale = true; fanStatus(F.stale, true); }
+            else { renderFan(); fanStatus(F.loadErr, true); }
+            return false;
+        });
+    }
+
+    function saveFan() {
+        var F = TXT[lang].fan;
+        if (!fanHave || fanBusy) return;
+        var want = fanForm();
+        if (!want) return;
+        if (want.night && want.night.cap && want.night.from === want.night.to) {
+            fanStatus(F.saveErr + " (" + F.fromL + " = " + F.toL + ")", true);
+            return;
+        }
+        var cmds = SH.fanCommands(fanHave, want);
+        if (!cmds.length) { fanStatus(F.nochange); return; }
+        fanBusy = true;
+        renderFan();
+        fanStatus(F.saving);
+        cmds.reduce(function (p, c) {
+            return p.then(function () {
+                return postSh(c).then(function (r) {
+                    var st = r && r.STATUS && r.STATUS[0];
+                    if (!st || st.STATUS === "E") throw new Error(st && st.Msg || c);
+                });
+            });
+        }, Promise.resolve()).then(function () {
+            fanBusy = false;
+            /* the Nano confirmed every command: take the new values now, then
+               verify by reading them back (a lost read keeps the form, see loadFan) */
+            fanHave = Object.assign({}, fanHave, {target: want.target, fixed: want.fixed},
+                want.night ? {night: want.night} : {});
+            renderFan();
+            fanStatus(F.saved);
+            return loadFan(true).then(function (ok) { if (ok) fanStatus(F.saved); });
+        }).catch(function (e) {
+            fanBusy = false;
+            renderFan();
+            fanStatus(F.saveErr + " (" + (e && e.message || e) + ")", true);
+            loadFan(true);
+        });
+    }
+
+    function schedule() {
+        clearTimeout(timer);
+        if (!paused && !document.hidden) timer = setTimeout(function () { refresh().then(schedule); }, CHIPS_EVERY_MS);
+    }
+
+    function setLang(l) {
+        lang = l;
+        try { localStorage.setItem("sh_lang", l); } catch (e) { /* private mode */ }
+        renderStatic();
+        if (last) render(last);
+        renderFan();
+        if (power) power.render();
+        showUpdated();
+    }
+
+    if (typeof module === "undefined") {
+        $("b_cs").addEventListener("click", function () { setLang("cs"); });
+        $("b_en").addEventListener("click", function () { setLang("en"); });
+        $("b_pause").addEventListener("click", function () {
+            paused = !paused;
+            renderStatic();
+            if (paused) clearTimeout(timer); else refresh().then(schedule);
+        });
+        document.addEventListener("visibilitychange", function () {
+            if (document.hidden) clearTimeout(timer); else if (!paused) refresh().then(schedule);
+        });
+        $("b_fan_save").addEventListener("click", saveFan);
+        /* the shared power widget polls on its own (estats every 15 s, settings once a minute) */
+        /* fed by this page (estats every 10 s, fan settings once a minute): no extra requests */
+        if (typeof SHPower !== "undefined") power = SHPower.mount($("pw"), {lang: function () { return lang; }, fed: true});
+        renderStatic();
+        renderFan();
+        refresh().then(schedule);
+        loadFan();
+    } else {
+        module.exports = SH;
+    }
+    </script>
+</body>
+
+</html>
