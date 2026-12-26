@@ -1,41 +1,99 @@
-# SolarHash – firmware pro Avalon Nano 3S
+# SolarHash – firmware for Avalon Nano 3S
 
-## Ke stažení / Download
+**English** · [Česky](#česky)
+
+## Download
 
 **[SolarHash 1.0.2 – ZIP (83 MB)](https://github.com/lsanek/solarhash-nano3s/raw/main/download/SolarHash-Nano3S-1.0.2.zip)**
 
 SHA-256: `e79f98a41585b927be64034a4914e205549fbdb0864baa5c8e475e9f0d68d466`
 
-V balíčku / In the package:
-- Česky: `NAVOD.html`, `1-INSTALACE.bat`, `2-NAVRAT-K-PUVODNIMU.bat`
-- English: `MANUAL-EN.html`, `1-INSTALL-EN.bat`, `2-RESTORE-EN.bat`
+In the package: `MANUAL-EN.html` (read it first), `1-INSTALL-EN.bat`, `2-RESTORE-EN.bat` (back to the original firmware).
 
-Web: [solarhash.cz](https://solarhash.cz/firmware-nano3s) · [English](https://solarhash.cz/firmware-nano3s-en)
+Web: [solarhash.cz](https://solarhash.cz/firmware-nano3s-en)
 
-| Zdarma / Free | Placené / Paid (od / from 5 000 sats, Lightning, per Nano) |
+| Free | Paid (from 5,000 sats, Lightning, per Nano) |
 |---|---|
-| přehledový panel v češtině a angličtině / dashboard in Czech and English | ladění čip po čipu / per-chip tuning |
-| tovární režimy, pohotovost, plánování / factory modes, standby, scheduling | ruční ladění napětí a MHz / manual voltage and MHz tuning |
-| automatický Boost do 138 W / automatic Boost up to 138 W | vlastní profily / custom profiles |
-| Stratum V2, více poolů a rozdělení výkonu / multiple pools and load splitting | |
-| ventilátor, světlo, zvuky, statistiky / fan, light, sounds, stats | |
+| dashboard in English and Czech | per-chip tuning |
+| factory modes, standby, scheduling | manual voltage and MHz tuning |
+| automatic Boost up to 138 W | custom profiles |
+| Stratum V2, multiple pools and load splitting | |
+| fan, light, sounds, stats | |
 
-> **Verze / Version:** 1.0.2
+**Version 1.0.2.** Install at your own risk. Avalon Nano 3S only.
 
-Instalace je na vlastní riziko. Pouze pro Avalon Nano 3S. / Install at your own risk. Avalon Nano 3S only.
+## Source code
+
+Copyright (c) 2026, Libor Šaněk / SolarHash. SolarHash is based on the Canaan SDK for Linux v1.1.2-alpha. It is not a
+product of Canaan and is not affiliated with it. The source is here so that anybody can check what the firmware does.
+Comments in the code are in Czech.
+
+| What you want to know | Where to find it |
+|---|---|
+| Where the Nano connects on its own | `solarhash/miner-plugin/sh_tls.c`, `sh_stat.c`, `sh_lic.c`, `sh_pools_core.c`, `solarhash/sv2/` |
+| Who can control the Nano | `solarhash/web-plugin/sh_web.c`, `solarhash/miner-plugin/sh_app.c` |
+| What happens to Wi-Fi and pool passwords | `solarhash/miner-plugin/sh_wnet.c`, `sh_pools.c` |
+| Voltage, power and temperature safeties | `solarhash/miner-plugin/sh_tune_mm.c`, `sh_pover_mm.c`, `sh_fan_mm.c` |
+| Web page | `solarhash/web/` |
+
+The Nano connects only to the pools you enter, to `pool.ntp.org` (time) and, when mining on ckpool, to its public
+statistics. When buying the paid version also to `solarhash.cz` and `coinos.io`. The firmware takes no share of your mining.
+
+**Not included:** the per-chip tuning, a part of the paid version. `solarhash/miner-plugin/sh_ct_none.c` stands in its
+place and tunes nothing, so a firmware built from this source has no chip tuning and is not byte for byte the released one.
+The tuning sets the frequency and voltage of the chips under the same safeties as everything else (`sh_tune_mm.c`) and
+opens no connection.
+
+`ADR-…` references in comments point to working notes that are not included.
+
+### Licences
+- `solarhash/`: **Elastic License 2.0** (`solarhash/LICENSE`). You may read, use, modify and share the code. You may not
+  offer it as a hosted service, get around the licence key of the paid version or remove the author's notices.
+- Changed Canaan files (`apps/`, `product/`): MIT (`LICENSE-Canaan-MIT.txt`).
+- `solarhash/sv2/`: MIT or Apache-2.0 (Stratum V2 Reference Implementation).
+- IBM Plex fonts: SIL OFL 1.1 (`solarhash/web/IBMPlex-OFL.txt`).
+- Linux, U-Boot, BusyBox and other parts of the image: [`GPL-SOURCES-EN.md`](GPL-SOURCES-EN.md).
+
+### Build
+```sh
+git clone https://github.com/Canaan-Creative/canaan_sdk_for_linux.git
+cd canaan_sdk_for_linux
+git checkout 07fe73f
+# unpack the content of this repository here (files in apps/ and product/ get overwritten)
+# your own update key: docs/miner/KEYS.md in the SDK, save the public part as aup_public.pem in the SDK root
+./build.sh setup
+./build.sh nano3s
+```
+Tests on a PC: `solarhash/run_tests.sh`.
 
 ---
 
-## Zdrojové kódy
+## Česky
 
-# SolarHash pro Avalon Nano 3S – zdrojové kódy
+**[Stáhnout SolarHash 1.0.2 – ZIP](https://github.com/lsanek/solarhash-nano3s/raw/main/download/SolarHash-Nano3S-1.0.2.zip)** (SHA-256 výše)
+
+V balíčku: `NAVOD.html` (přečtěte nejdřív), `1-INSTALACE.bat`, `2-NAVRAT-K-PUVODNIMU.bat`.
+
+Web: [solarhash.cz](https://solarhash.cz/firmware-nano3s)
+
+| Zdarma | Placené (od 5 000 sats, Lightning, za jedno Nano) |
+|---|---|
+| přehledový panel v češtině a angličtině | ladění čip po čipu |
+| tovární režimy, pohotovost, plánování | ruční ladění napětí a MHz |
+| automatický Boost do 138 W | vlastní profily |
+| Stratum V2, více poolů a rozdělení výkonu | |
+| ventilátor, světlo, zvuky, statistiky | |
+
+Instalace je na vlastní riziko. Pouze pro Avalon Nano 3S.
+
+### Zdrojové kódy
 
 Copyright (c) 2026, Libor Šaněk / SolarHash. [solarhash.cz](https://solarhash.cz)
 
 SolarHash je firmware pro Avalon Nano 3S. Stojí na Canaan SDK for Linux v1.1.2-alpha. SolarHash není výrobek firmy
 Canaan ani s ní není spojený.
 
-## Proč jsou tu
+#### Proč jsou tu
 Každý si může zkontrolovat, co firmware dělá:
 
 | Co vás zajímá | Kde to najdete |
@@ -49,7 +107,7 @@ Každý si může zkontrolovat, co firmware dělá:
 Nano se připojuje jen na pooly, které zadáte, na `pool.ntp.org` (čas) a při těžbě na ckpool na jeho veřejnou
 statistiku. Při nákupu placené verze ještě na `solarhash.cz` a `coinos.io`. Žádný podíl z těžby si firmware nebere.
 
-## Co tu není
+#### Co tu není
 **Ladění čipů** (čip po čipu). Je součástí placené verze a jeho zdrojový kód není zveřejněný. Na jeho místě je
 `solarhash/miner-plugin/sh_ct_none.c`, který nic neladí. Ladění nastavuje čipům frekvenci a napětí a platí nad ním stejné
 pojistky jako nad vším ostatním (`sh_tune_mm.c`); žádné spojení neotevírá. Firmware sestavený z těchto zdrojů je proto
@@ -57,7 +115,7 @@ bez ladění čipů a není bajt po bajtu stejný jako vydaný.
 
 Odkazy na `ADR-…` v komentářích vedou do pracovních poznámek, které tu nejsou.
 
-## Licence
+#### Licence
 - `solarhash/`: **Elastic License 2.0** (`solarhash/LICENSE`). Kód smíte číst, používat, upravovat a šířit. Nesmíte ho
   nabízet jako hostovanou službu, obcházet licenční klíč placené verze ani odstraňovat označení autora.
 - Upravené soubory Canaanu (`apps/`, `product/`): MIT (`LICENSE-Canaan-MIT.txt`).
@@ -65,7 +123,7 @@ Odkazy na `ADR-…` v komentářích vedou do pracovních poznámek, které tu n
 - Písma IBM Plex: SIL OFL 1.1 (`solarhash/web/IBMPlex-OFL.txt`).
 - Linux, U-Boot, BusyBox a další části obrazu: `ZDROJE-GPL.md`.
 
-## Sestavení
+#### Sestavení
 ```sh
 git clone https://github.com/Canaan-Creative/canaan_sdk_for_linux.git
 cd canaan_sdk_for_linux
@@ -76,17 +134,3 @@ git checkout 07fe73f
 ./build.sh nano3s
 ```
 Testy na počítači: `solarhash/run_tests.sh`.
-
----
-
-# SolarHash for the Avalon Nano 3S – source code
-
-SolarHash is a firmware for the Avalon Nano 3S based on the Canaan SDK for Linux v1.1.2-alpha. It is not a product of
-Canaan and is not affiliated with it. The source is here so that anybody can check what the firmware does.
-
-**Not included:** the tuning chip by chip, a part of the paid version. `sh_ct_none.c` stands in its place, so a firmware
-built from this source has no chip tuning and differs from the released one. The tuning sets the frequency and voltage of
-the chips under the same safeties as everything else (`sh_tune_mm.c`) and opens no connection.
-
-**Licences:** `solarhash/` Elastic License 2.0; changed Canaan files MIT; `solarhash/sv2/` MIT or Apache-2.0; fonts SIL OFL
-1.1; Linux, U-Boot, BusyBox and other parts of the image see `ZDROJE-GPL.md`. Build steps are above.
