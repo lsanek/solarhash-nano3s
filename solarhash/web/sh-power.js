@@ -159,7 +159,7 @@
                 far: "Ubírání MHz mu pomáhá, ale pod 0,5 % to podle odhadu nestačí. Po ubrání 68 MHz by měl asi {e} %.",
                 better: "Při {a} mV má u {f} MHz o {d} p. b. méně chyb než při {b} mV.", worse: "Při {a} mV má u {f} MHz o {d} p. b. víc chyb než při {b} mV.",
                 same: "Při {a} mV a {b} mV má u {f} MHz chyby stejné.",
-                tuning: "ladí se", hint: "Tečka = změřený bod, větší tečka = víc měření. Tečkovaně = odhad. Kroužek (dole u čipů větší tečka) = kde čip běží teď. „Jen zlepší“ = chyb ubude, ale pod 0,5 % nejspíš ne. „Nereaguje“ = ubrání MHz chyby nemění. Klepnutím na čip dole ho otevřete."
+                tuning: "ladí se", nowAt: "teď {f} MHz", noRail: "Teď běží {v} mV. Na tomhle napětí ještě není nic změřeno, první body budou asi po 6 minutách klidného běhu. Dřívější měření ukážou tlačítka s jiným napětím.", hint: "Tečka = změřený bod, větší tečka = víc měření. Tečkovaně = odhad. Světle modrá = kde čip běží teď. „Jen zlepší“ = chyb ubude, ale pod 0,5 % nejspíš ne. „Nereaguje“ = ubrání MHz chyby nemění. Klepnutím na čip dole ho otevřete."
             },
             bt: {
                 title: "Boost – nejlepší nastavení najde firmware",
@@ -198,7 +198,7 @@
                       rail: "napětí nebylo, kde mělo být", data: "chyběla data z Nana", refused: "Nano odmítlo nastavení",
                       user: "zastaveno", limit: "?", save: "?", none: "žádné nastavení neprošlo", ok: ""},
                 whyOld: "zasáhla pojistka nebo se změnil režim",
-                use: {limit: "Boost nezměněn: bod se nevešel do 138 W a 103 °C ani o 20 MHz níž.",
+                use: {limit: "Boost nezměněn: bod se nevešel do stropu Boostu a 103 °C ani o 20 MHz níž.",
                       mode: "Boost nezměněn: změnil se režim.", save: "Boost vypnut: bod se nepodařilo bezpečně uložit (během ukládání zasáhla pojistka, změnil se režim nebo uložený bod nesouhlasil). Klepněte na Použít znovu.",
                       other: "Boost nezměněn: {w}."},
                 useBtn: "Použít", cur: "teď Boost",
@@ -215,7 +215,7 @@
                 needHigh: "Hledat a používat Boost jde jen v režimu Vysoký nebo Boost, když Nano těží.",
                 hint: "",
                 howTitle: "Jak Najít Boost a Použít fungují",
-                how: ["Najít Boost začne od továrního režimu Vysoký a zkouší vyšší frekvenci a napětí – nejvýš 138 W (aby se vešel do originálního adaptéru 140 W) a nejteplejší čip do 100 °C.",
+                how: ["Najít Boost začne od továrního režimu Vysoký a zkouší vyšší frekvenci a napětí – nejvýš do stropu, který máte na stránce Zdroj (138 W pro originální adaptér, výš ho zvedáte sami) a nejteplejší čip do 100 °C.",
                       "Kde čipy dělají moc chyb, tam neměří a jde dál. Zkouší i cíle ventilátoru 85, 90, 95 a 100 °C.",
                       "Na konci porovná 3 nejlepší nastavení střídavě po 15 min a vybere to, které reálně dá poolu nejvíc (ověřené TH/s).",
                       "Trvá asi 5,5 h. Když se přeruší (restart, výpadek, Zastavit, noční režim), Pokračovat naváže, kde skončilo.",
@@ -335,7 +335,7 @@
                 far: "Fewer MHz help this chip, but by the estimate not enough for 0.5 %. With 68 MHz less it would have about {e} %.",
                 better: "At {a} mV and {f} MHz it has {d} pp fewer errors than at {b} mV.", worse: "At {a} mV and {f} MHz it has {d} pp more errors than at {b} mV.",
                 same: "At {a} mV and {b} mV its errors at {f} MHz are the same.",
-                tuning: "tuning", hint: "Dot = a measured point, a bigger dot = more measurements. Dotted = estimate. Ring (in the chips below the bigger dot) = where the chip runs now. “Improves only” = fewer errors, but likely not below 0.5 %. “No reaction” = fewer MHz do not change the errors. Tap a chip below to open it."
+                tuning: "tuning", nowAt: "now {f} MHz", noRail: "It runs at {v} mV now. Nothing is measured at this voltage yet, the first points come after about 6 minutes of a steady run. The buttons with another voltage show the earlier measurements.", hint: "Dot = a measured point, a bigger dot = more measurements. Dotted = estimate. Light blue = where the chip runs now. “Improves only” = fewer errors, but likely not below 0.5 %. “No reaction” = fewer MHz do not change the errors. Tap a chip below to open it."
             },
             bt: {
                 title: "Boost – the firmware finds the best setting",
@@ -374,7 +374,7 @@
                       rail: "the voltage was not where it was set", data: "no data from the Nano", refused: "the Nano refused a setting",
                       user: "stopped", limit: "?", save: "?", none: "no setting passed", ok: ""},
                 whyOld: "a safety took over or the mode changed",
-                use: {limit: "Boost unchanged: the point did not fit under 138 W and 103 °C, not even 20 MHz lower.",
+                use: {limit: "Boost unchanged: the point did not fit under the limit of the Boost and 103 °C, not even 20 MHz lower.",
                       mode: "Boost unchanged: the mode changed.", save: "Boost off: the point could not be saved safely (a safety, a mode change or a mismatch while saving). Click Use again.",
                       other: "Boost unchanged: {w}."},
                 useBtn: "Use", cur: "Boost now",
@@ -390,7 +390,7 @@
                 needHigh: "Searching and using Boost only in High or Boost while the Nano mines.",
                 hint: "",
                 howTitle: "How Find Boost and Use work",
-                how: ["Find Boost starts from the factory High and tries higher frequencies and voltages – at most 138 W (so that it fits the original 140 W adapter) and the hottest chip up to 100 °C.",
+                how: ["Find Boost starts from the factory High and tries higher frequencies and voltages – at most up to the limit on the Supply page (138 W for the original adapter, you raise it yourself) and the hottest chip up to 100 °C.",
                       "Where the chips make too many errors it does not measure and moves on. It also tries the fan targets 85, 90, 95 and 100 °C.",
                       "At the end it compares the best 3 settings alternately for 15 min each and picks the one that really gives the pool the most (verified TH/s).",
                       "It takes about 5.5 h. When it is cut (restart, power cut, Stop, night mode), Go on continues where it ended.",
@@ -812,6 +812,24 @@
             rails.sort(function (a, b) { return a.mv - b.mv; });
             rails.forEach(function (r) { r.chips = r.chips.map(function (c) { return P.curve(c, 0, tol); }); });
             return {rails: rails, total: Math.round(total / 12), mv: d.mv || 0, mhz: d.mhz || []};
+        },
+        /* krok 220: what runs now, from estats: the rail (PS[5]) and the lowest MHz of every chip, or null */
+        live: function (e) {
+            try {
+                var r = e.STATS[0], mv = +r.MMID0Summary.Sysinfo.PS[5], f = r.HBinfo.HB_0_Info.CF0_0;
+                return mv > 0 && f && f.length === 12 ? {mv: mv, mhz: f.slice()} : null;
+            } catch (x) { return null; }
+        },
+        /* the curves with that rail and MHz; a rail not measured yet comes among the others, empty */
+        liveCurves: function (cv, live) {
+            if (!live) return cv;
+            var rails = cv.rails.slice(), r = {mv: live.mv, n: 0, chips: []}, i;
+            if (!rails.some(function (x) { return Math.abs(x.mv - live.mv) <= 6; })) {
+                for (i = 0; i < 12; i++) r.chips.push(this.curve([]));
+                rails.push(r);
+                rails.sort(function (a, b) { return a.mv - b.mv; });
+            }
+            return {rails: rails, total: cv.total, mv: live.mv, mhz: live.mhz};
         },
         /* one chip on one rail: the points, a curve that never falls with the MHz, and the estimate */
         curve: function (pts, base, tol) { /* base: the MHz before the tuning, else the highest measured; tol: the tolerated errors, % */
@@ -1315,7 +1333,9 @@
             /* narrow screens: fewer units across, so that the texts stay readable */
             var W = el.offsetWidth && el.offsetWidth < 560 ? 360 : 640, H = W < 640 ? 250 : 300, x0 = 46, x1 = W - 14, y0 = 14, y1 = H - 40, c = rail.chips[i], fs = [], top = 1;
             var isNow = Math.abs(rail.mv - cv.mv) <= 6, now = isNow ? cv.mhz[i] : 0;
-            cv.rails.forEach(function (r) { r.chips[i].pts.forEach(function (p) { fs.push(p.f); top = Math.max(top, p.e); }); });
+            /* ADR-0082 (Libor 27. 12. 7:35: "tam zapnutý napětí 3808 … proč tam ukazuje čáry z 3340 mV"): only the
+               chosen rail is drawn, the axes fit it; another one by its button */
+            c.pts.forEach(function (p) { fs.push(p.f); top = Math.max(top, p.e); });
             if (c.goal) fs.push(c.goal);
             if (now) fs.push(now);
             if (!fs.length) return "";
@@ -1340,14 +1360,6 @@
             o += "<line x1=\"" + x0 + "\" x2=\"" + x1 + "\" y1=\"" + Y(tolNow() / 10) + "\" y2=\"" + Y(tolNow() / 10) + "\" stroke=\"#3ddc84\" stroke-width=\"1.5\" stroke-dasharray=\"6 4\"/>" +
                 t(x1 - 4, +Y(tolNow() / 10) + 15, L.goal, "end", "#3ddc84");
             var path = function (l) { return l.map(function (p, k) { return (k ? "L" : "M") + X(p.f) + " " + Y(p.e); }).join(""); };
-            cv.rails.forEach(function (r) { /* the other rails thin and gray, named at the end */
-                var l = r.chips[i].line;
-                if (r === rail || !l.length) return;
-                if (l.length > 1) o += "<path d=\"" + path(l) + "\" fill=\"none\" stroke=\"#8fa397\" stroke-width=\"1.5\" stroke-opacity=\".7\"/>";
-                else o += "<circle cx=\"" + X(l[0].f) + "\" cy=\"" + Y(l[0].e) + "\" r=\"3\" fill=\"#8fa397\"/>";
-                var z = l[l.length - 1], right = +X(z.f) > x1 - 60;
-                o += t(+X(z.f) + (right ? -6 : 6), +Y(z.e) - 6, r.mv + " mV", right ? "end" : "start");
-            });
             if ((c.st === "tune" || c.st === "far") && c.pts.length > 1) {
                 var g = c.goal || fa, ge = Math.max(0, c.line[0].e - c.slope * (c.line[0].f - g));
                 o += "<line x1=\"" + X(c.line[0].f) + "\" y1=\"" + Y(c.line[0].e) + "\" x2=\"" + X(g) + "\" y2=\"" + Y(ge) + "\" stroke=\"" + col +
@@ -1367,11 +1379,19 @@
                 o += "<circle cx=\"" + X(p.f) + "\" cy=\"" + Y(p.e) + "\" r=\"" + r.toFixed(1) + "\" fill=\"" + col + "\" stroke=\"#08100b\" stroke-width=\"2\"><title>" +
                     esc(p.f + " MHz: " + fmtN(p.e, 2) + " %, " + p.t + " °C, " + p.n + "×") + "</title></circle>";
             });
-            var pn = c.pts.filter(function (p) { return p.f === now; })[0];
-            if (pn) {
-                var far = +X(now) > x1 - 90;
-                o += "<circle class=\"shp-lring" + (tuning ? " on" : "") + "\" cx=\"" + X(now) + "\" cy=\"" + Y(pn.e) + "\" r=\"10\" fill=\"none\" stroke=\"#e6efe9\" stroke-width=\"1.5\"/>" +
-                    t(+X(now) + (far ? -15 : 15), Math.max(y0 + 10, +Y(pn.e) + (far ? -8 : 4)), fmtN(pn.e, 2) + " %", far ? "end" : "start", "#e6efe9", 1);
+            /* krok 220 (Libor 27. 12.: "musí být jinou barvou … světle modrou"): where the chip runs now is light
+               blue, also between two measured points (then on the line, an empty dot); a bigger green dot is only
+               a point measured more times */
+            var pn = c.pts.filter(function (p) { return p.f === now; })[0], pe = pn ? pn.e : null;
+            if (now && !pn) c.line.forEach(function (p, k) {
+                var q = c.line[k + 1];
+                if (q && now > p.f && now < q.f) pe = p.e + (q.e - p.e) * (now - p.f) / (q.f - p.f);
+            });
+            if (now) {
+                var far = +X(now) > x1 - 120, ny = pe === null ? y1 : +Y(pe);
+                o += "<circle class=\"shp-lring" + (tuning ? " on" : "") + "\" cx=\"" + X(now) + "\" cy=\"" + ny.toFixed(1) + "\" r=\"7.5\" fill=\"" + (pn ? "#33d6ff" : "#08100b") + "\" stroke=\"" + (pn ? "#08100b" : "#33d6ff") + "\" stroke-width=\"2.5\"><title>" +
+                    esc(L.nowAt.replace("{f}", now)) + "</title></circle>" +
+                    t(+X(now) + (far ? -13 : 13), Math.max(y0 + 10, ny + (far ? -9 : pe === null ? -10 : 5)), L.nowAt.replace("{f}", now) + (pn ? " · " + fmtN(pn.e, 2) + " %" : ""), far ? "end" : "start", "#33d6ff", 1);
             }
             return "<svg viewBox=\"0 0 " + W + " " + H + "\" role=\"img\" aria-label=\"" + esc(label) + "\">" + o + "</svg>";
         }
@@ -1387,7 +1407,7 @@
             if (c.line.length > 1) o += "<path d=\"" + c.line.map(function (p, k) { return (k ? "L" : "M") + X(p.f) + " " + Y(p.e); }).join("") +
                 "\" fill=\"none\" stroke=\"" + LCOL[st] + "\" stroke-width=\"2\" stroke-linejoin=\"round\"/>";
             l.forEach(function (p) {
-                if (p.f === now || l.length < 3) o += "<circle cx=\"" + X(p.f) + "\" cy=\"" + Y(p.e) + "\" r=\"" + (p.f === now ? 4 : 2.5) + "\" fill=\"" + LCOL[st] + "\" stroke=\"#08100b\"/>";
+                if (p.f === now || l.length < 3) o += "<circle cx=\"" + X(p.f) + "\" cy=\"" + Y(p.e) + "\" r=\"" + (p.f === now ? 4 : 2.5) + "\" fill=\"" + (p.f === now ? "#33d6ff" : LCOL[st]) + "\" stroke=\"#08100b\"/>";
             });
             return "<svg viewBox=\"0 0 " + W + " " + H + "\" aria-hidden=\"true\">" + o + "</svg>";
         }
@@ -1396,6 +1416,12 @@
             var cv = state.learn, html = "<div class=\"shp-boost shp-lc\"><h3>" + esc(L.title) + "</h3>";
             if (state.learn === undefined) return "";
             if (!cv) return html + "<div class=\"shp-hint\">" + esc(L.none) + "</div></div>";
+            /* krok 220 (Libor 27. 12.: "poběží na 3808 mV a graf ukazuje 3860 mV"): the rail and the MHz are the
+               live ones of estats. The file of the learning has them only after its first whole window, so after
+               a restart the page fell back to the rail measured most. The running rail is always among the
+               buttons; a picked one holds until the Nano goes to another. */
+            cv = P.liveCurves(cv, state.live);
+            if (cv.mv && state.lcAt && Math.abs(state.lcAt - cv.mv) > 6) state.lcMv = 0;
             var rail = cv.rails.filter(function (r) { return r.mv === state.lcMv; })[0] ||
                 cv.rails.filter(function (r) { return Math.abs(r.mv - cv.mv) <= 6; })[0] ||
                 cv.rails.slice().sort(function (a, b) { return b.n - a.n; })[0];
@@ -1422,12 +1448,13 @@
             var avg = have.reduce(function (a, b) { return a + b.e; }, 0) / (have.length || 1);
             var under = have.filter(function (q) { return q.e < tolNow() / 10; }).length;
             var kpi = function (k, v, col) { return "<div><small>" + esc(k) + "</small><b" + (col ? " style=\"color:" + col + "\"" : "") + ">" + esc(v) + "</b></div>"; };
-            html += "<div class=\"shp-lk\">" + kpi(L.avg, fmtN(avg, 2) + " %", avg < tolNow() / 10 ? LCOL.ok : LCOL.tune) + kpi(L.under, L.of.replace("{n}", under), under ? LCOL.ok : "") +
+            if (have.length) html += "<div class=\"shp-lk\">" + kpi(L.avg, fmtN(avg, 2) + " %", avg < tolNow() / 10 ? LCOL.ok : LCOL.tune) + kpi(L.under, L.of.replace("{n}", under), under ? LCOL.ok : "") +
                 kpi(L.worst, L.chip.replace("{c}", worst + 1) + " · " + fmtN(cur[worst].e, 2) + " %") + kpi(L.count, cv.total) + "</div>";
             html += "<div class=\"shp-lr\"><span>" + esc(L.rail) + "</span>" + cv.rails.map(function (r) {
                 return "<button type=\"button\" class=\"shp-small" + (r === rail ? " on" : "") + "\" aria-pressed=\"" + (r === rail) + "\" data-lmv=\"" + r.mv + "\">" + r.mv + " mV" +
                     (Math.abs(r.mv - cv.mv) <= 6 ? " · " + esc(L.now) : "") + "</button>";
             }).join("") + "</div>";
+            if (!have.length) return html + "<div class=\"shp-hint\" style=\"color:#33d6ff\">" + esc(L.noRail.replace("{v}", rail.mv)) + "</div></div>";
             var row = function (k, v, s) { return "<dt>" + esc(k) + "</dt><dd>" + esc(v) + (s ? " <small>" + esc(s) + "</small>" : "") + "</dd>"; };
             var tag = function (st, on) { return "<i style=\"color:" + LCOL[st] + ";border-color:" + LCOL[st] + "\">" + esc(on ? L.tuning : L.st[st]) + "</i>"; };
             html += "<div class=\"shp-lm\"><div class=\"shp-lp\">" + curvePlot(L, cv, rail, i, i === ct, stOf[i]) + "</div><div class=\"shp-ld\"><h4>" + esc(L.chip.replace("{c}", i + 1)) + " " + tag(stOf[i], i === ct) + "</h4><dl>";
@@ -1802,6 +1829,7 @@
             }).then(function (e) {
                 var m = P.parseEstats(e);
                 if (m) state.est = m;
+                state.live = P.live(e) || state.live;
             }).catch(function () { /* the next refresh tries again */ });
         }
         function readHealth() {
@@ -1851,11 +1879,12 @@
         W.feed = function (e) {
             var m = P.parseEstats(e);
             if (m) state.est = m;
+            state.live = P.live(e) || state.live;
             if (settingsDue()) readSettings().then(render);
             render();
         };
         W.lcPick = function (i) { state.lcChip = i; render(); };
-        W.lcRail = function (mv) { state.lcMv = mv; render(); };
+        W.lcRail = function (mv) { state.lcMv = mv; state.lcAt = P.liveCurves(state.learn || {rails: [], mv: 0}, state.live).mv; render(); };
         W.feedFan = function (r) {
             var n = P.parseNight(r);
             if (n) { setFan(r); render(); }

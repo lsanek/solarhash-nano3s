@@ -52,6 +52,7 @@
 
 #define WEB_HTTPS_PORT     "443"
 #define WEB_REST_PORT      "8443"
+#define WEB_KEEP_ALIVE_MS  "1500"  /* SolarHash (ADR-0083) */
 #define WEB_REST_PREFIX    "/api/v1/"
 #define WEB_TLS_CERT       "/data/userconfig/miner-web.pem" /* kept across reboots and OTA */
 #define WEB_TLS_CERT_TMP   "/tmp/miner-web.pem"             /* used when /data cannot hold it */
@@ -260,6 +261,7 @@ static int qr_addr_owns(const char *addr, const char *token)
 
 static int request_error(struct mg_connection *c, int status, const char *message)
 {
+    mg_disable_connection_keep_alive(c);
     mg_printf(c,
             "HTTP/1.1 %d %s\r\nContent-Type: text/plain\r\n"
             "Content-Length: %zu\r\nConnection: close\r\n\r\n%s",
@@ -289,6 +291,7 @@ static int rest_refused(struct mg_connection *c, int status, int code, const cha
     size_t len = web_status_json("E", code, message, out, sizeof out);
 
     refused_log(c, status, message);
+    mg_disable_connection_keep_alive(c);
     mg_printf(c,
             "HTTP/1.1 %d %s\r\nContent-Type: application/json\r\n"
             "Content-Length: %zu\r\nConnection: close\r\n\r\n",
@@ -301,6 +304,7 @@ static int not_found(struct mg_connection *c)
 {
     static const char nf[] = "Not found\n";
 
+    mg_disable_connection_keep_alive(c);
     mg_printf(c,
             "HTTP/1.1 404 Not Found\r\nContent-Type: text/plain\r\n"
             "Content-Length: %zu\r\nConnection: close\r\n\r\n%s",
@@ -366,7 +370,7 @@ static int serve_logfile(struct mg_connection *c, const char *path, int concat)
     }
     mg_printf(c,
             "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\n"
-            "Content-Length: %lld\r\nConnection: close\r\n\r\n",
+            "Content-Length: %lld\r\n\r\n",
             total);
     long long sent = 0;
     int       rc   = 200;
@@ -398,6 +402,8 @@ static int serve_logfile(struct mg_connection *c, const char *path, int concat)
             sent += (long long)r;
         }
     }
+    if (rc != 200) /* SolarHash (ADR-0083): fewer bytes than announced, the next answer must not follow */
+        mg_disable_connection_keep_alive(c);
     for (int i = 0; i < nseg; i++)
         fclose(segs[i]);
     free(buf);
@@ -408,6 +414,8 @@ static int on_request(struct mg_connection *c, void *cbdata)
 {
     (void)cbdata;
     const struct mg_request_info *ri = mg_get_request_info(c);
+    if (method_of(ri->request_method) == WEB_METHOD_OTHER)
+        mg_disable_connection_keep_alive(c); /* SolarHash: HEAD gets a body here */
     const char *refused = web_request_refused(mg_get_header(c, "Host"), mg_get_header(c, "Origin"),
             mg_get_header(c, "Referer"),
             strcmp(ri->request_method, "GET") && strcmp(ri->request_method, "HEAD"));
@@ -532,7 +540,7 @@ static int on_request(struct mg_connection *c, void *cbdata)
             "Content-Type: %s\r\n"
             "Content-Length: %zu\r\n"
             "%s"
-            "Connection: close\r\n\r\n",
+            "\r\n",
             resp.status, mg_get_response_code_text(c, resp.status),
             resp.content_type ? resp.content_type : "text/plain", resp.body_len,
             resp.extra_headers);
@@ -581,6 +589,7 @@ static int plain_gate(struct mg_connection *c)
     case WEB_PLAIN_REDIRECT:
         if (web_https_location(mg_get_header(c, "Host"), uri, ri->query_string, loc, sizeof loc) ==
                 0) {
+            mg_disable_connection_keep_alive(c);
             mg_printf(c,
                     "HTTP/1.1 302 Found\r\nLocation: %s\r\n"
                     "Content-Length: 0\r\nConnection: close\r\n\r\n",
@@ -690,6 +699,10 @@ static struct mg_context *web_start(const char *port, const char *systemcfg_ini)
         "document_root", MINER_WEB_ROOT_DEFAULT,
         "enable_directory_listing", "no",
         "ssi_pattern", "",
+        /* SolarHash (ADR-0083): the page asks 20 times at once; one TLS connection carries many
+         * requests, an idle one gives its worker back */
+        "enable_keep_alive", "yes",
+        "keep_alive_timeout_ms", WEB_KEEP_ALIVE_MS,
         "index_files", "login.html,dashboard.html,index.html",
         "ssl_certificate", NULL,
         "ssl_protocol_version", WEB_TLS_PROTOCOL,

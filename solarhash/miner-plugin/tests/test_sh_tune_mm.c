@@ -35,6 +35,7 @@ static char     st_boost[160]  = "";                    /* [solarhash] tune_boos
 static char     st_active[160] = "";                    /* 0.8.5 [solarhash] tune_active */
 static char     st_slot[SH_TUNE_SLOTS + 1][160];        /* 0.8.5 [solarhash] tune_prof_1..5 */
 static char     st_supply[160] = "strong";              /* ADR-0070 [solarhash] supply */
+static char     st_limit[160];                          /* ADR-0084 [solarhash] boost_w */
 static int      st_commit_rc;                           /* 0.8.5: != 0 = the flash write fails */
 static char     st_set[3][SH_TUNE_SLOTS + 1][160];      /* ADR-0046 tune_p<set>_<n> */
 static char     st_sact[3][160];                        /* ADR-0046 tune_act<set> */
@@ -60,6 +61,8 @@ static char    *cfg_value(const char *key)
         return st_active;
     if (!strcmp(key, "supply"))
         return st_supply;
+    if (!strcmp(key, "boost_w"))
+        return st_limit;
     if (!strncmp(key, "tune_prof_", 10) && key[10] >= '1' && key[10] <= '5' && !key[11])
         return st_slot[key[10] - '0'];
     return NULL;
@@ -458,6 +461,56 @@ static void test_free(void)
     cool();
 }
 
+/* ADR-0082 (Libor 26. 12.: "proc se nepridal jako ladeny pod automaticky ulozeny profil?") */
+static void test_auto_tuned(void)
+{
+    printf("== ADR-0082: tuned chips of the search's Boost stay with their result\n");
+    send("off");
+    cool();
+    send("boost-on");
+    CHECK(send("chip-all-0") == MC_SET_OK && send("volt-3730") == MC_SET_OK &&
+                    send("freq-430") == MC_SET_OK && send("save") == MC_SET_OK,
+            "result A is the Boost");
+    run_s(120);
+    CHECK(send("tuned-new") == MC_SET_OK && send("chip-12-12") == MC_SET_OK &&
+                    send("tuned-keep") == MC_SET_OK && send("tuned-done") == MC_SET_OK &&
+                    profiles_has("\"tauto\":{\"1\":[1,") && st_tuned[3][0][1][0],
+            "its tuning is listed with the point it was made from");
+    send("off");
+    cool();
+    send("boost-on");
+    CHECK(send("chip-all-0") == MC_SET_OK && send("volt-3730") == MC_SET_OK &&
+                    send("freq-442") == MC_SET_OK &&
+                    send("save") == MC_SET_OK && profiles_has("\"tauto\":{\"1\":[1,") &&
+                    offsets_are(0),
+            "result B takes the place: the tuned one of A stays and does not run");
+    CHECK(send("tuned-on-b0-1") == MC_SET_ERR_ARG, "it cannot run on B");
+    run_s(120);
+    CHECK(send("tuned-new") == MC_SET_OK && send("chip-12-6") == MC_SET_OK &&
+                    send("tuned-keep") == MC_SET_OK && send("tuned-done") == MC_SET_OK &&
+                    profiles_has("\"1\":[0,") && profiles_has(",\"2\":[1,"),
+            "B's tuning has its own place, A's is not overwritten");
+    send("off");
+    cool();
+    send("boost-on");
+    CHECK(send("chip-all-0") == MC_SET_OK && send("volt-3730") == MC_SET_OK &&
+                    send("freq-430") == MC_SET_OK &&
+                    send("save") == MC_SET_OK && send("tuned-on-b0-1") == MC_SET_OK,
+            "back on A its tuned one can be turned on");
+    run_s(120);
+    CHECK(offsets_are(12), "and it runs");
+    CHECK(send("tuned-off-b0-1") == MC_SET_OK, "off");
+    run_s(120);
+    CHECK(offsets_are(0), "plain A again");
+    CHECK(send("tuned-drop-b0-2") == MC_SET_OK && !profiles_has(",\"2\":["),
+            "one of another result can be deleted");
+    CHECK(send("tuned-on-m0") == MC_SET_ERR_ARG && send("tuned-drop-b0-1") == MC_SET_OK &&
+                    !profiles_has("\"tauto\""),
+            "only the Boost has a search; deleted, nothing is listed");
+    send("off");
+    cool();
+}
+
 /* ADR-0055 (Libor 22. 12.): a supply without PD runs the factory Low only */
 /* ADR-0070 (Libor 24. 12. 9:57): a supply over 140 W only when the owner says so */
 static void test_supply(void)
@@ -500,6 +553,103 @@ static void test_supply(void)
     CHECK(st_hold[0] == base && sh_tune_only_temp(), "the profile is back at its own point");
     send("slot-drop-2");
     send("off");
+}
+
+static int core_limit(void) /* what core_miner reads */
+{
+    char  l[24] = "";
+    int   w     = 0;
+    FILE *f     = fopen(SH_TUNE_SUPPLY_FILE, "r");
+    if (f && !fgets(l, sizeof l, f))
+        l[0] = 0;
+    if (f)
+        fclose(f);
+    sh_tune_supply_line(l, &w);
+    return w;
+}
+
+/* ADR-0084 (Libor 27. 12.: "zvysovani vykonu chci po krocich ... urcim si to sam") */
+static void test_limit(void)
+{
+    printf("== ADR-0084: the owner's limit of the Boost of the search\n");
+    st_mode = 2, st_rail = 3650, st_tmax = 90, st_pout = 120;
+    paid(1);
+    send("supply-strong");
+    send("off");
+    cool();
+    CHECK(profiles_has("\"lim\":138") && core_limit() == 138, "nobody raised it: 138 W");
+    CHECK(send("limit-139") != MC_SET_OK && send("limit-170") != MC_SET_OK &&
+                    send("limit-136") != MC_SET_OK && core_limit() == 138,
+            "only 138 to 168 in steps of 2");
+    send("boost-on");
+    CHECK(send("volt-3730") == MC_SET_OK && send("freq-430") == MC_SET_OK &&
+                    send("save") == MC_SET_OK,
+            "a Boost of the search");
+    run_s(200);
+    int base = st_hold[0];
+    CHECK(send("limit-150") == MC_SET_OK && !strcmp(st_limit, "150") && core_limit() == 150 &&
+                    profiles_has("\"lim\":150") && st_hold[0] == base,
+            "150 W: stored, core and the page know, what runs does not jump up");
+    st_pout = 151;
+    run_s(120);
+    CHECK(st_hold[0] == base && st_tune == 0, "at 151 W it runs");
+    st_pout = 153;
+    run_s(40);
+    CHECK(st_hold[0] < base && st_tune == 0, "from 152 W it goes down");
+    CHECK(send("limit-168") == MC_SET_OK, "168 W");
+    st_pout = 120;
+    run_s(13000);
+    CHECK(st_hold[0] == base, "back at its point");
+    st_pout = 169;
+    run_s(300);
+    CHECK(st_hold[0] == base && st_tune == 0 && sh_tune_only_temp(),
+            "at 169 W no fuse of 150 W, no 165 W and no restart over 155 W");
+    CHECK(send("limit-138") == MC_SET_OK, "lowered while it runs at 169 W");
+    run_s(60);
+    CHECK(st_tune == 0 && base - st_hold[0] > SH_TUNE_LOW_MAX,
+            "the guard brings it down in steps (%d MHz in a minute), no fall to the factory",
+            base - st_hold[0]);
+    st_pout = 151;
+    run_s(330);
+    CHECK(st_tune == 1, "later the 150 W fuse holds again");
+    st_pout = 120;
+    send("off");
+    cool();
+    /* a tuning by hand from the factory: the old fuse */
+    CHECK(send("limit-168") == MC_SET_OK && send("boost-off") == MC_SET_OK, "168 W, no Boost");
+    send("off");
+    cool();
+    CHECK(send("volt-3730") == MC_SET_OK, "manual tuning");
+    st_pout = 152;
+    run_s(12);
+    CHECK(st_tune == 1, "a guarded manual tuning keeps the 150 W fuse");
+    cool();
+    /* a search: it sends its mark first */
+    st_pout = 120;
+    send("off");
+    CHECK(send("mark-7") == MC_SET_OK && send("volt-3730") == MC_SET_OK, "a search");
+    st_pout = 169;
+    run_s(300);
+    CHECK(st_tune == 0, "may go to its limit");
+    st_pout = 174;
+    run_s(2);
+    CHECK(st_tune == 1, "174 W: factory at once, before the cut over 175 W");
+    st_pout = 120;
+    cool();
+    CHECK(send("supply-orig") == MC_SET_OK && core_limit() == 138 && !strcmp(st_limit, "138"),
+            "the original supply: 138 W again");
+    CHECK(send("limit-150") == MC_SET_ERR_STATE, "and not more on it");
+    CHECK(send("supply-strong") == MC_SET_OK && core_limit() == 138,
+            "a new confirmation starts at 138 W");
+    CHECK(send("limit-160") == MC_SET_OK, "160 W");
+    paid(0);
+    send("ping");
+    CHECK(profiles_has("\"lim\":138") && send("limit-160") == MC_SET_ERR_STATE,
+            "without the paid mode 138 W");
+    paid(1);
+    CHECK(send("limit-138") == MC_SET_OK, "back");
+    send("off");
+    cool();
 }
 
 /* the first start of 0.9.1, each in a mm_miner of its own (before anything is loaded here) */
@@ -1333,8 +1483,10 @@ int main(void)
     test_046();
     test_053();
     test_free();
+    test_auto_tuned();
     test_more_tuned();
     test_supply();
+    test_limit();
     test_plain_supply();
     unlink(SH_SOURCE_FILE);
     unlink(SH_LIC_FILE);

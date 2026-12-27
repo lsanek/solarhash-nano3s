@@ -636,7 +636,7 @@ async function check(name, fn) {
         w3.state.readAt = 0; w3.state.boostAt = 0;
         await w3.refresh();
         await check("Použít over the limit: Boost unchanged, said why", () =>
-            assert(/Boost nezměněn: bod se nevešel do 138 W a 103 °C ani o 20 MHz níž/.test(el3.innerHTML)));
+            assert(/Boost nezměněn: bod se nevešel do stropu Boostu a 103 °C ani o 20 MHz níž/.test(el3.innerHTML)));
         nano.auto = "idle";
         nano.nmode = "1-14-6";
         hour3 = 12;
@@ -1115,12 +1115,37 @@ async function check(name, fn) {
             assert(/data-lmv="3782">3782 mV · (teď|now)</.test(h) && /data-lmv="3834">3834 mV</.test(h), "both rails");
             assert.equal((h.match(/data-lchip="/g) || []).length, 12);
             assert(!/undefined|NaN|Infinity/.test(h), "no nonsense");
+            assert(!/>3834 mV<\/text>/.test(h), "ADR-0082: only the chosen rail is drawn");
+            assert((cs ? /fill="#33d6ff" stroke="#08100b" stroke-width="2.5"><title>teď 450 MHz</ : /><title>now 450 MHz</).test(h) && /fill="#33d6ff"/.test(h), "krok 220: where the chip runs now is light blue");
+            if (process.env.SVG_OUT && cs) fs.writeFileSync(process.env.SVG_OUT, h);
+            nano.learn.mhz = Array(12).fill(448);
+            const e2 = {className: "", innerHTML: "", addEventListener() {}};
+            await P.mount(e2, {fetch, only: "chiptune", lang: () => lang, autoRefreshMs: 0, setTimeout: (f) => { setImmediate(f); return 0; }, now: () => ({getHours: () => 12})}).refresh();
+            assert((cs ? /fill="#08100b" stroke="#33d6ff" stroke-width="2.5"><title>teď 448 MHz</ : /><title>now 448 MHz</).test(e2.innerHTML), "between two points: an empty dot on the line");
+            nano.learn.mhz = Array(12).fill(450);
             w.lcPick(5);
             h = el.innerHTML;
             assert((cs ? /<h4>Čip 6 <i[^>]*>pod cílem</ : /<h4>Chip 6 <i[^>]*>below goal</).test(h), "picked");
             assert((cs ? /Při 3834 mV má u 450 MHz o 0,70 p\. b\. víc chyb než při 3782 mV/ : /At 3834 mV and 450 MHz it has 0\.70 pp more errors than at 3782 mV/).test(h), "what the rail did");
             w.lcRail(3834);
             assert(/class="shp-small on" aria-pressed="true" data-lmv="3834"/.test(el.innerHTML) && !/NaN|undefined/.test(el.innerHTML));
+        }
+        /* krok 220 (Libor 27. 12.): after a restart the file has no rail yet; the page shows the running one */
+        const est = (mv, f) => ({STATS: [{MMID0Summary: {Sysinfo: {PS: [0, 0, 0, 0, 0, mv]}}, HBinfo: {HB_0_Info: {CF0_0: Array(12).fill(f)}}}]});
+        nano.learn = {v: 1, mv: 0, mhz: Array(12).fill(0), pts};
+        for (const lang of ["cs", "en"]) {
+            const f = {className: "", innerHTML: "", addEventListener() {}};
+            const v = P.mount(f, {fetch, only: "chiptune", lang: () => lang, autoRefreshMs: 0, setTimeout: (g) => { setImmediate(g); return 0; }, now: () => ({getHours: () => 12})});
+            await v.refresh();
+            const on = () => (/aria-pressed="true" data-lmv="(\d+)"/.exec(f.innerHTML) || [])[1];
+            v.feed(est(3834, 450));
+            assert.equal(on(), "3834", "3834 mV runs and is shown, not 3782 mV that was measured more");
+            assert(/fill="#33d6ff"/.test(f.innerHTML));
+            v.lcRail(3782); assert.equal(on(), "3782", "picked by hand");
+            v.feed(est(3836, 450)); assert.equal(on(), "3782", "stays while the same rail runs");
+            v.feed(est(3782, 450)); v.feed(est(3834, 450)); assert.equal(on(), "3834", "the Nano went to another: what runs again");
+            v.feed(est(3808, 430)); assert.equal(on(), "3808", "a rail never measured is there too");
+            assert((lang === "cs" ? /Teď běží 3808 mV\. Na tomhle napětí ještě není nic změřeno/ : /It runs at 3808 mV now/).test(f.innerHTML) && !/NaN|undefined/.test(f.innerHTML), f.innerHTML.slice(-900));
         }
         nano.learn = {v: 1, mv: 0, mhz: [], pts: []};
         const el = {className: "", innerHTML: "", addEventListener() {}};

@@ -369,6 +369,8 @@ int sh_lic_paid_cmd(const sh_tune_req *r)
         return r->a != 0; /* "slot-use-0" = back to the factory settings */
     case SH_TUNE_CHIP:
         return r->b != 0; /* putting an offset back to 0 is free */
+    case SH_TUNE_LIMIT:   /* ADR-0084: back to 138 W is free */
+        return r->a > SH_TUNE_LIMIT_MIN;
     case SH_TUNE_GUARD:
         return r->a == 0; /* switching the power guard off */
     default:

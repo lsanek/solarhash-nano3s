@@ -34,6 +34,8 @@ TOOLS = {
 }
 TRIAL = ('<div class="s"><b>Zkušební balíček, zatím nevydávat.</b> Instalace na čistém Nanu, záloha ani návrat ještě '
          'nejsou vyzkoušené.</div>\n')
+TRIAL_EN = ('<div class="s"><b>Trial package, do not release yet.</b> Installation on a clean Nano, the backup and the return '
+            'have not been tested yet.</div>\n')
 
 
 class Refused(Exception):
@@ -88,22 +90,30 @@ def build(a, tmp):
         if m["git"]["commit"] != head:
             raise Refused("vydání je z commitu %s, v repu je %s" % (m["git"]["commit"][:9], head[:9]))
     name = "SolarHash-Nano3S-" + m["solarhash_version"]
-    page = read(os.path.join(WEB, "NAVOD.html")).decode("utf-8")
-    page = page.replace("{{VERZE}}", m["solarhash_version"]).replace("{{UPOZORNENI}}", TRIAL if a.trial else "")
-    if "{{" in page:
-        raise Refused("v návodu zůstala nevyplněná značka")
+    pages = {}
+    for dst, src, warn in (("NAVOD.html", "NAVOD.html", TRIAL), ("MANUAL-EN.html", "MANUAL.html", TRIAL_EN)):
+        page = read(os.path.join(WEB, src)).decode("utf-8")
+        page = page.replace("{{VERZE}}", m["solarhash_version"]).replace("{{UPOZORNENI}}", warn if a.trial else "")
+        if "{{" in page:
+            raise Refused("v návodu zůstala nevyplněná značka")
+        pages[dst] = page.encode("utf-8")
     f = {
         "1-INSTALACE.bat": windows(os.path.join(WEB, "1-INSTALACE.bat")),
         "2-NAVRAT-K-PUVODNIMU.bat": windows(os.path.join(WEB, "2-NAVRAT-K-PUVODNIMU.bat")),
-        "NAVOD.html": page.encode("utf-8"),
+        "1-INSTALL-EN.bat": windows(os.path.join(WEB, "1-INSTALL-EN.bat")),
+        "2-RESTORE-EN.bat": windows(os.path.join(WEB, "2-RESTORE-EN.bat")),
+        **pages,
         "firmware/%s.kdimg" % name: art["kdimg"],
         "firmware/SHA256.txt": ("%s  %s.kdimg\r\n" % (sha(art["kdimg"]), name)).encode(),
         "aktualizace/%s.aup" % name: art["aup"],
         "nastroje/nano.ps1": windows(os.path.join(WEB, "nano.ps1"), bom=True),
         "nastroje/krok2.html": read(os.path.join(WEB, "krok2.html")),
+        "nastroje/step2.html": read(os.path.join(WEB, "step2.html")),
         "nastroje/zadig/zadig.ini": windows(os.path.join(WEB, "zadig.ini")),
         "zdrojove-kody.zip": sources(a, tmp),
         "licence/PRECTETE.txt": windows(os.path.join(WEB, "LICENCE.txt"), bom=True),
+        "licence/README-EN.txt": windows(os.path.join(WEB, "LICENCE-EN.txt"), bom=True),
+        "licence/GPL-SOURCES-EN.md": windows(os.path.join(HERE, "public", "GPL-SOURCES-EN.md"), bom=True),
         "licence/GPL-3.0.txt": windows(os.path.join(WEB, "GPL-3.0.txt")),
         "licence/ZDROJE-GPL.md": windows(os.path.join(HERE, "public", "ZDROJE-GPL.md"), bom=True),
         "licence/SolarHash-Elastic-2.0.txt": windows(os.path.join(HERE, "..", "LICENSE")),

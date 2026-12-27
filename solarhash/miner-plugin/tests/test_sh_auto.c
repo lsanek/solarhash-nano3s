@@ -718,11 +718,12 @@ int main(void)
         CHECK(sh_auto_resume(&c, 1) == 0 && c.cap_x10 == SH_AUTO_CAP_MIN_X10,
                 "never under %d W (ADR-0052)", SH_AUTO_CAP_MIN_X10 / 10);
 
-        /* ADR-0052: a search kept by an older version had 148 W */
+        /* ADR-0084: the owner's limit stays with the kept search, never over the top */
         sh_auto_start(&c, 3626);
-        c.cap_x10 = 1480;
-        CHECK(sh_auto_resume(&c, 0) == 0 && c.cap_x10 == SH_AUTO_W_MAX_X10,
-                "kept with 148 W by an older version: goes on with 138 W");
+        c.cap_x10 = 1500;
+        CHECK(sh_auto_resume(&c, 0) == 0 && c.cap_x10 == 1500, "the owner's 150 W is kept");
+        c.cap_x10 = 1900;
+        CHECK(sh_auto_resume(&c, 0) == 0 && c.cap_x10 == SH_AUTO_W_TOP_X10, "never over 168 W");
 
         /* cut in the final: the final starts over (all finalists alternately again) */
         b = a;

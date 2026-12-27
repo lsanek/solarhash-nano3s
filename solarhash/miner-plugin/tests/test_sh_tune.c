@@ -98,7 +98,7 @@ static void test_085(void)
                     parses("tuned-drop-m2", SH_TUNE_TUNED, SH_TUNE_TUNED_DROP, 2),
             "the tuned one of a named profile");
     {
-        static const char *const no[] = { "tuned-off-b0", "tuned-off-b6", "tuned-off-x1",
+        static const char *const no[] = { "tuned-off-l0", "tuned-off-b6", "tuned-off-x1",
             "tuned-off-b", "tuned-off-b11", "tuned-off-b1-0", "tuned-off-b1-6", "tuned-off-b1-",
             "tuned-off-b1-11", "tuned-keep-b1", "tuned-" };
         sh_tune_req              r;
@@ -106,6 +106,9 @@ static void test_085(void)
         for (size_t i = 0; i < sizeof no / sizeof no[0]; i++)
             ok &= sh_tune_parse_args(no[i], &r) != 0;
         CHECK(ok, "nothing else");
+        CHECK(sh_tune_parse_args("tuned-off-b0-2", &r) == 0 && r.c == 4 &&
+                        r.b == 2 * SH_TUNE_TUNED_NTH,
+                "ADR-0082: b0 = the Boost of the search");
     }
     const char *bad[] = { "chiptune-start-4", "chiptune-start-16", "chiptune-start-",
         "chiptune-start-1x", "chiptune-startx", "slot-edit-0", "slot-drop-0", "slot-store-0-t-41",
@@ -626,6 +629,12 @@ int main(void)
                         sh_tune_guard_parse(NULL, &low, &w, &stop) != 0,
                 "guard file: garbage refused");
         sh_tune_req sr;
+        CHECK(sh_tune_parse_args("limit-150", &sr) == 0 && sr.kind == SH_TUNE_LIMIT && sr.a == 150 &&
+                        sh_tune_parse_args("limit-151", &sr) != 0 &&
+                        sh_tune_parse_args("limit-170", &sr) != 0 &&
+                        sh_tune_parse_args("limit-", &sr) != 0 &&
+                        sh_tune_parse_args("limit-150x", &sr) != 0,
+                "ADR-0084: limit-<138..168 by 2>");
         CHECK(sh_tune_parse_args("supply-strong", &sr) == 0 && sr.kind == SH_TUNE_SUPPLY &&
                         sr.a == 1 && sh_tune_format(&sr, b, sizeof b) == 0 &&
                         !strcmp(b, "supply-strong") &&

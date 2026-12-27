@@ -65,6 +65,9 @@
  * cuts the power; the SDK treats readings above 175 W as invalid (MAX_POUT_LIMIT_ABNORMAL, 155 W
  * in Canaan's SDK, 165 W since ADR-0045, 175 W since ADR-0073). */
 #define SH_TUNE_POUT_ABS_MAX 150
+#define SH_TUNE_WIDE_W       172    /* ADR-0084: instead of 150 W for SH_TUNE_POUT_HOLD_MS ... */
+#define SH_TUNE_WIDE_DOWN_MS 300000 /* ... still this long after the limit was lowered */
+#define SH_TUNE_WIDE_HARD    174    /* ... and of 165 W at once: before the cut over 175 W */
 #define SH_TUNE_WATCHDOG_MS  900000 /* no command from the tuning script for 15 min */
 /* 0.5.3: a rail step (3600 -> 3756 mV at 422 MHz) reads above 150 W for one tick and then
  * settles at 141 W (miner.log 27. 11. 18:14). Over 150 W must last this long to trip;
@@ -143,6 +146,7 @@ enum sh_tune_kind {
     SH_TUNE_CHIP_START = 23, /* "chiptune-start", core only */
     SH_TUNE_SRC_TEST   = 24, /* ADR-0056: "src-test", test the supply without PD again */
     SH_TUNE_SUPPLY     = 25, /* ADR-0070: "supply-strong" a = 1, "supply-orig" a = 0 */
+    SH_TUNE_LIMIT      = 26, /* ADR-0084: "limit-<W>", the power limit of the Boost of the search */
 };
 enum {
     SH_TUNE_TUNED_OFF = 0,
@@ -282,6 +286,7 @@ typedef struct sh_tune_state {
     int      persistent;         /* applied from the stored profile: no watchdog */
     uint64_t pout_over_ms;       /* first tick above the power limit, 0 = not above */
     int      unguarded;          /* 0.8.5: only 105 degC, no power limit (ADR-0034) */
+    int      wide;               /* ADR-0084: the fuse of a raised limit (SH_TUNE_WIDE_*) */
     int      editing; /* krok 76/77 (Libor 18. 12.): a stored profile is being edited – no
                        * 15 min watchdog, it stays until "store" or "off" */
 } sh_tune_state;
@@ -330,8 +335,21 @@ int sh_tune_only_temp(void);          /* mm_miner: a tuning that watches only 10
 #define SH_TUNE_LOW_FAR    120
 #define SH_TUNE_KEY_SUPPLY "supply" /* "strong" or "orig" */
 #ifndef SH_TUNE_SUPPLY_FILE
-#define SH_TUNE_SUPPLY_FILE "/tmp/sh_supply" /* mm_miner -> core_miner: "1" strong, "0" */
+#define SH_TUNE_SUPPLY_FILE "/tmp/sh_supply" /* mm_miner -> core_miner: "1 <W>" strong, "0 138" */
 #endif
+/* ADR-0084 (Libor 27. 12.: "zvyšování výkonu chci po krocích ... určím si to sám"): the owner raises
+ * the limit of the Boost of the search himself; only with the paid mode and a confirmed supply */
+#define SH_TUNE_LIMIT_MIN  138 /* the original adapter (ADR-0052), W */
+#define SH_TUNE_LIMIT_MAX  168 /* a step overshoots by 3-4 W and over 175 W the chips are cut */
+#define SH_TUNE_LIMIT_STEP 2
+#define SH_TUNE_KEY_LIMIT  "boost_w"
+#define SH_TUNE_LIMIT_HI   2 /* the guard: from the limit + 2 W down ... */
+#define SH_TUNE_LIMIT_HOT  4 /* ... over the limit + 4 W at once ... */
+#define SH_TUNE_LIMIT_UP   1 /* ... from the limit - 1 W back up */
+int sh_tune_limit_ok(int w);
+/* the first line of SH_TUNE_SUPPLY_FILE: 1 = strong; *limit_w the limit (SH_TUNE_LIMIT_MIN when it
+ * is not there, not valid or the supply is the original one) */
+int sh_tune_supply_line(const char *line, int *limit_w);
 #define SH_TUNE_LOW_MAX   20     /* the guard and the trips go at most this far down, MHz */
 #define SH_TUNE_TRIP_STEP 4      /* a fuse trip: the profile again this much lower ... */
 #define SH_TUNE_RETRY_MS  600000 /* ... after this long */

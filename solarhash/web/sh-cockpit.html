@@ -4,6 +4,7 @@
   SolarHash firmware for the Avalon Nano 3S – the cockpit: main page and detail pages (0.8.0, ADR-0029).
   Design approved by Libor 11. 12. 2026 (canvas "SolarHash kokpit – návrh hlavní stránky").
   Scripts: sh-model.js (chip model), sh-power.js (power widget), sh-cockpit.js (pages).
+  The scripts are fetched by the loader at the end of this page (ADR-0083).
   Fonts: IBM Plex Sans Condensed and IBM Plex Mono, unmodified, SIL OFL 1.1 (IBMPlex-OFL.txt).
   Copyright (c) 2026, Libor Šaněk / SolarHash.
   CZ: Kokpit – hlavní stránka SolarHash a podstránky.
@@ -15,10 +16,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>SolarHash – kokpit</title>
     <style>
-        @font-face { font-family: "Plex Cond"; src: url("IBMPlexSansCondensed-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
-        @font-face { font-family: "Plex Cond"; src: url("IBMPlexSansCondensed-SemiBold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
-        @font-face { font-family: "Plex Mono"; src: url("IBMPlexMono-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
-        @font-face { font-family: "Plex Mono"; src: url("IBMPlexMono-SemiBold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
         :root {
             --bg: #040705; --card: #0c1510; --card2: #08100b; --line: #1d2a22; --text: #e6efe9; --muted: #8fa397;
             --g: #3ddc84; --amb: #ffb000; --red: #ff5a4f; --cy: #33d6ff; --vi: #bfa0ff;
@@ -437,11 +434,98 @@
 <body>
     <div id="shc"></div>
     <noscript>Kokpit potřebuje JavaScript.</noscript>
-    <script src="sh-model.js"></script>
-    <script src="sh-power.js"></script>
-    <script src="sh-cockpit.js"></script>
     <script>
-        SHCockpit.mount(document.getElementById("shc")).start();
+        /* krok 218 (ADR-0083): on a weak Wi-Fi a lost packet held a plain <script> for 30 s and nobody saw
+           why. A file that brings nothing for 6 s is asked for again, what came once stays in the browser
+           until the file changes (the number is the start of its SHA-256, checked by test_sh_cockpit.js),
+           and the page says what it waits for. The fonts come last. */
+        (function () {
+            "use strict";
+            var FILES = [["sh-model.js", "6725b46b", 8227], ["sh-power.js", "5e427359", 178308], ["sh-cockpit.js", "0beb7027", 382567]];
+            var FONTS = [["IBMPlexSansCondensed-Regular.woff2", "efe7e16b", "Plex Cond", "400"],
+                ["IBMPlexSansCondensed-SemiBold.woff2", "cb14cbbf", "Plex Cond", "600"],
+                ["IBMPlexMono-Regular.woff2", "ba204497", "Plex Mono", "400"], ["IBMPlexMono-SemiBold.woff2", "6a825b48", "Plex Mono", "600"]];
+            var STALL = 6000, TRIES = 5, STORE = "solarhash", got = {}, t0 = Date.now(), again = 0, box = document.getElementById("shc"), en = false, timer;
+            try { en = localStorage.getItem("sh_lang") === "en"; } catch (e) { /* private mode */ }
+            function key(f) { return "/" + f[0] + "?h=" + f[1]; }
+            function say() {
+                var n = 0, all = 0;
+                FILES.forEach(function (f) { all += f[2]; n += Math.min(got[f[0]] || 0, f[2]); });
+                var p = Math.floor(100 * n / all), s = Math.round((Date.now() - t0) / 1000);
+                box.innerHTML = "<div class=\"ck\"><p class=\"msg\" style=\"color:var(--vi)\">" + (en ? "Loading the page from the Nano: " + p + " %, " + s + " s so far" +
+                    (again ? ". The connection is weak, asked again " + again + "×" : "") : "Načítám stránku z Nana: " + p + " %, běží " + s + " s" +
+                    (again ? ". Spojení je slabé, opakováno " + again + "×" : "")) + "</p></div>";
+            }
+            function fail() {
+                clearInterval(timer);
+                box.innerHTML = "<div class=\"ck\"><p class=\"msg err\">" + (en ? "The page did not load from the Nano, the connection is weak or lost." :
+                    "Stránka se z Nana nenačetla, spojení je slabé nebo přerušené.") + " <a href=\"\">" + (en ? "Try again" : "Zkusit znovu") + "</a></p></div>";
+            }
+            function store() { try { return window.caches ? caches.open(STORE).catch(function () { return null; }) : Promise.resolve(null); } catch (e) { return Promise.resolve(null); } }
+            function same(buf, f) { /* resolves to true, false or null (cannot tell) */
+                if (!window.crypto || !crypto.subtle) return Promise.resolve(null);
+                return crypto.subtle.digest("SHA-256", buf).then(function (d) {
+                    return Array.prototype.map.call(new Uint8Array(d, 0, 4), function (x) { return (x < 16 ? "0" : "") + x.toString(16); }).join("") === f[1];
+                }, function () { return null; });
+            }
+            function download(f) {
+                var ac = new AbortController(), stall, parts = [], n = 0;
+                function alive() { clearTimeout(stall); stall = setTimeout(function () { ac.abort(); }, STALL); }
+                alive();
+                return fetch(f[0], {cache: "no-store", signal: ac.signal}).then(function (r) {
+                    if (!r.ok) throw new Error("HTTP " + r.status);
+                    var rd = r.body.getReader();
+                    return (function next() {
+                        return rd.read().then(function (x) {
+                            if (x.done) return null;
+                            alive(); parts.push(x.value); n += x.value.length; got[f[0]] = n;
+                            return next();
+                        });
+                    })();
+                }).then(function () { clearTimeout(stall); return new Blob(parts).arrayBuffer(); }, function (e) { clearTimeout(stall); throw e; });
+            }
+            function load(f, c, left) {
+                return download(f).then(function (buf) {
+                    return same(buf, f).then(function (ok) {
+                        if (ok && c) c.put(key(f), new Response(buf.slice(0))).catch(function () { /* full: next time again */ });
+                        return buf;
+                    });
+                }, function (e) {
+                    if (left <= 1) throw e;
+                    again++; got[f[0]] = 0;
+                    return new Promise(function (res) { setTimeout(res, 500); }).then(function () { return load(f, c, left - 1); });
+                });
+            }
+            function file(f, c) {
+                return (c ? c.match(key(f)).catch(function () { return null; }) : Promise.resolve(null)).then(function (r) {
+                    if (!r) return load(f, c, TRIES);
+                    got[f[0]] = f[2];
+                    return r.arrayBuffer();
+                });
+            }
+            function tidy(c) { /* the files of the versions before */
+                var keep = FILES.concat(FONTS).map(function (f) { return new URL(key(f), location.href).href; });
+                if (c) c.keys().then(function (l) { l.forEach(function (q) { if (keep.indexOf(q.url) < 0) c.delete(q); }); }).catch(function () { /* next time */ });
+            }
+            function fonts(c) {
+                FONTS.reduce(function (p, f) {
+                    return p.then(function () { return file(f, c); }).then(function (b) { return new FontFace(f[2], b, {weight: f[3]}).load(); })
+                        .then(function (x) { document.fonts.add(x); }).catch(function () { /* the system font stays */ });
+                }, Promise.resolve()).then(function () { tidy(c); });
+            }
+            say(); timer = setInterval(say, 500);
+            store().then(function (c) {
+                return Promise.all(FILES.map(function (f) { return file(f, c); })).then(function (l) {
+                    clearInterval(timer);
+                    l.forEach(function (b, i) {
+                        var e = document.createElement("script");
+                        e.textContent = new TextDecoder("utf-8").decode(b) + "\n//# sourceURL=" + FILES[i][0];
+                        document.body.appendChild(e);
+                    });
+                    SHCockpit.mount(box, {loaded: function () { fonts(c); }}).start();
+                });
+            }).catch(fail);
+        })();
     </script>
 </body>
 

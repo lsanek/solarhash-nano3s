@@ -64,6 +64,11 @@ do_install() {
             IBMPlexSansCondensed-SemiBold.woff2 IBMPlexMono-Regular.woff2 IBMPlexMono-SemiBold.woff2 IBMPlex-OFL.txt; do
         install -m 0644 ${CANAAN_SDK_ROOT}/solarhash/web/$f ${D}${datadir}/miner-web/www/
     done
+    # SolarHash (ADR-0083): civetweb sends <file>.gz to a browser that takes gzip, a quarter of the size
+    for f in sh-chips.html sh-cockpit.html sh-cockpit.js sh-model.js sh-power.js sh-theme.css; do
+        gzip -9 -n -c ${CANAAN_SDK_ROOT}/solarhash/web/$f > ${D}${datadir}/miner-web/www/$f.gz
+        chmod 0644 ${D}${datadir}/miner-web/www/$f.gz
+    done
 
     install -d ${D}${sysconfdir}/init.d
     install -m 0755 ${S}/services/miner-web.init ${D}${sysconfdir}/init.d/miner-web

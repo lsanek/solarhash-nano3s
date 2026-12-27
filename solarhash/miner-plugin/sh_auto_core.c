@@ -155,6 +155,21 @@ static int io_stop(void *ctx)
     return stop;
 }
 
+/* ADR-0084: what the owner set on the Zdroj page, paid mode with a confirmed supply only */
+static int io_w_max(void *ctx)
+{
+    char  line[24] = "";
+    int   w        = SH_TUNE_LIMIT_MIN;
+    FILE *f        = sh_lic_unlocked() ? fopen(SH_TUNE_SUPPLY_FILE, "re") : NULL;
+    (void)ctx;
+    if (f) {
+        if (fgets(line, sizeof line, f))
+            sh_tune_supply_line(line, &w);
+        fclose(f);
+    }
+    return w * 10;
+}
+
 static void io_sleep1(void *ctx)
 {
     (void)ctx;
@@ -247,6 +262,7 @@ static const sh_auto_io g_io = {
     .stamp   = io_stamp,
     .profile = io_profile,
     .stop    = io_stop,
+    .w_max   = io_w_max,
     .sleep1  = io_sleep1,
     .live    = io_live,
     .save    = io_save,
@@ -270,7 +286,14 @@ static void *job_thread(void *arg)
         /* 0.7.8: a kept search goes on; a new one keeps a power limit lowered by the adapter */
         int how = SH_RUN_NEW, ended = 1;
         memset(&a, 0, sizeof a);
-        if (state_load(&a, &ended) == 0)
+        int kept = state_load(&a, &ended) == 0;
+        /* ADR-0084: another limit since then – its points are not comparable, a new search */
+        if (kept && !fresh && !sh_auto_cap_lowered(&a) && a.cap_x10 != sh_auto_w_max(&g_io)) {
+            osif_log(OSIF_LOG_OP, "SolarHash autotest: the limit is %d W now, a new search",
+                    sh_auto_w_max(&g_io) / 10);
+            fresh = 1;
+        }
+        if (kept)
             how = !fresh && sh_auto_resume(&a, !ended) == 0 ? SH_RUN_RESUME : SH_RUN_NEW_CAP;
         if (!ended && how == SH_RUN_RESUME)
             osif_log(OSIF_LOG_OP,

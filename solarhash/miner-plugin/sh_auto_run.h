@@ -45,7 +45,7 @@
 /* 0.7.8: over the power limit of the test (sh_auto.h SH_AUTO_W_MAX_X10, a->cap_x10) */
 #define SH_AUTO_W_HARD_OVER    10 /* +1.0 W: step down after SH_AUTO_HARD_HOLD_S over */
 #define SH_AUTO_HARD_HOLD_S    5
-#define SH_AUTO_W_PEAK_X10     1420 /* 142.0 W: step down at once (ADR-0052, the 140 W adapter) */
+#define SH_AUTO_W_PEAK_OVER    40   /* +4.0 W (142 W at 138): step down at once (ADR-0052) */
 #define SH_AUTO_VIN_SAG_MV     500  /* input this far under the start of the job: the adapter */
 #define SH_AUTO_VIN_HOLD_S     3    /* ... this long: step down */
 #define SH_AUTO_TMAX_EARLY     103  /* degC */
@@ -122,10 +122,11 @@ typedef struct sh_auto_io {
     int (*tune)(void *ctx, const char *args); /* sh-tune argument; 0 sent */
     int (*fan)(void *ctx, const char *args);  /* sh-fan argument; 0 sent */
     void (*sample)(void *ctx, sh_auto_now *n);
-    int (*stamp)(void *ctx, sh_tune_stamp *st);     /* 0 read */
-    int (*profile)(void *ctx, sh_tune_profile *p);  /* stored Boost profile; 0 read */
-    int (*stop)(void *ctx);                         /* 1: stop asked */
-    void (*sleep1)(void *ctx);                      /* one second */
+    int (*stamp)(void *ctx, sh_tune_stamp *st);    /* 0 read */
+    int (*profile)(void *ctx, sh_tune_profile *p); /* stored Boost profile; 0 read */
+    int (*stop)(void *ctx);                        /* 1: stop asked */
+    int (*w_max)(void *ctx);   /* ADR-0084: the limit the owner allows, 0.1 W; NULL = 138 W */
+    void (*sleep1)(void *ctx); /* one second */
     void (*live)(void *ctx, const sh_auto_live *l); /* every second */
     /* test results: state "run" | "done" | "stopped" | "aborted" */
     void (*save)(void *ctx, const sh_auto *a, const char *state, int eta_s);
@@ -138,6 +139,8 @@ typedef struct sh_auto_io {
  *   SH_RUN_NEW_CAP  a new search keeping a->cap_x10 (lowered by an earlier one, the adapter)
  *   SH_RUN_RESUME   *a is a kept search: taken up where it was (sh_auto_resume done already) */
 enum { SH_RUN_NEW = 0, SH_RUN_NEW_CAP, SH_RUN_RESUME };
+int sh_auto_w_max(const sh_auto_io *io);
+int sh_auto_cap_lowered(const sh_auto *a);
 int sh_auto_run_test(const sh_auto_io *io, sh_auto *a, int how);
 /* "use-<MHz>-<mV>[-<fan>]": go there, watch, save as the Boost profile, boost on, store the
  * fan target of work mode 2 (fan 0: leave it); 0.7.9: over a limit SH_AUTO_USE_STEP lower,

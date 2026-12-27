@@ -103,6 +103,28 @@ const ALLOWED = (/sh_ascset\[\] = \{([^}]*)\}/.exec(SHWEB)[1].match(/"sh-[a-z0-9
 
 (async () => {
     console.log("== 1. pure functions");
+    await check("ADR-0085 (Libor 27. 12.): the ZIP from the web as it is – the page takes the .aup out of it", async () => {
+        const os = require("os"), cp = require("child_process"), dir = fs.mkdtempSync(path.join(os.tmpdir(), "shzip"));
+        const aup = require("crypto").randomBytes(300000);
+        const zip = (name, py) => { const f = path.join(dir, name);
+            fs.writeFileSync(path.join(dir, "a.aup"), aup);
+            cp.execFileSync("python3", ["-I", "-c", "import sys,zipfile as z\nd,f=sys.argv[1:]\na=open(d+'/a.aup','rb').read()\nw=z.ZipFile(f,'w',z.ZIP_DEFLATED)\n" + py + "\nw.close()", dir, f]);
+            return new File([fs.readFileSync(f)], name); };
+        const inside = "w.writestr('S/NAVOD.html','x'*5000)\nw.writestr('S/zdroj.zip',b'PK'*50)\n";
+        const same = async f => Buffer.from(await f.arrayBuffer()).equals(aup);
+        for (const how of ["z.ZIP_STORED", "z.ZIP_DEFLATED"]) {
+            const f = await C.zipAup(zip("w.zip", inside + "w.writestr('S/aktualizace/SolarHash-Nano3S-1.0.5.aup',a," + how + ")\nw.comment=b'PK note'"), globalThis);
+            assert.ok(f.name === "SolarHash-Nano3S-1.0.5.aup" && await same(f), how);
+        }
+        const why = async f => { try { await C.zipAup(f, globalThis); return "ok"; } catch (e) { return e; } };
+        assert.equal(await why(zip("n.zip", inside)), "no");
+        assert.equal(await why(zip("m.zip", "w.writestr('a.aup',a)\nw.writestr('b.aup',a)")), "many");
+        const ok = zip("c.zip", inside + "w.writestr('a.aup',a,z.ZIP_STORED)");
+        assert.equal(await why(new File([ok.slice(0, ok.size - 5000)], "c.zip")), "bad", "not downloaded whole");
+        assert.equal(await why(new File(["not a zip"], "x.zip")), "bad");
+        assert.equal(await why(new File([], "x.zip")), "bad");
+        fs.rmSync(dir, {recursive: true});
+    });
     await check("route: only known pages, the rest is the cockpit", () => {
         assert.equal(C.route("#/cipy"), "cipy");
         assert.equal(C.route("#/system"), "system");
@@ -348,6 +370,43 @@ const ALLOWED = (/sh_ascset\[\] = \{([^}]*)\}/.exec(SHWEB)[1].match(/"sh-[a-z0-9
         return {K, el, n, win, store, inputs, doc};
     }
     const bad = h => (h.match(/undefined|NaN|\[object Object\]|\{\w+\}/g) || []);
+    /* krok 218 (ADR-0083, Libor 27. 12.: "stránka se načítá i 1 minutu", "chci aby se to načetlo okamžitě") */
+    const slowPage = (store, o) => {
+        const n = nano(o || {}), hold = [], el = {innerHTML: "", addEventListener() {}}, note = {};
+        el.ownerDocument = {getElementById: id => id === "shc-load" && /id="shc-load"/.test(el.innerHTML) ? note : null};
+        const K = C.mount(el, {fetch: (u, q) => q && (q.body === "sh-boost.json" || o && o.holdAll) ? new Promise(r => hold.push(() => r(n.fetch(u, q)))) : n.fetch(u, q),
+            window: {location: {hash: o && o.hash || "", hostname: "x"}, addEventListener() {}, scrollTo() {}}, setTimeout: () => 0, zone: "Europe/Prague",
+            storage: {getItem: k => store[k] || null, setItem: (k, v) => { store[k] = v; }}, now: () => new Date(2026, 11, 11, 14, 5)});
+        return {K, el, hold, note, n};
+    };
+    const settle = async () => { for (let i = 0; i < 60; i++) await Promise.resolve(); };
+    await check("krok 218: one slow answer does not hold back the main page; it says what it waits for", async () => {
+        const store = {}, p = slowPage(store);
+        p.K.start(); await settle();
+        assert.ok(/6,55/.test(p.el.innerHTML), "TH/s are there");
+        assert.ok(/Načítám údaje z Nana: \d+ z \d+/.test(p.el.innerHTML), "and the note");
+        assert.ok(!/ms [wc] lit/.test(p.el.innerHTML), "no alert from half of the data");
+        assert.ok(!/class="ped"/.test(p.el.innerHTML), "and no default shown as a value (night off, 0 trips)");
+        assert.ok(!store.sh_last, "half of the data is not kept");
+        p.hold.forEach(f => f()); await settle();
+        assert.ok(!/shc-load/.test(p.el.innerHTML), "the note is gone");
+        assert.ok(store.sh_last, "the last values are kept");
+        assert.ok(!/passw|heslo/i.test(store.sh_last), "no password in them");
+    });
+    await check("krok 218: the next opening shows the last values at once with their time, then the new ones", async () => {
+        const store = {};
+        const a = slowPage(store); a.K.start(); await settle(); a.hold.forEach(f => f()); await settle();
+        const b = slowPage(store); b.K.start();
+        assert.ok(/6,55/.test(b.el.innerHTML), "before any answer");
+        assert.ok(/Hodnoty jsou z 14:05/.test(b.el.innerHTML), "with the time");
+        await settle(); b.hold.forEach(f => f()); await settle();
+        assert.ok(!/shc-load/.test(b.el.innerHTML) && /6,55/.test(b.el.innerHTML));
+        const d = slowPage(store, {hash: "#/cipy"}); d.K.start();
+        assert.ok(!d.K.state.s, "a detail page (it has controls) never opens on old values");
+        const c = slowPage(store, {login: true}); c.K.start(); await settle(); c.hold.forEach(f => f()); await settle();
+        assert.ok(/Nejste přihlášeni/.test(c.el.innerHTML) && !/6,55/.test(c.el.innerHTML), "not logged in: the old values go away");
+        assert.ok(!store.sh_last, "and out of the browser");
+    });
     await check("cockpit: six displays (0.8.12: POOL and SÍŤ apart, DEN in the pedestal), pedestal, every detail page reachable", async () => {
         const p = page();
         await p.K.refresh(true);
@@ -1439,7 +1498,7 @@ const ALLOWED = (/sh_ascset\[\] = \{([^}]*)\}/.exec(SHWEB)[1].match(/"sh-[a-z0-9
         assert.deepEqual([d.m.length, d.m[0].w, d.m[0].w2, d.m[0].err], [119, 150, 154, 1.2]);
         const B = CS.sy.bb, ev = (k, x) => C.diaryEvent({kind: k, d: x}, B);
         assert.deepEqual([ev("start", "0x0D.0 1").text, ev("start", "0x0B.0 1").crash, ev("warn", "err7").text, ev("caut", "plast1766").col, ev("standby", "on").text, ev("mode", "0").text, ev("xyz", "q").text],
-            ["Aktualizace firmwaru", true, "Čip 7 má moc chyb", "warn", "Pohotovost zapnutá", "Režim: Úsporný", "xyz q"]);
+            ["Aktualizace firmwaru", true, "Čip 7 má moc chyb (nad 2,5 %)", "warn", "Pohotovost zapnutá", "Režim: Úsporný", "xyz q"]);
         const alKeys = fs.readFileSync(path.join(WEB, "..", "miner-plugin", "sh_light.c"), "utf8").match(/key_add\((?:warn|caut), "[a-z-]+/g).map(x => /"([a-z-]+)/.exec(x)[1]);
         assert.ok(alKeys.length > 10); alKeys.forEach(k => assert.ok(B.al[k] && C.TXT.en.sy.bb.al[k], "alert " + k));
         const kinds = ["sh_diary_core.c", "sh_plugin_mm.c"].map(n => fs.readFileSync(path.join(WEB, "..", "miner-plugin", n), "utf8")).join("").match(/sh_diary_event\("[a-z]+/g).map(x => /"([a-z]+)/.exec(x)[1]);
@@ -1447,7 +1506,7 @@ const ALLOWED = (/sh_ascset\[\] = \{([^}]*)\}/.exec(SHWEB)[1].match(/"sh-[a-z0-9
         const saved = [], p = page({diary: f, save: (n, t) => saved.push([n, t])}, "#/system");
         await p.K.refresh(true); await p.K.diaryLoad(1);
         let h = p.el.innerHTML;
-        assert.ok(/Neplánovaný restart: přišlo o napájení/.test(h) && /Slabý signál Wi-Fi/.test(h) && /Skončilo: slabý signál/.test(h) && /Změna na přání: ladění nebo profil/.test(h), h.slice(h.indexOf("CO SE DĚLO"), h.indexOf("CO SE DĚLO") + 900));
+        assert.ok(/Neplánovaný restart: přišlo o napájení/.test(h) && /Slabý signál Wi-Fi/.test(h) && /Už je v pořádku, varování zhaslo: slabý signál/.test(h) && /Změna na přání: ladění nebo profil/.test(h), h.slice(h.indexOf("CO SE DĚLO"), h.indexOf("CO SE DĚLO") + 900));
         assert.ok(h.includes("Těží na poolu 2 x&lt;b&gt;:1") && !/NaN|undefined|Infinity/.test(h) && (h.match(/class="bbl"/g) || []).length === 6 && /150 až 164/.test(h), "six charts of the day");
         await p.K.act("dy-7"); assert.ok(/90 až 164/.test(p.el.innerHTML) && !/60 až 164/.test(p.el.innerHTML), "a week");
         await p.K.act("dy-30"); assert.ok(/60 až 164/.test(p.el.innerHTML), "a month");
@@ -1492,6 +1551,32 @@ const ALLOWED = (/sh_ascset\[\] = \{([^}]*)\}/.exec(SHWEB)[1].match(/"sh-[a-z0-9
         const c = page({prof: Object.assign(JSON.parse(JSON.stringify(profFix())), {strong: 0})}, "#/cipy");
         await c.K.refresh(true);
         assert.ok(/Silnější zdroj není potvrzený/.test(c.el.innerHTML) && /href="#\/zdroj"/.test(c.el.innerHTML), "the page of the profiles says why");
+    });
+    await check("ADR-0084 (Libor 27. 12.): the owner raises the limit of the Boost of the search himself, 2 W a click, saved by a click", async () => {
+        const mk = async (o, h) => { const q = page({prof: Object.assign(JSON.parse(JSON.stringify(profFix())), o)}, h || "#/zdroj"); await q.K.refresh(true); return q; };
+        for (const o of [{}, {strong: 1}, {strong: 0, lim: 138}]) assert.ok(!/STROP BOOSTU/.test((await mk(o)).el.innerHTML), "older firmware or the original supply: " + JSON.stringify(o));
+        let q = await mk({strong: 1, lim: 138, locked: 1});
+        assert.ok(/jen v placené verzi/.test(q.el.innerHTML) && !/lim-up/.test(q.el.innerHTML), "free: 138 W");
+        q = await mk({strong: 1, lim: 138});
+        assert.ok(/data-a="lim-up"/.test(q.el.innerHTML) && !/data-a="lim-(down|save)"/.test(q.el.innerHTML), "at the bottom only up");
+        const n0 = shw(q).length;
+        await q.K.act("lim-up"); await q.K.act("lim-up"); await q.K.act("lim-up");
+        assert.equal(shw(q).length, n0, "nothing is sent by the steps");
+        assert.ok(/ULOŽIT STROP 144 W/.test(q.el.innerHTML) && /až nové hledání/.test(q.el.innerHTML));
+        await q.K.act("lim-down"); await q.K.act("lim-save");
+        assert.deepEqual(shw(q).slice(-1), ["sh-tune limit-142"]);
+        assert.ok(/je 142 W/.test(q.K.state.msg));
+        await q.K.act("lim-up"); await q.K.act("lim-no");
+        assert.ok(!/lim-save/.test(q.el.innerHTML), "cancelled");
+        q = await mk({strong: 1, lim: 166});
+        for (let i = 0; i < 5; i++) await q.K.act("lim-up");
+        assert.ok(/ULOŽIT STROP 168 W/.test(q.el.innerHTML) && !/data-a="lim-up"/.test(q.el.innerHTML) && /nad 175 W/.test(q.el.innerHTML), "168 W is the top and it says why");
+        const s = {power: "boost", tune: {profile: {}}, prof: {strong: 1, lim: 160}}, l = C.powerLimits(s);
+        assert.ok(l.search && l.amber === 162 && l.red === 164);
+        assert.equal(C.powerLimits({power: "boost", tune: {profile: {}}, prof: {strong: 1, lim: null}}).amber, 140);
+        assert.ok(!/undefined|NaN|\{\w\}/.test(q.el.innerHTML));
+        const e = await mk({strong: 1, lim: 150}); await e.K.act("lang-en"); await e.K.act("lim-up");
+        assert.ok(/SAVE THE LIMIT 152 W/.test(e.el.innerHTML));
     });
     await check("krok 178 (Libor 24. 12. 9:59): a tuned one can be renamed; its name shows, goes with it, an empty one brings Laděný back", async () => {
         const off = Array(12).fill(48), q = page({}, "#/cipy");
@@ -1651,7 +1736,12 @@ const ALLOWED = (/sh_ascset\[\] = \{([^}]*)\}/.exec(SHWEB)[1].match(/"sh-[a-z0-9
         await p.K.act("prof-tdrop-" + a + "-1"); assert.deepEqual(sent(p), ["sh-tune tuned-drop-b" + a + "-1"]);
         if (o) {
             p = await mk({["b" + o]: {i: 1, on: true, off}}); r = row(p.h());
-            assert(/zapne se s profilem/.test(r) && !/prof-t(on|off|drop)/.test(r), r);
+            assert(/zapne se s profilem/.test(r) && !/prof-t(on|off)-/.test(r), r);
+            /* krok 219 */
+            assert(r.includes('data-a="prof-tdrop-' + o + '-1"'), "deleted without running its profile first: " + r);
+            await p.K.act("prof-tdrop-" + o + "-1"); assert.deepEqual(sent(p), [], "asks first");
+            await p.K.act("prof-tdrop-" + o + "-1"); assert.deepEqual(sent(p), ["sh-tune tuned-drop-b" + o + "-1"]);
+            assert(/smazaný\./.test(p.K.state.msg) && !/běží původní/.test(p.K.state.msg), p.K.state.msg);
         }
         /* edit and save back: only the changed chip goes out, then tuned-keep */
         p = await mk({["b" + a]: {i: 1, on: true, off}});
@@ -1930,7 +2020,11 @@ const ALLOWED = (/sh_ascset\[\] = \{([^}]*)\}/.exec(SHWEB)[1].match(/"sh-[a-z0-9
         await run4.K.refresh(true);
         const pr4 = run4.K.state.s.tune.profile, fan4 = run4.K.state.s.fan.target[2];
         bf.points = [Object.assign({}, bf.points[0], {f: pr4.freq + 4, v: pr4.volt, fan: fan4})];
-        run4.K.state.raw.boost = bf; run4.K.state.s.autos = C.bestPoints(bf, 5); run4.K.render();
+        run4.K.state.raw.boost = bf; run4.K.state.s.autos = C.bestPoints(bf, 5);
+        /* krok 220 (Libor 27. 12.: "proč mi ukazuje 2 aktivní body"): profile 4 was saved from the result, same MHz and mV */
+        run4.K.state.s.prof.sets[3].active = 4; run4.K.render();
+        assert.ok(!/Teď opravdu/.test(run4.el.innerHTML) && /data-a="auto-use-/.test(run4.el.innerHTML), "a numbered profile runs: the result does not");
+        run4.K.state.s.prof.sets[3].active = 0; run4.K.render();
         assert.ok(new RegExp("AKTIVNÍ[^<]*" + pr4.freq + " MHz, o 4 níž", "i").test(run4.el.innerHTML) && /Teď opravdu: čipy 444 MHz, 6,55 TH\/s, 133,\d W, 20,41 J\/TH/.test(run4.el.innerHTML), run4.el.innerHTML.slice(run4.el.innerHTML.indexOf("Automatický 1"), run4.el.innerHTML.indexOf("Automatický 1") + 300));
         await p.K.act("auto-use-418-3730-95");
         assert.deepEqual(sent(p), ["sh-tune use-418-3730-95"]);
@@ -1944,6 +2038,31 @@ const ALLOWED = (/sh_ascset\[\] = \{([^}]*)\}/.exec(SHWEB)[1].match(/"sh-[a-z0-9
         const r = page({prof: profSets(3), boost: null}, "#/cipy");
         await r.K.refresh(true);
         assert.ok(/Zatím žádné výsledky – spusťte Najít Boost/.test(r.el.innerHTML));
+    });
+    await check("ADR-0082: the tuned one of a search result stays under it and can be saved", async () => {
+        const off = [14, 14, 14, -10, -10, 14, 14, 14, 14, -9, -10, 14];
+        const prof = profSets(3), bf = Object.assign({}, BOOSTFIX, {best: null, points: [Object.assign({}, BOOSTFIX.points[0], {f: 430})]});
+        const pt = C.bestPoints(bf, 5)[0];
+        prof.boost = Object.assign({}, prof.boost, {v: pt.v, f: pt.f});
+        prof.active = 0; if (prof.sets && prof.sets[3]) prof.sets[3].active = 0;
+        prof.tauto = {"1": [1].concat(off, [pt.v, pt.v, pt.f]), "2": [0].concat(off, [pt.v, pt.v, pt.f - 100])};
+        const p = page({prof: prof, boost: bf}, "#/cipy");
+        await p.K.refresh(true);
+        await p.K.act("ptab-3");
+        let h = p.el.innerHTML;
+        assert.ok(/Laděné z dřívějšího hledání/.test(h) && /zapne se, až tento bod dáte/.test(h), "the one of another point");
+        assert.ok(/data-a="auto-toff-1"/.test(h) && !/data-a="auto-ton-2"/.test(h) && /data-a="auto-tdrop-2"/.test(h));
+        await p.K.act("auto-toff-1");
+        assert.deepEqual(sent(p), ["sh-tune tuned-off-b0-1"]);
+        await p.K.act("auto-tdrop-2");
+        assert.deepEqual(sent(p), ["sh-tune tuned-off-b0-1"], "the first click only asks");
+        await p.K.act("auto-tdrop-2");
+        assert.equal(sent(p)[1], "sh-tune tuned-drop-b0-2");
+        assert.ok(!/undefined|NaN/.test(p.el.innerHTML));
+    });
+    await check("1.0.3: a record without a time says when the Nano came up again", () => {
+        const r = C.parseCrash("BOOT;0x01;0x0\nt;up;n;W;VINmin;Tmax;THs\n5;707;1;80;27910;97;3.1\nB;1798354000\n");
+        assert.deepEqual([r.at, r.boot, r.rows.length], [0, 1798354000, 1]);
     });
     await check("ADR-0046: English", async () => {
         const p = page({prof: profSets(1)}, "#/cipy");
@@ -2424,10 +2543,31 @@ const ALLOWED = (/sh_ascset\[\] = \{([^}]*)\}/.exec(SHWEB)[1].match(/"sh-[a-z0-9
         assert.ok(/Nahrávání se do Nana nedostalo/.test(u.el.innerHTML));
         u = await upPage({}, {name: "obrazek.png", size: 10});
         await u.K.act("up-send");
-        assert.ok(/Nahrát jde jen soubor \.aup\./.test(u.el.innerHTML) && u.X.made.length === 0);
+        assert.ok(/Nahrát jde jen soubor \.zip nebo \.aup\./.test(u.el.innerHTML) && u.X.made.length === 0);
         u = await upPage({status: 202, text: "{}"});
         await u.K.act("up-send"); await u.K.act("up-send");
         assert.ok(/Nenahrávejte znovu/.test(u.el.innerHTML) && u.K.state.up.phase === "restart");
+    });
+    await check("ADR-0085: on the page – choose the ZIP, two clicks, only the .aup goes to the Nano", async () => {
+        const real = C.zipAup, zip = {name: "c.zip", size: 9};
+        let give = () => Promise.resolve({name: "a.aup", size: 300000});
+        C.zipAup = f => { assert.equal(f, zip); return give(); };
+        try {
+            const u = await upPage({}, {name: "jiny.aup", size: 1}), done = u.K.upPick(zip);
+            assert.ok(/Hledám firmware v souboru c\.zip/.test(u.el.innerHTML) && /data-a="up-send" disabled/.test(u.el.innerHTML));
+            await done;
+            assert.ok(/Vybráno: a\.aup \(0,3 MB\)\. Firmware nalezený v souboru c\.zip/.test(u.el.innerHTML), u.el.innerHTML.slice(-900));
+            await u.K.act("up-send"); await u.K.act("up-send");
+            assert.deepEqual(u.X.made[0].body.parts, [["file", "a.aup"]]);
+            for (const [e, t] of [["no", /není firmware/], ["many", /víc souborů \.aup/], ["bad", /nestáhl celý/]]) {
+                give = () => Promise.reject(e);
+                await u.K.upPick(zip);
+                assert.ok(t.test(u.el.innerHTML) && !u.K.state.upFile, e);
+            }
+            give = () => Promise.resolve({name: "a.aup", size: 300000});
+            const slow = u.K.upPick(zip); u.K.upPick({name: "jiny.aup", size: 1}); await slow;
+            assert.equal(u.K.state.upFile.name, "jiny.aup", "the later choice holds");
+        } finally { C.zipAup = real; }
     });
     await check("everything on our pages: no link to the Canaan pages anywhere", async () => {
         for (const v of [""].concat(C.DETAIL)) {
@@ -2597,7 +2737,7 @@ const ALLOWED = (/sh_ascset\[\] = \{([^}]*)\}/.exec(SHWEB)[1].match(/"sh-[a-z0-9
         assert.equal(p.win.location.href, "/login.html");
     });
     await check("every data-a in every page has a handler", async () => {
-        const known = /^(logout|mail-(to|sub)|dy-(1|7|30|all|more)|crash(get)?-\d+|supply-(strong|orig|no)|lang-(cs|en)|chips-(auto|manual|apply|reset|extend|discard|all--?2)|volt--?26|prof-(new|cancel|(use|edit|ren|renok|renno|drop|save)-[1-5])|pl-(add|ok|no|apply|(main|back|edit|del)-[0-7])|up-send|chip-\d+--?\d+|fan-save|fan-use|health-clear|usb-reset|ack|sl-(on|off|sched|nosched|exc-on|exc-off)|so-(on|off|test-(blk|warn|pov|caut)|(blk|warn|pov|caut)-(on|off))|wn-(join|keep|back)|led-(day|dark|save)|col-[0-9a-f]{6}|lamp-\d+|reboot|pw)$/;
+        const known = /^(logout|mail-(to|sub)|dy-(1|7|30|all|more)|crash(get)?-\d+|supply-(strong|orig|no)|lim-(up|down|save|no)|lang-(cs|en)|chips-(auto|manual|apply|reset|extend|discard|all--?2)|volt--?26|prof-(new|cancel|(use|edit|ren|renok|renno|drop|save)-[1-5])|pl-(add|ok|no|apply|(main|back|edit|del)-[0-7])|up-send|chip-\d+--?\d+|fan-save|fan-use|health-clear|usb-reset|ack|sl-(on|off|sched|nosched|exc-on|exc-off)|so-(on|off|test-(blk|warn|pov|caut)|(blk|warn|pov|caut)-(on|off))|wn-(join|keep|back)|led-(day|dark|save)|col-[0-9a-f]{6}|lamp-\d+|reboot|pw)$/;
         for (const v of [""].concat(C.DETAIL)) {
             const p = page({}, v ? "#/" + v : "");
             await p.K.refresh(true);
@@ -2652,6 +2792,17 @@ const ALLOWED = (/sh_ascset\[\] = \{([^}]*)\}/.exec(SHWEB)[1].match(/"sh-[a-z0-9
         Object.keys(want).forEach(f => assert.equal(crypto.createHash("sha256").update(fs.readFileSync(path.join(WEB, f))).digest("hex"), want[f], f));
         const lic = fs.readFileSync(path.join(WEB, "IBMPlex-OFL.txt"), "utf8");
         assert.ok(/SIL Open Font License, Version 1\.1/.test(lic) && /Reserved Font Name "Plex"/.test(lic));
+    });
+    await check("krok 218 (ADR-0083): the stamps in the page are those of the files, the server keeps connections and has .gz", () => {
+        const crypto = require("crypto"), l = HTML.match(/\["[\w.-]+\.(?:js|woff2)", "[0-9a-f]{8}", (?:"[^"]*"|\d+)/g) || [];
+        assert.equal(l.length, 7);
+        l.forEach(x => {
+            const m = /\["([^"]+)", "([0-9a-f]{8})", (.*)$/.exec(x), b = fs.readFileSync(path.join(WEB, m[1]));
+            assert.equal(m[2], crypto.createHash("sha256").update(b).digest("hex").slice(0, 8), m[1] + ": run solarhash/tools/sh_web_stamp.py");
+            if (/^\d+$/.test(m[3])) assert.equal(+m[3], b.length, m[1] + ": size, run solarhash/tools/sh_web_stamp.py");
+        });
+        assert.ok(/"enable_keep_alive", "yes"/.test(GLUE), "keep-alive");
+        assert.ok(/\$f > \$\{D\}\$\{datadir\}\/miner-web\/www\/\$f\.gz/.test(BB), "recipe makes the .gz");
     });
     await check("the page loads the model and the widget before the cockpit", () => {
         const a = HTML.indexOf("sh-model.js"), b = HTML.indexOf("sh-power.js"), c = HTML.indexOf("sh-cockpit.js");

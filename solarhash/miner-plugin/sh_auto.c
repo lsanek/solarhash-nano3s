@@ -527,6 +527,9 @@ static void point_done(sh_auto *a, int improved, int bad_dir)
 {
     int patience = a->fi == 0 ? SH_AUTO_PATIENCE_FIRST : SH_AUTO_PATIENCE;
     int limit    = a->fi == 0 ? SH_AUTO_POINTS_FIRST : SH_AUTO_POINTS_OTHER;
+    if (a->fi == 0 && a->cap_x10 > SH_AUTO_W_MAX_X10) /* the factory rail is further from the end */
+        limit += (a->cap_x10 - SH_AUTO_W_MAX_X10 + SH_AUTO_POINT_PER_X10 - 1) /
+                SH_AUTO_POINT_PER_X10;
 
     a->fan_points++;
     /* 0.7.8: bound by the errors: the next voltage starts at most near this frequency */
@@ -783,8 +786,8 @@ int sh_auto_resume(sh_auto *a, int cut)
     if (!a || a->done)
         return -1;
     a->resumed++;
-    if (a->cap_x10 > SH_AUTO_W_MAX_X10) /* ADR-0052: kept by an older version */
-        a->cap_x10 = SH_AUTO_W_MAX_X10;
+    if (a->cap_x10 > SH_AUTO_W_TOP_X10) /* ADR-0084: the driver holds it under the limit now */
+        a->cap_x10 = SH_AUTO_W_TOP_X10;
     int e = sh_auto_est_x10(a);
     if (cut && e > 0 && e >= a->cap_x10 - SH_AUTO_CAP_NEAR_X10) {
         /* 5. 12.: the adapter switched the Nano off at a step foreseen at ~148.6 W */

@@ -207,6 +207,15 @@ int sh_tune_parse_args(const char *args, sh_tune_req *out)
         out->a    = buf[7] == 's';
         return 0;
     }
+    if (!strncmp(buf, "limit-", 6)) { /* ADR-0084 */
+        char *end;
+        long  w = strtol(buf + 6, &end, 10);
+        if (buf[6] < '1' || buf[6] > '9' || *end || !sh_tune_limit_ok((int)w))
+            return -1;
+        out->kind = SH_TUNE_LIMIT;
+        out->a    = (int16_t)w;
+        return 0;
+    }
     if (!strcmp(buf, "chiptune-start-hold") || !strcmp(buf, "chiptune-start-more")) {
         out->kind = SH_TUNE_CHIP_START; /* ADR-0064, ADR-0075 */
         out->a    = buf[15] == 'h' ? SH_TUNE_TOL_HOLD : SH_TUNE_TOL_MORE;
@@ -249,7 +258,8 @@ int sh_tune_parse_args(const char *args, sh_tune_req *out)
             else if (s[n + 3])
                 return -1;
             const char *l = strchr(sets, s[n + 1]);
-            if (!l || s[n + 2] < '1' || s[n + 2] > '0' + SH_TUNE_SLOTS)
+            /* ADR-0082: "b0" = the Boost of the search */
+            if (!l || s[n + 2] < (*l == 'b' ? '0' : '1') || s[n + 2] > '0' + SH_TUNE_SLOTS)
                 return -1;
             out->kind = SH_TUNE_TUNED;
             out->a    = (int16_t)by_place[k];
@@ -399,6 +409,9 @@ int sh_tune_format(const sh_tune_req *r, char *buf, size_t cap)
     case SH_TUNE_SUPPLY:
         snprintf(buf, cap, r->a ? "supply-strong" : "supply-orig");
         return 0;
+    case SH_TUNE_LIMIT:
+        snprintf(buf, cap, "limit-%d", r->a);
+        return 0;
     case SH_TUNE_CHIP_START:
         if (r->a == SH_TUNE_TOL_HOLD)
             snprintf(buf, cap, "chiptune-start-hold");
@@ -524,6 +537,23 @@ int sh_tune_boost_parse(const char *v)
     return !(v && !strcmp(v, "off"));
 }
 
+/* ADR-0084 */
+int sh_tune_limit_ok(int w)
+{
+    return w >= SH_TUNE_LIMIT_MIN && w <= SH_TUNE_LIMIT_MAX &&
+            (w - SH_TUNE_LIMIT_MIN) % SH_TUNE_LIMIT_STEP == 0;
+}
+
+int sh_tune_supply_line(const char *line, int *limit_w)
+{
+    int strong = line && line[0] == '1', w = SH_TUNE_LIMIT_MIN;
+    if (strong && (sscanf(line + 1, "%d", &w) != 1 || !sh_tune_limit_ok(w)))
+        w = SH_TUNE_LIMIT_MIN;
+    if (limit_w)
+        *limit_w = w;
+    return strong;
+}
+
 int sh_tune_pout_limit(int pd_limit_w)
 {
     (void)pd_limit_w;
@@ -540,13 +570,17 @@ const char *sh_tune_safety(sh_tune_state *st, int tmax, int pout_w, int pout_lim
     if (st->unguarded) { /* 0.8.5 (ADR-0034, Libor): only the temperature */
         st->pout_over_ms = 0;
         pout_limit       = 0;
+    } else if (st->wide) { /* ADR-0084 */
+        if (pout_w >= SH_TUNE_WIDE_HARD)
+            return "power at 174 W";
+        pout_limit = SH_TUNE_WIDE_W;
     } else if (pout_w >= SH_TUNE_POUT_HARD)
         return "power at 165 W";
     if (pout_limit > 0 && pout_w > pout_limit) {
         if (!st->pout_over_ms)
             st->pout_over_ms = now_ms ? now_ms : 1;
         else if (now_ms - st->pout_over_ms >= SH_TUNE_POUT_HOLD_MS)
-            return "power above 150 W for 10 s";
+            return st->wide ? "power above 172 W for 10 s" : "power above 150 W for 10 s";
     } else {
         st->pout_over_ms = 0;
     }

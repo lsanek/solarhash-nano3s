@@ -443,6 +443,7 @@ int main(void)
     assert(g_activated == WEB_ACTIVATED_UNKNOWN);
     assert(stub_invoke("test", &req, &rsp) == 200 && strstr(rsp.body, "\"activated\":1") &&
             !strstr(rsp.body, "starting"));
+    assert(!rsp.no_keep && !strstr(rsp.head, "Connection:")); /* SolarHash (ADR-0083) */
     req.uri = "/api/v1/dashboard";
     assert(stub_invoke("test", &req, &rsp) == 200 && rsp.body[0] == '{');
     registered[0] = 0;
@@ -496,7 +497,8 @@ int main(void)
     req.uri            = "/api/v1/pools";
     req.content_length = 4096;
     assert(stub_invoke("test", &req, &rsp) == 413 &&
-            !strncmp(rsp.head, "HTTP/1.1 413 Request Entity Too Large\r\n", 39));
+            !strncmp(rsp.head, "HTTP/1.1 413 Request Entity Too Large\r\n", 39) &&
+            rsp.no_keep == 1); /* the unread body is not taken for the next request */
     req.content_length = 10;
     req.unread         = 3;
     req.body           = "abc";

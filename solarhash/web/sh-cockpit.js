@@ -41,7 +41,7 @@
     var TXT = {
         cs: {
             back: "‹ KOKPIT", logout: "ODHLÁSIT", updated: "aktualizováno", stale: "Nano neodpovídá – údaje jsou z {t}",
-            login: "Nejste přihlášeni.", loginBtn: "Přihlásit se", neterr: "Nano neodpovídá",
+            login: "Nejste přihlášeni.", loginBtn: "Přihlásit se", neterr: "Nano neodpovídá", loading: "Načítám údaje z Nana: {n} z {all}, běží {t} s", oldVals: "Hodnoty jsou z {at}, čerstvé se načítají: {n} z {all}, běží {t} s",
             later: "Přijde ve verzi {v}.", ok: "Nano příkaz přijalo.", err: "Nano příkaz nepřijalo",
             pages: {vykon: "VÝKON", teploty: "TEPLOTY · VENTILÁTOR", cipy: "ČIPY", zdroj: "ZDROJ", sit: "SÍŤ · POOL",
                 den: "DEN · ZDRAVÍ", vystrahy: "VÝSTRAHY", svetlo: "SVĚTLO · ZVUKY", system: "SYSTÉM",
@@ -56,7 +56,7 @@
                 warn: "VÝSTRAHA – červeně: něco vážného (pojistka vypnula Boost, čip na 105 °C, těžba stojí, chybí čip). Klikněte pro výstrahy.",
                 caut: "POZOR – oranžově: hlídání ubralo přes 10 MHz, čip s chybami nad 2,5 %, restart čipů, pool nebo slabá Wi-Fi. Klikněte pro výstrahy.",
                 ths: "Výkon těžby teď v TH/s (měření Nana).", mhz: "Průměrná skutečná frekvence 12 čipů teď (měří čipy). Mění se s režimem, Boostem, hlídáním příkonu i ručním laděním.",
-                w: "Příkon desky teď. Boost s hlídáním příkonu: Boost z hledání ubírá od 140 W, ruční profil od 148,5 W; pojistka 150 W. Profil „jen 105 °C“ nemá limit příkonu. Jinak nad 155 W varování a po 30 s restart Nana. Vždy: nad 175 W (3 měření za sebou) Canaan vypne napájení čipů.", tmax: "Nejteplejší čip. Ochrana čipů 105 °C.",
+                w: "Příkon desky teď. Boost s hlídáním příkonu: Boost z hledání ubírá od 2 W nad svým stropem (stránka Zdroj, bez zvednutí 138 W), ruční profil od 148,5 W; pojistka 150 W. Profil „jen 105 °C“ nemá limit příkonu. Jinak nad 155 W varování a po 30 s restart Nana. Vždy: nad 175 W (3 měření za sebou) Canaan vypne napájení čipů.", tmax: "Nejteplejší čip. Ochrana čipů 105 °C.",
                 jth: "Účinnost teď: příkon desky / výkon těžby, v J/TH. Čím méně, tím lépe.",
                 err: "Průměrná chybovost všech čipů. Oranžově nad 2,5 %. Podrobnosti na stránce Čipy.",
                 rej: "Podíl výsledků, které pool odmítl.", modes: "Režim, ve kterém Nano teď jede. Klikněte pro přepnutí na stránce Výkon.",
@@ -99,7 +99,7 @@
             d: {vykon: "VÝKON", teploty: "TEPLOTY · VENTILÁTOR", zdroj: "ZDROJ", cipy: "ČIPY", sit: "SÍŤ", den: "DEN · ZDRAVÍ",
                 poolN: "POOL {n}", bestSh: "NEJLEPŠÍ", ip: "IP ADRESA", poolCap: "POOL",
                 avg: "průměr", target: "cíl", max: "MAX", mean: "PRŮMĚR", vent: "VENT.", vin: "VSTUP", pwr: "PŘÍKON",
-                guard: "hlídání 148,5 · pojistka 150", guardS: "hlídání 140 · adaptér 140 W", guardOff: "ochrana 155 W · 30 s", guardFree: "nad 155 W vypne", protect: "cíl {t} °C · ochrana 105 °C", fanRpm: "{r} ot./min",
+                guard: "hlídání 148,5 · pojistka 150", guardS: "hlídání 140 · adaptér 140 W", guardL: "hlídání {g} · strop {l} W", guardOff: "ochrana 155 W · 30 s", guardFree: "nad 155 W vypne", protect: "cíl {t} °C · ochrana 105 °C", fanRpm: "{r} ot./min",
                 adapter: "USB-C {w} W · ≈ {a} A", wifi: "WI-FI", pool: "POOL", acc: "PŘIJATO", rej: "ODMÍTNUTO",
                 ping: "ODEZVA", night: "NOC {m} {f}–{t}", nightOff: "NOČNÍ REŽIM VYPNUTÝ", now: "TEĎ", health0: "0 ZÁSAHŮ POJISTKY",
                 healthN: "{n}× ZÁSAH POJISTKY", chipsOk: "{n}/12 v práci",
@@ -184,9 +184,11 @@
                 pUsedOther: "Profil {n} je aktivní pro režim {m}; nasadí se, až ten režim poběží.",
                 autoT: "AUTOMATICKÉ – NEJLEPŠÍ VÝSLEDKY NAJÍT BOOST", autoName: "Automatický {n}",
                 autoNone: "Zatím žádné výsledky – spusťte Najít Boost na stránce Výkon.",
+                autoOld: "Laděné z dřívějšího hledání:", autoTunAfter: "zapne se, až tento bod dáte tlačítkem POUŽÍT", autoKeep: "ULOŽIT DO PROFILŮ", tAutoKeep: "Uloží to, co teď běží (bod hledání i posuny čipů), do volného místa mezi vašimi profily Boostu, s hlídáním příkonu.", autoKept: "Automatický {n} laděný",
+                autoTunDone: {ton: "Laděný zapnutý.", toff: "Laděný vypnutý.", tdrop: "Laděný smazaný."},
                 autoNeedHigh: "Použít jde jen v režimu Vysoký nebo Boost, když Nano těží a neběží hledání.",
                 runLow: "{f} MHz, o {d} níž kvůli příkonu", autoMhz: "čipy {r} MHz (nastaveno {f})", autoNow: "Teď opravdu: čipy {r} MHz, {t} TH/s, {w} W, {j} J/TH. Hodnoty nahoře jsou z hledání.", autoJob: "Běží hledání, Použít nebo ladění čipů. Průběh je fialově nad tímto seznamem.",
-                tAutoUse: "Vyzkouší toto nastavení (asi 10 min, průběh vidíte tady i na stránce Výkon) a když drží meze, uloží ho jako Boost s hlídáním příkonu pro adaptér 140 W (od 140 W ubírá frekvenci). Posuny čipů z ručního profilu se nepoužijí.",
+                tAutoUse: "Vyzkouší toto nastavení (asi 10 min, průběh vidíte tady i na stránce Výkon) a když drží meze, uloží ho jako Boost s hlídáním příkonu (nad stropem z hledání ubírá frekvenci). Posuny čipů z ručního profilu se nepoužijí.",
                 autoStarted: "Použít běží, asi 10 minut. Každý krok a zbývající čas vidíte fialově níž.",
                 stAuto: "Automatika: frekvenci a napětí řídí profil režimu, který běží (bez profilu tovární nastavení).",
                 stManual: "Ruční: napětí větve a posun frekvence každého čipu ±100 MHz. Neuložené nastavení se po 15 minutách vrátí.",
@@ -227,7 +229,7 @@
                 tTunEdit: "Nahraje laděné MHz a napětí do ručního ladění. Pak uložte do laděného, nebo jako nový profil.",
                 tTunSave: "Uloží MHz čipů a napětí do laděného. Ventilátor a původní profil nemění.", tTunOn: "Profil poběží s laděnými čipy.",
                 tTunOff: "Profil poběží tak, jak byl uložený. Laděný zůstane a jde znovu zapnout.", tTunDrop: "Smaže jen laděný, původní profil zůstane. Klikněte dvakrát.",
-                onlyT: "jen 105 °C", withG: "s hlídáním příkonu", searchBoost: "Boost z hledání: {f} MHz, {v} mV, hlídání od 140 W.",
+                onlyT: "jen 105 °C", withG: "s hlídáním příkonu", searchBoost: "Boost z hledání: {f} MHz, {v} mV, hlídání od {g} W.",
                 pUse: "POUŽÍT", pEdit: "UPRAVIT", pRen: "PŘEJMENOVAT", pDrop: "SMAZAT", pDropSure: "OPRAVDU SMAZAT", pRenOk: "ULOŽIT JMÉNO", cancel: "ZRUŠIT",
                 name: "Jméno profilu", saveNew: "ULOŽIT JAKO NOVÝ PROFIL", saveTo: "ULOŽIT DO PROFILU {n}", saveAsNew: "ULOŽIT JAKO NOVÝ",
                 editHead: "Upravujete profil {n} – {name}. Změňte napětí nebo posuny, Použít, a pak uložte.",
@@ -260,7 +262,7 @@
                     /* 0.8.5 (Libor 11. 12. 17:14: "přidám všem 2 MHz – zvedne se napětí? výkon se moc nemění") */
                     "Napětí větve zůstává stejné, i když přidáte všem čipům: posun mění jen frekvenci. Když přidáte všem stejně, napětí jednotlivých čipů se skoro nezmění.",
                     "2 MHz je asi 0,5 % frekvence: výkon těžby +0,03 TH/s, příkon +0,6 W. To je méně, než kolik výkon sám kolísá – změnu poznáte až za 5–10 min, nebo z výkonu podle poolu za hodinu.",
-                    "Boost z hledání už jede těsně pod hranicí 138 W a jeho hlídání by přidané watty zase ubralo; ruční profil jede přesně tak, jak ho uložíte. Na čip s chybami pomůže zpomalit ho o pár MHz.",
+                    "Boost z hledání už jede těsně pod svým stropem (stránka Zdroj) a jeho hlídání by přidané watty zase ubralo; ruční profil jede přesně tak, jak ho uložíte. Na čip s chybami pomůže zpomalit ho o pár MHz.",
                     "Riziko je malé: napětí posun nezvyšuje, teplotu hlídá ochrana 105 °C; přehnaná frekvence se projeví hlavně chybami čipu. Vyšší napětí ale zvedá příkon nejvíc – sledujte watty.",
                     "Napětí větve měňte po jednom kroku 26 mV (asi +3–4 W). Vyšší napětí má smysl, jen když čipy při vyšší frekvenci dělají chyby nad 2,5 %."],
                 cdSettle: "Ustálení po změně: zbývá {t}", cdSettled: "Ustáleno – zkontrolujte chyby čipů (pod 2,5 %) a příkon (pod 175 W).",
@@ -303,7 +305,7 @@
                 adSub: "W (28 V × 5 A)",
                 onNow: "Teď platí", onG: "hlídání Boostu", onT: "jen 105 °C + Canaan", onOrig: "originální zdroj, nejvýš asi 140 W",
                 grO: [["Platí pro", "všechny profily"], ["Ubírá", "od 140 W · nad 142 W hned · zpět pod 137 W"], ["Hned", "o 4 MHz níž po 3 s"], ["Nejvýš", "120 MHz pod bodem"]],
-                gr: [["Platí pro", "Boost s hlídáním"], ["Boost z hledání", "od 140 W · nad 142 W hned · zpět pod 137 W"], ["Ruční profil", "od 148,5 W · nad 150 W hned · zpět pod 147 W"], ["Hned", "o 4 MHz níž po 3 s"], ["Nejvýš", "20 MHz pod bodem"]],
+                gr: [["Platí pro", "Boost s hlídáním"], ["Boost z hledání", "od {a} W · nad {b} W hned · zpět pod {c} W"], ["Ruční profil", "od 148,5 W · nad 150 W hned · zpět pod 147 W"], ["Hned", "o 4 MHz níž po 3 s"], ["Nejvýš", "20 MHz pod bodem"]],
                 lowNow: "−{n} MHz", lowNone: "na bodu", now2: "Teď", fuse: "POJISTKY",
                 fr: [["Pojistka Boostu", "150 W 10 s · 165 W hned"], ["Ochrana 155 W (ne u „jen 105 °C“)", "30 s, pak restart Nana"], ["Canaan (vždy)", "3× nad 175 W"], ["Pokles vstupu", "o 500 mV na 3 s"]],
                 frFree: [["Pojistka Boostu", "150 W 10 s"], ["Ochrana výrobce", "3× nad 155 W vypne čipy"], ["Pokles vstupu", "o 500 mV na 3 s"]],
@@ -312,7 +314,12 @@
                     warn: "Pozor na konektor: USB-C konektor i kabel jsou stavěné na 5 A, při 28 V je to 140 W. Při 175 W jimi teče 6,3 A. Nad 140 W jsou přetížené, hřejí se a můžou se poškodit nebo způsobit požár. Kontrolujte, jestli konektor nepálí.",
                     sure: "Opravdu máte silnější zdroj a berete přetížení USB-C konektoru na sebe? Originální zdroj se nad 140 W může vypínat.",
                     toStrong: "MÁM SILNĚJŠÍ ZDROJ NEŽ ORIGINÁLNÍ", yes: "ANO, POTVRZUJI", no: "ZRUŠIT", toOrig: "ZPĚT NA ORIGINÁLNÍ ZDROJ 140 W",
-                    setStrong: "Potvrzeno. Profily smí nad 140 W.", setOrig: "Nastaveno na 140 W. Běžící profil sjede níž během několika minut."},
+                    setStrong: "Potvrzeno. Profily smí nad 140 W.", setOrig: "Nastaveno na 140 W. Běžící profil sjede níž během několika minut.",
+                    limT: "STROP BOOSTU Z HLEDÁNÍ", limNow: "Teď platí", limNew: "Nově", limFree: "Zvednout nad 138 W jde jen v placené verzi.",
+                    limHow: "Kolik wattů smí Boost z hledání a jeho ladění čipů brát. Samo se nic nezvedne: strop posouváte po 2 W od 138 do 168 W a platí až po uložení.",
+                    limUp: "Vyšší strop použije až nové hledání Boostu. To, co teď běží, zůstane na svém bodu.", limDown: "Nižší strop platí hned, běžící Boost na něj sjede během několika minut.",
+                    limTop: "Výš než 168 W nejde: po každém kroku příkon na chvíli vyskočí o 3 až 4 W a nad 175 W Nano čipy vypne.",
+                    limMinus: "− 2 W", limPlus: "+ 2 W", limSave: "ULOŽIT STROP {w} W", limSaved: "Strop Boostu z hledání je {w} W."},
                 tripsToday: "Zásahy dnes"},
             /* 0.8.18 krok 92 (ADR-0050): the Wi-Fi change with the way back */
             wn: {ssid: "Název sítě (SSID)", pass: "Heslo (prázdné = otevřená síť)", join: "PŘIPOJIT K NOVÉ SÍTI",
@@ -423,11 +430,13 @@
                     tls: "Pool {n}: stratum+tls Nano neumí, použijte stratum2+tcp:// nebo stratum+tcp://", chars: "Pool {n}: nesmí obsahovat čárku, uvozovky ani < >",
                     long: "Pool {n}: adresa nejvýš 256 znaků, těžař a heslo nejvýš 128", pass: "Pool {n}: nový pool potřebuje heslo (stačí x)",
                     server: "Nano pooly neuložilo"}},
-            up: {now: "V NANU BĚŽÍ", ver: "Verze", file: "SOUBOR S FIRMWAREM (.aup)", pick: "Vyberte stažený soubor s koncovkou .aup",
+            up: {now: "V NANU BĚŽÍ", ver: "Verze", file: "SOUBOR S FIRMWAREM (.zip nebo .aup)", pick: "Vyberte stažený ZIP tak, jak je. Rozbalovat ho nemusíte, stránka si v něm firmware najde sama. Jde i samotný soubor .aup.",
+                zipRun: "Hledám firmware v souboru {f}.", zipIn: "Firmware nalezený v souboru {f}.", zipNo: "V tomhle ZIPu není firmware (.aup). Vyberte ZIP SolarHash stažený z webu.",
+                zipMany: "V tomhle ZIPu je víc souborů .aup. Vyberte jen jeden z nich, rozbalený.", zipBad: "ZIP nejde přečíst, nejspíš se nestáhl celý. Stáhněte ho znovu.",
                 chosen: "Vybráno: {f} ({s} MB)", choose: "VYBRAT SOUBOR", none: "Není vybrán žádný soubor.", send: "NAHRÁT DO NANA", sure: "Opravdu nahrát {f} do Nana? Klikněte znovu.",
                 sending: "Nahrávám {p} %", writing: "Zapisuji firmware – nevypínejte Nano…", ok: "Firmware přijat. Nano se restartuje.",
-                restart: "Nano se restartuje – čekám na novou verzi ({t}).", done: "Hotovo – v Nanu běží {v}.", noFile: "Nejdřív vyberte soubor .aup.",
-                badFile: "Nahrát jde jen soubor .aup.", notReported: "Nano nepotvrdilo výsledek. Nenahrávejte znovu, počkejte na restart a zkontrolujte verzi.",
+                restart: "Nano se restartuje – čekám na novou verzi ({t}).", done: "Hotovo – v Nanu běží {v}.", noFile: "Nejdřív vyberte soubor .zip nebo .aup.",
+                badFile: "Nahrát jde jen soubor .zip nebo .aup.", notReported: "Nano nepotvrdilo výsledek. Nenahrávejte znovu, počkejte na restart a zkontrolujte verzi.",
                 failed: "Nano firmware nepřijalo: {r}", lost: "Nahrávání se do Nana nedostalo (Wi-Fi?). Firmware se nezměnil.",
                 note: "Nano přijme jen firmware podepsaný klíčem SolarHash. Během nahrávání stránku nezavírejte; Nano asi 2 min netěží.",
                 why: {"0": "nahrávání skončilo bez výsledku; firmware se nezměnil, zkuste znovu", "-1": "vadná hlavička souboru", "-2": "nesouhlasí verze softwaru",
@@ -451,14 +460,14 @@
                     r1: "24 HODIN", r7: "7 DNÍ", r30: "30 DNÍ", loadN: "Načítám záznamy z Nana: {n} z {m}.", empty: "Zatím tu nic není, první řádek přibude do minuty.", since: "Nejstarší záznam: {t}", all: "STÁHNOUT VŠECHNO", allNote: "Jeden soubor pro podporu. Hesla ani adresa peněženky v něm nejsou, adresa poolu ano.",
                     evT: "CO SE DĚLO", evNone: "V tomhle období se nic nestalo.", more: "ZOBRAZIT DALŠÍ ({n})", crT: "POSLEDNÍ VTEŘINY PŘED PÁDEM", crHow: "Klepněte na záznam. Nano drží posledních 8, plánované restarty a aktualizace neukládá.",
                     ths: "Výkon", err: "Chyby čipů", q: "Signál Wi-Fi", leg: "Čára je průměr, světlý pruh nejnižší a nejvyšší hodnota, červená svislice samovolný restart.",
-                    ev: {start: "Nano naběhlo", planned: {2: "Restart ze stránky", 3: "Restart z aplikace nebo ze sítě", 13: "Aktualizace firmwaru"}, bad: "Neplánovaný restart: {w}", ok: "Skončilo: {w}", mode: "Režim: {w}", modes: {0: "Úsporný", 1: "Střední", 2: "Vysoký"},
+                    ev: {start: "Nano naběhlo", planned: {2: "Restart ze stránky", 3: "Restart z aplikace nebo ze sítě", 13: "Aktualizace firmwaru"}, bad: "Neplánovaný restart: {w}", ok: "Už je v pořádku, varování zhaslo: {w}", mode: "Režim: {w}", modes: {0: "Úsporný", 1: "Střední", 2: "Vysoký"},
                         run: {fac: "Běží tovární nastavení", prof: "Běží uložený profil", man: "Běží ruční nastavení"}, standby: {on: "Pohotovost zapnutá", off: "Pohotovost vypnutá, Nano těží"}, button: {on: "Kulaté tlačítko: pohotovost", off: "Kulaté tlačítko: zpátky k těžbě"},
                         search: {chips: "Začalo ladění čipů", boost: "Začalo hledání Boostu", end: "Ladění nebo hledání skončilo"}, block: "NALEZENÝ BLOK!", pool: "Těží na poolu {w}", set: "Změna na přání: {w}", no: "Nano odmítlo změnu: {w}",
                         chip: "Hlídač čipů restartoval čipy", gave: "Hlídač čipů to vzdal", wifi: "Hlídač Wi-Fi budil přijímač", boot: "Hlídač Wi-Fi restartoval Nano", safety: "Zasáhla pojistka",
                         cmd: {"sh-tune": "ladění nebo profil", "sh-fan": "ventilátor", workmode: "režim", "sh-pools": "pooly", "sh-split": "rozdělení mezi pooly", "sh-wnet": "Wi-Fi", "sh-wifi": "Wi-Fi", "sh-light": "světlo", "sh-sound": "zvuky", "sh-lic": "placená verze", "sh-app": "aplikace v telefonu", "sh-power": "zdroj", password: "heslo"}},
-                    al: {hot: "čip má 105 °C nebo víc", stopped: "těžba stojí", chips: "nepracují všechny čipy", gave: "hlídač čipů to vzdal", "fuse-stop": "pojistka výkon vypnula", "fuse-wait": "pojistka čeká na další pokus", plast: "restart kvůli příkonu přes 155 W", low: "pojistka ubrala frekvenci", err: "čip {n} má moc chyb", restart: "čipy se restartují", pool: "žádný pool neodpovídá", wifi: "slabý signál Wi-Fi"},
+                    al: {hot: "čip má 105 °C nebo víc", stopped: "těžba stojí", chips: "nepracují všechny čipy", gave: "hlídač čipů to vzdal", "fuse-stop": "pojistka výkon vypnula", "fuse-wait": "pojistka čeká na další pokus", plast: "restart kvůli příkonu přes 155 W", low: "pojistka ubrala frekvenci", err: "čip {n} má moc chyb (nad 2,5 %)", restart: "čipy se restartují", pool: "žádný pool neodpovídá", wifi: "slabý signál Wi-Fi"},
                     load: "Načítám záznamy z Nana.", none: "Žádný záznam. Nano se samo nevypnulo ani nerestartovalo.", fail: "Záznamy se nepodařilo načíst. Stránka to za chvíli zkusí znovu.", bad: "Záznam se nepodařilo přečíst.",
-                    noTime: "čas neznámý (Nano nebylo na síti)", ran: "běželo {t}", what: "CO SE STALO", get: "STÁHNOUT ZÁZNAM", send: "Když si nevíte rady, stáhněte záznam a pošlete ho na {m}. Hesla v něm nejsou.",
+                    noTime: "čas neznámý (Nano nebylo na síti)", upAgain: "přesný čas neznámý (Nano nebylo na síti), znovu naběhlo {t}", ran: "běželo {t}", what: "CO SE STALO", get: "STÁHNOUT ZÁZNAM", send: "Když si nevíte rady, stáhněte záznam a pošlete ho na {m}. Hesla v něm nejsou.",
                     w: "Příkon", v: "Napětí zdroje", c: "Nejteplejší čip", from: "před {t}", end: "konec", range: "{a} až {b}, na konci {l}", sys: "HLÁŠKY SYSTÉMU",
                     short: {power: "Přišlo o napájení nebo zamrzlo", watts: "Příkon přes 155 W", dog: "Nano zamrzlo", panic: "Chyba systému", fault: "Chyba programu", chips: "Čipy neodpovídaly", pool: "Dlouho bez poolu", reset: "Tovární obnova", wifi: "Wi-Fi přijímač přestal odpovídat", other: "Neznámý důvod"},
                     why: {power: "Nano před koncem nezapsalo žádný důvod. Nejčastěji to znamená, že přišlo o proud: zdroj, kabel, zásuvka nebo dlouze stisknuté tlačítko. Vzácněji úplně zamrzlo.",
@@ -483,7 +492,7 @@
         },
         en: {
             back: "‹ COCKPIT", logout: "LOG OUT", updated: "updated", stale: "The Nano does not answer – data from {t}",
-            login: "Not logged in.", loginBtn: "Log in", neterr: "The Nano does not answer",
+            login: "Not logged in.", loginBtn: "Log in", neterr: "The Nano does not answer", loading: "Reading the Nano: {n} of {all}, {t} s so far", oldVals: "The values are from {at}, reading new ones: {n} of {all}, {t} s so far",
             later: "Comes in version {v}.", ok: "The Nano accepted the command.", err: "The Nano did not accept the command",
             pages: {vykon: "POWER", teploty: "TEMPERATURES · FAN", cipy: "CHIPS", zdroj: "SUPPLY", sit: "NETWORK · POOL",
                 den: "DAY · HEALTH", vystrahy: "ALERTS", svetlo: "LIGHT · SOUNDS", system: "SYSTEM",
@@ -497,7 +506,7 @@
                 warn: "MASTER WARN – red: something serious (fuse stopped the Boost, chip at 105 °C, mining stopped, chip missing). Click for alerts.",
                 caut: "MASTER CAUT – amber: the guard took over 10 MHz, chip errors over 2.5 %, chip restart, pool or weak Wi-Fi. Click for alerts.",
                 ths: "Hashrate now in TH/s (measured by the Nano).", mhz: "Average real frequency of the 12 chips now (measured by the chips). It follows the mode, the Boost, the power guard and manual tuning.",
-                w: "Board power now. Boost with the power guard: the Boost of the search lowers from 140 W, a manual profile from 148.5 W; fuse 150 W. An “only 105 °C” profile has no power limit. Otherwise over 155 W a warning and a Nano restart after 30 s. Always: over 175 W (3 readings in a row) Canaan switches the chip power off.", tmax: "Hottest chip. Chip protection 105 °C.",
+                w: "Board power now. Boost with the power guard: the Boost of the search lowers from 2 W over its limit (Supply page, 138 W unless raised), a manual profile from 148.5 W; fuse 150 W. An “only 105 °C” profile has no power limit. Otherwise over 155 W a warning and a Nano restart after 30 s. Always: over 175 W (3 readings in a row) Canaan switches the chip power off.", tmax: "Hottest chip. Chip protection 105 °C.",
                 jth: "Efficiency now: board power / hashrate, in J/TH. Lower is better.",
                 err: "Average error rate of all chips. Amber over 2.5 %. Details on the Chips page.",
                 rej: "Share of shares the pool rejected.", modes: "Mode the Nano runs in. Click to switch on the Power page.",
@@ -540,7 +549,7 @@
             d: {vykon: "POWER", teploty: "TEMPERATURES · FAN", zdroj: "SUPPLY", cipy: "CHIPS", sit: "NETWORK", den: "DAY · HEALTH",
                 poolN: "POOL {n}", bestSh: "BEST", ip: "IP ADDRESS", poolCap: "POOL",
                 avg: "average", target: "target", max: "MAX", mean: "AVERAGE", vent: "FAN", vin: "INPUT", pwr: "POWER",
-                guard: "guard 148.5 · fuse 150", guardS: "guard 140 · 140 W adapter", guardOff: "protection 155 W · 30 s", guardFree: "off over 155 W", protect: "target {t} °C · protection 105 °C", fanRpm: "{r} rpm",
+                guard: "guard 148.5 · fuse 150", guardS: "guard 140 · 140 W adapter", guardL: "guard {g} · limit {l} W", guardOff: "protection 155 W · 30 s", guardFree: "off over 155 W", protect: "target {t} °C · protection 105 °C", fanRpm: "{r} rpm",
                 adapter: "USB-C {w} W · ≈ {a} A", wifi: "WI-FI", pool: "POOL", acc: "ACCEPTED", rej: "REJECTED",
                 ping: "PING", night: "NIGHT {m} {f}–{t}", nightOff: "NIGHT MODE OFF", now: "NOW", health0: "0 FUSE TRIPS",
                 healthN: "{n}× FUSE TRIP", chipsOk: "{n}/12 working",
@@ -621,9 +630,11 @@
                 pUsedOther: "Profile {n} is active for {m}; applied when that mode runs.",
                 autoT: "AUTOMATIC – BEST RESULTS OF FIND BOOST", autoName: "Automatic {n}",
                 autoNone: "No results yet – run Find Boost on the Power page.",
+                autoOld: "Tuned in an earlier search:", autoTunAfter: "comes on once you take this point with USE", autoKeep: "SAVE TO PROFILES", tAutoKeep: "Saves what runs now (the point of the search and the chip shifts) into a free place among your Boost profiles, with the power guard.", autoKept: "Automatic {n} tuned",
+                autoTunDone: {ton: "Tuned turned on.", toff: "Tuned turned off.", tdrop: "Tuned deleted."},
                 autoNeedHigh: "Use works only in High or Boost while the Nano mines and no search runs.",
                 runLow: "{f} MHz, {d} lower for the power", autoMhz: "chips {r} MHz (set {f})", autoNow: "Really now: chips {r} MHz, {t} TH/s, {w} W, {j} J/TH. The values above are from the search.", autoJob: "A search, Use or chip tuning runs. Its progress is in violet above this list.",
-                tAutoUse: "Tries this setting (about 10 min, you see the progress here and on the Power page) and, within the limits, saves it as the Boost with the power guard for the 140 W adapter (from 140 W it lowers the frequency). The chip shifts of a manual profile are not used.",
+                tAutoUse: "Tries this setting (about 10 min, you see the progress here and on the Power page) and, within the limits, saves it as the Boost with the power guard (over the limit of the search it lowers the frequency). The chip shifts of a manual profile are not used.",
                 autoStarted: "Use runs, about 10 minutes. You see every step and the time left in violet below.",
                 stAuto: "Automatic: the running mode's profile sets frequency and voltage (without a profile factory settings).",
                 stManual: "Manual: rail voltage and a ±100 MHz frequency shift of each chip. Unsaved settings are undone after 15 minutes.",
@@ -662,7 +673,7 @@
                 tTunEdit: "Loads the tuned MHz and voltage into manual tuning. Then save to the tuned one or as a new profile.",
                 tTunSave: "Saves the MHz of the chips and the voltage to the tuned one. The fan and the original profile stay.", tTunOn: "The profile runs with its tuned chips.",
                 tTunOff: "The profile runs as it was saved. The tuned one stays and can be turned on again.", tTunDrop: "Deletes only the tuned one, the original profile stays. Click twice.",
-                onlyT: "only 105 °C", withG: "with the power guard", searchBoost: "Boost from the search: {f} MHz, {v} mV, guard from 140 W.",
+                onlyT: "only 105 °C", withG: "with the power guard", searchBoost: "Boost from the search: {f} MHz, {v} mV, guard from {g} W.",
                 pUse: "USE", pEdit: "EDIT", pRen: "RENAME", pDrop: "DELETE", pDropSure: "REALLY DELETE", pRenOk: "SAVE NAME", cancel: "CANCEL",
                 name: "Profile name", saveNew: "SAVE AS A NEW PROFILE", saveTo: "SAVE TO PROFILE {n}", saveAsNew: "SAVE AS NEW",
                 editHead: "You are editing profile {n} – {name}. Change the voltage or shifts, Apply, then save.",
@@ -693,7 +704,7 @@
                     "Change by 2–4 MHz, wait 5 min after each change and check the chip errors (under 2.5 %) and power (under 175 W).",
                     "The rail voltage stays the same even when you add to all chips: a shift changes the frequency only. Adding the same to all chips leaves each chip's voltage almost unchanged.",
                     "2 MHz is about 0.5 % of the frequency: +0.03 TH/s hashrate, +0.6 W power. That is less than the hashrate's own variation – you see it only after 5–10 min, or in the hashrate seen by the pool over an hour.",
-                    "The Boost from the search already runs just under 138 W and its guard would take added watts back; a manual profile runs exactly as you save it. A chip with errors is helped by slowing it down a few MHz.",
+                    "The Boost from the search already runs just under its limit (Supply page) and its guard would take added watts back; a manual profile runs exactly as you save it. A chip with errors is helped by slowing it down a few MHz.",
                     "The risk is small: a shift does not raise the voltage, the 105 °C protection watches the temperature; too much frequency shows mainly as chip errors. A higher voltage raises the power most – watch the watts.",
                     "Change the rail voltage one 26 mV step at a time (about +3–4 W). A higher voltage makes sense only when the chips make more than 2.5 % errors at a higher frequency."],
                 cdSettle: "Settling after the change: {t} left", cdSettled: "Settled – check the chip errors (under 2.5 %) and power (under 175 W).",
@@ -735,7 +746,7 @@
                 adSub: "W (28 V × 5 A)",
                 onNow: "Now in force", onG: "Boost guard", onT: "only 105 °C + Canaan", onOrig: "original supply, about 140 W at most",
                 grO: [["Applies to", "all profiles"], ["Goes down", "from 140 W · over 142 W at once · back under 137 W"], ["At once", "4 MHz lower after 3 s"], ["At most", "120 MHz under the point"]],
-                gr: [["Applies to", "guarded Boost"], ["Boost of the search", "from 140 W · over 142 W at once · back under 137 W"], ["Manual profile", "from 148.5 W · over 150 W at once · back under 147 W"], ["At once", "4 MHz lower after 3 s"], ["At most", "20 MHz under the point"]],
+                gr: [["Applies to", "guarded Boost"], ["Boost of the search", "from {a} W · over {b} W at once · back under {c} W"], ["Manual profile", "from 148.5 W · over 150 W at once · back under 147 W"], ["At once", "4 MHz lower after 3 s"], ["At most", "20 MHz under the point"]],
                 lowNow: "−{n} MHz", lowNone: "at the point", now2: "Now", fuse: "FUSES",
                 fr: [["Boost fuse", "150 W 10 s · 165 W now"], ["155 W protection (not for “only 105 °C”)", "30 s, then a Nano restart"], ["Canaan (always)", "3× over 175 W"], ["Input drop", "500 mV for 3 s"]],
                 frFree: [["Boost fuse", "150 W 10 s"], ["Factory protection", "3× over 155 W turns the chips off"], ["Input drop", "500 mV for 3 s"]],
@@ -744,7 +755,12 @@
                     warn: "Mind the connector: the USB-C connector and the cable are made for 5 A, 140 W at 28 V. At 175 W 6.3 A flows through them. Above 140 W they are overloaded, get hot and may be damaged or cause a fire. Check that the connector is not burning hot.",
                     sure: "Do you really have a stronger supply and take the overloaded USB-C connector on yourself? The original supply may switch off above 140 W.",
                     toStrong: "MY SUPPLY IS STRONGER THAN THE ORIGINAL", yes: "YES, I CONFIRM", no: "CANCEL", toOrig: "BACK TO THE ORIGINAL 140 W SUPPLY",
-                    setStrong: "Confirmed. Profiles may go over 140 W.", setOrig: "Set to 140 W. The running profile goes down within a few minutes."},
+                    setStrong: "Confirmed. Profiles may go over 140 W.", setOrig: "Set to 140 W. The running profile goes down within a few minutes.",
+                    limT: "LIMIT OF THE BOOST FROM THE SEARCH", limNow: "Now in force", limNew: "New", limFree: "Over 138 W only in the paid version.",
+                    limHow: "How many watts the Boost from the search and the tuning of its chips may take. Nothing rises by itself: you move the limit by 2 W from 138 to 168 W and it holds once saved.",
+                    limUp: "A higher limit is used by a new search for the Boost. What runs now stays at its point.", limDown: "A lower limit holds at once, the running Boost goes down to it within a few minutes.",
+                    limTop: "No more than 168 W: after every step the power jumps by 3 to 4 W for a while and over 175 W the Nano cuts the chips.",
+                    limMinus: "− 2 W", limPlus: "+ 2 W", limSave: "SAVE THE LIMIT {w} W", limSaved: "The limit of the Boost from the search is {w} W."},
                 tripsToday: "Trips today"},
             /* 0.8.18 krok 92 (ADR-0050) */
             wn: {ssid: "Network name (SSID)", pass: "Password (empty = open network)", join: "JOIN THE NEW NETWORK",
@@ -846,11 +862,13 @@
                     tls: "Pool {n}: the Nano cannot do stratum+tls, use stratum2+tcp:// or stratum+tcp://", chars: "Pool {n}: no comma, quotes or < >",
                     long: "Pool {n}: address at most 256 characters, worker and password at most 128", pass: "Pool {n}: a new pool needs a password (x will do)",
                     server: "The Nano did not save the pools"}},
-            up: {now: "THE NANO RUNS", ver: "Version", file: "FIRMWARE FILE (.aup)", pick: "Choose the downloaded file that ends in .aup",
+            up: {now: "THE NANO RUNS", ver: "Version", file: "FIRMWARE FILE (.zip or .aup)", pick: "Choose the downloaded ZIP as it is. No need to unpack it, the page finds the firmware in it. An .aup file works too.",
+                zipRun: "Looking for the firmware in {f}.", zipIn: "The firmware found in {f}.", zipNo: "There is no firmware (.aup) in this ZIP. Choose the SolarHash ZIP downloaded from the web.",
+                zipMany: "There are more .aup files in this ZIP. Choose just one of them, unpacked.", zipBad: "The ZIP cannot be read, most likely it was not downloaded whole. Download it again.",
                 chosen: "Chosen: {f} ({s} MB)", choose: "CHOOSE A FILE", none: "No file chosen.", send: "UPLOAD TO THE NANO", sure: "Really upload {f} to the Nano? Click again.",
                 sending: "Uploading {p} %", writing: "Writing the firmware – do not switch the Nano off…", ok: "Firmware accepted. The Nano restarts.",
-                restart: "The Nano restarts – waiting for the new version ({t}).", done: "Done – the Nano runs {v}.", noFile: "Choose an .aup file first.",
-                badFile: "Only an .aup file can be uploaded.", notReported: "The Nano did not report the result. Do not upload again; wait for the restart and check the version.",
+                restart: "The Nano restarts – waiting for the new version ({t}).", done: "Done – the Nano runs {v}.", noFile: "Choose a .zip or .aup file first.",
+                badFile: "Only a .zip or .aup file can be uploaded.", notReported: "The Nano did not report the result. Do not upload again; wait for the restart and check the version.",
                 failed: "The Nano did not accept the firmware: {r}", lost: "The upload did not reach the Nano (Wi-Fi?). The firmware is unchanged.",
                 note: "The Nano accepts only firmware signed with the SolarHash key. Keep the page open while uploading; the Nano does not mine for about 2 min.",
                 why: {"0": "the upload ended without a result; the firmware is unchanged, try again", "-1": "bad file header", "-2": "software version mismatch",
@@ -874,14 +892,14 @@
                     r1: "24 HOURS", r7: "7 DAYS", r30: "30 DAYS", loadN: "Reading the records from the Nano: {n} of {m}.", empty: "Nothing here yet, the first line comes within a minute.", since: "Oldest record: {t}", all: "DOWNLOAD EVERYTHING", allNote: "One file for the support. It holds no passwords and no wallet address, but it does hold the address of the pool.",
                     evT: "WHAT HAPPENED WHEN", evNone: "Nothing happened in this time.", more: "SHOW MORE ({n})", crT: "THE LAST SECONDS BEFORE A CRASH", crHow: "Click a record. The Nano keeps the last 8; planned restarts and updates are not kept.",
                     ths: "Hashrate", err: "Chip errors", q: "Wi-Fi signal", leg: "The line is the average, the light band the lowest and the highest value, a red upright a restart of its own.",
-                    ev: {start: "The Nano started", planned: {2: "Restart from the page", 3: "Restart from the app or the network", 13: "Firmware update"}, bad: "Unplanned restart: {w}", ok: "Over: {w}", mode: "Mode: {w}", modes: {0: "Low", 1: "Mid", 2: "High"},
+                    ev: {start: "The Nano started", planned: {2: "Restart from the page", 3: "Restart from the app or the network", 13: "Firmware update"}, bad: "Unplanned restart: {w}", ok: "Fine again, the warning went out: {w}", mode: "Mode: {w}", modes: {0: "Low", 1: "Mid", 2: "High"},
                         run: {fac: "Factory settings run", prof: "A stored profile runs", man: "Manual settings run"}, standby: {on: "Standby on", off: "Standby off, the Nano mines"}, button: {on: "Round button: standby", off: "Round button: back to mining"},
                         search: {chips: "Chip tuning started", boost: "Boost search started", end: "Tuning or search ended"}, block: "BLOCK FOUND!", pool: "Mines on pool {w}", set: "Changed on request: {w}", no: "The Nano refused a change: {w}",
                         chip: "The chip watchdog restarted the chips", gave: "The chip watchdog gave up", wifi: "The Wi-Fi watchdog woke the adapter", boot: "The Wi-Fi watchdog restarted the Nano", safety: "A fuse acted",
                         cmd: {"sh-tune": "tuning or a profile", "sh-fan": "fan", workmode: "mode", "sh-pools": "pools", "sh-split": "split between pools", "sh-wnet": "Wi-Fi", "sh-wifi": "Wi-Fi", "sh-light": "light", "sh-sound": "sounds", "sh-lic": "paid version", "sh-app": "phone app", "sh-power": "supply", password: "password"}},
-                    al: {hot: "a chip is at 105 °C or more", stopped: "mining is stopped", chips: "not all chips work", gave: "the chip watchdog gave up", "fuse-stop": "the fuse switched the power off", "fuse-wait": "the fuse waits for the next try", plast: "restart for a power over 155 W", low: "the fuse lowered the frequency", err: "chip {n} has too many errors", restart: "the chips restart", pool: "no pool answers", wifi: "weak Wi-Fi signal"},
+                    al: {hot: "a chip is at 105 °C or more", stopped: "mining is stopped", chips: "not all chips work", gave: "the chip watchdog gave up", "fuse-stop": "the fuse switched the power off", "fuse-wait": "the fuse waits for the next try", plast: "restart for a power over 155 W", low: "the fuse lowered the frequency", err: "chip {n} has too many errors (over 2.5 %)", restart: "the chips restart", pool: "no pool answers", wifi: "weak Wi-Fi signal"},
                     load: "Reading the records from the Nano.", none: "No record. The Nano has not stopped or restarted by itself.", fail: "The records could not be read. The page tries again in a while.", bad: "The record could not be read.",
-                    noTime: "time unknown (the Nano was not on the network)", ran: "had run {t}", what: "WHAT HAPPENED", get: "DOWNLOAD THE RECORD", send: "If you are not sure what to do, download the record and send it to {m}. It holds no passwords.",
+                    noTime: "time unknown (the Nano was not on the network)", upAgain: "exact time unknown (the Nano was not on the network), came up again {t}", ran: "had run {t}", what: "WHAT HAPPENED", get: "DOWNLOAD THE RECORD", send: "If you are not sure what to do, download the record and send it to {m}. It holds no passwords.",
                     w: "Power", v: "Supply voltage", c: "Hottest chip", from: "{t} before", end: "end", range: "{a} to {b}, {l} at the end", sys: "SYSTEM MESSAGES",
                     short: {power: "Lost power or froze", watts: "Power over 155 W", dog: "The Nano froze", panic: "System error", fault: "Program error", chips: "The chips did not answer", pool: "Long without a pool", reset: "Factory reset", wifi: "The Wi-Fi adapter stopped answering", other: "Unknown reason"},
                     why: {power: "The Nano wrote no reason before the end. Most often that means it lost power: the supply, the cable, the socket or a long press of the button. More rarely it froze completely.",
@@ -981,7 +999,7 @@
         return from(0);
     };
     /* 0.9.0: the version of this page = of the firmware that serves it (a test keeps it equal to VERSION) */
-    C.VERSION = "1.0.2";
+    C.VERSION = "1.0.4";
     /* krok 205 (Libor 24. 12. 19:19): the Nano comes with UTC, so the night mode and the dark light of a customer ran an
        hour or two late. The zone to set, or "" = leave it: only the one from the factory is ever replaced */
     C.zoneFor = function (nano, browser) {
@@ -1232,7 +1250,7 @@
             pnames: C.parsePNames(r.pnames), /* krok 76 */
             pstat: C.parsePStat(r.pstat), /* ADR-0071 */
             nanoId: C.nanoId(r.lic),
-            pool: {addr: d.address || d.current_pool || "", worker: d.worker || "", acc: Number(d.accepted) || 0, rej: Number(d.reject) || 0,
+            pool: {addr: d.address || d.current_pool || "", worker: d.worker || "", acc: r.dash ? Number(d.accepted) || 0 : undefined, rej: r.dash ? Number(d.reject) || 0 : undefined,
                 rejPct: d.rejected_percentage, ping: d.ping, status: d.pool_status},
             mac: d.mac || "",
             power: est && tune ? P.powerState(est, tune) : null,
@@ -1404,7 +1422,14 @@
             var a = j.tall[k];
             if (/^[lmhb][1-5](-[2-5])?$/.test(k) && Array.isArray(a) && (a.length === 13 || a.length === 14)) tall[k] = {i: +k.slice(3) || 1, on: a[0] === 1, mv: +a[13] || 0, off: a.slice(1, 13).map(function (o) { return +o || 0; })};
         });
-        return {tuned: tuned, toff: toff, tall: tall, locked: j.locked === 1, strong: j.strong === 1 ? 1 : j.strong === 0 ? 0 : null, active: +j.active || 0, edit: eset === 3 ? edit : 0, boost: prof(j.boost), slots: slots,
+        /* ADR-0082: the tuned ones of the search's Boost, with the point each was made from:
+         * {"<i>": [on, 12 offsets, rail mV, mV of the point, MHz of the point]} */
+        var tauto = [];
+        Object.keys(j.tauto && typeof j.tauto === "object" ? j.tauto : {}).forEach(function (k) {
+            var a = j.tauto[k];
+            if (/^[1-5]$/.test(k) && Array.isArray(a) && a.length === 16) tauto.push({i: +k, on: a[0] === 1, off: a.slice(1, 13).map(function (o) { return +o || 0; }), mv: +a[13] || 0, v: +a[14] || 0, f: +a[15] || 0});
+        });
+        return {tuned: tuned, toff: toff, tall: tall, tauto: tauto, locked: j.locked === 1, strong: j.strong === 1 ? 1 : j.strong === 0 ? 0 : null, lim: C.limOk(j.lim) ? j.lim : null /* ADR-0084 */, active: +j.active || 0, edit: eset === 3 ? edit : 0, boost: prof(j.boost), slots: slots,
             run: typeof j.run === "number" && j.run >= 0 && j.run <= 3 ? j.run : -1, hasSets: Array.isArray(j.sets), sets: sets};
     };
     /* ADR-0046: sets by index: 0 Low, 1 Mid, 2 High, 3 Boost; the letter of the slot commands */
@@ -1419,8 +1444,11 @@
     /* ADR-0067: the tuned ones of a place in the order of their numbers; the one that is on, else the newest */
     C.tunedList = function (pp, k, n) {
         var key = C.SET_LETTERS[k] + n;
+        if (k === 3 && n === 0) /* ADR-0082: the search's Boost: those made from the point it has now */
+            return (pp && pp.tauto || []).filter(function (u) { return C.autoFits(pp, u); });
         return [1, 2, 3, 4, 5].map(function (i) { return pp && pp.tall && pp.tall[i > 1 ? key + "-" + i : key] || null; }).filter(Boolean);
     };
+    C.autoFits = function (pp, u) { return !!(pp && pp.boost && u.v === pp.boost.v && u.f === pp.boost.f); };
     C.tunedOf = function (pp, k, n) {
         var l = C.tunedList(pp, k, n);
         return l.filter(function (u) { return u.on; })[0] || l[l.length - 1] || null;
@@ -1541,11 +1569,15 @@
     /* 0.8.12 (Libor 17. 12.): which power limits are in force now. The guard (148.5 W) and the
        150 W fuse watch only a running Boost whose profile is not "only 105 degC"; otherwise only
        the 155 W protection (ADR-0045: 30 s, then a Nano restart) -> {guarded, amber, red} in W */
+    C.LIM_MIN = 138; C.LIM_MAX = 168; C.LIM_STEP = 2; /* sh_tune.h SH_TUNE_LIMIT_* */
+    C.limOk = function (w) { return typeof w === "number" && w >= C.LIM_MIN && w <= C.LIM_MAX && (w - C.LIM_MIN) % C.LIM_STEP === 0; };
+    /* the limit of the Boost of the search that holds, W */
+    C.searchLimit = function (s) { return s && s.prof && s.prof.lim || C.LIM_MIN; };
     C.powerLimits = function (s) {
         var p = s && s.tune && s.tune.profile;
         var g = !!(s && s.power === "boost" && p && !p.unguarded);
         if (s && s.prof && s.prof.strong === 0) return {guarded: true, search: true, orig: true, amber: W_SEARCH, red: W_SEARCH_HOT}; /* ADR-0070 */
-        if (g && !p.slot) return {guarded: true, search: true, amber: W_SEARCH, red: W_SEARCH_HOT};
+        if (g && !p.slot) return {guarded: true, search: true, amber: C.searchLimit(s) + 2, red: C.searchLimit(s) + 4}; /* ADR-0084 */
         return g ? {guarded: true, amber: W_GUARD, red: W_FUSE} : {guarded: false, amber: W_FUSE, red: W_CANAAN};
     };
     C.chipStats = function (chips) {
@@ -1651,11 +1683,12 @@
     /* krok 210 (Libor 25. 12.: "potřebuji vědět co se stalo"): one record of the black box, miner-plugin/sh_trace.h:
        "BOOT;<reason>;<sub>", the head, a line a second, "K;<up>;<level>;<text>" of the kernel */
     C.parseCrash = function (text) {
-        var l = String(text || "").split("\n"), b = /^BOOT;0x([0-9A-F]+);0x([0-9A-F]+)$/i.exec((l[0] || "").trim()), h = (l[1] || "").trim().split(";"), rows = [], msgs = [];
+        var l = String(text || "").split("\n"), b = /^BOOT;0x([0-9A-F]+);0x([0-9A-F]+)$/i.exec((l[0] || "").trim()), h = (l[1] || "").trim().split(";"), rows = [], msgs = [], boot = 0;
         if (!b || h[0] !== "t") return null;
         l.slice(2).forEach(function (x) {
             var k = /^K;(\d+);(\d+);(.*)$/.exec(x), p = x.split(";"), o = {};
             if (k) { msgs.push({t: +k[1], text: k[3].trim()}); return; }
+            if (p[0] === "B") { boot = +p[1] || 0; return; } /* 1.0.3: when the Nano came up again */
             if (p.length < h.length || !/^\d+$/.test(p[0])) return;
             h.forEach(function (n, i) { o[n] = p[i]; });
             var ok = +o.n > 0; /* no sample of the input meter: a gap, not 0 W */
@@ -1663,7 +1696,7 @@
         });
         if (!rows.length) return null;
         return {why: C.crashWhy(parseInt(b[1], 16), parseInt(b[2], 16)), code: "0x" + b[1] + "." + b[2], rows: rows, msgs: msgs,
-            at: rows[rows.length - 1].t > 1750000000 ? rows[rows.length - 1].t : 0, up: rows[rows.length - 1].up};
+            at: rows[rows.length - 1].t > 1750000000 ? rows[rows.length - 1].t : 0, boot: boot, up: rows[rows.length - 1].up};
     };
     /* MC_BOOTBY_* of Canaan's mc_api_bootby.h; 0x155 = SH_POVER_BOOT_SUB */
     C.crashWhy = function (r, sub) {
@@ -1914,6 +1947,49 @@
         var m = /\bchip (\d+)\b/.exec(why), fw = /fewer than (\d+) chips/.exec(why);
         return m ? " – " + C.fill(V.chipN, {c: m[1]}) + tail : fw ? " – " + V.fewer + tail : tail ? " –" + tail : "";
     };
+    /* ADR-0085 (Libor 27. 12.: "abych to nemusel rozbalovat a hledat"): the firmware out of the ZIP from the
+       web, in the browser. Only the list at the end of the ZIP is read; our build stores the .aup without
+       compression, so it is just a part of the file on the disk. Rejects with "no", "many" or "bad" (cut,
+       encrypted or broken). Whether it is ours the Nano decides by the signature, as before. */
+    C.zipAup = function (file, R) {
+        R = R || root;
+        var bad = function () { throw "bad"; };
+        var read = function (from, to) { return file.slice(from, to).arrayBuffer().then(function (b) { return new DataView(b); }); };
+        var tail = Math.max(0, file.size - 65557), hit;
+        return read(tail, file.size).then(function (v) {
+            for (var i = v.byteLength - 22; i >= 0; i--)
+                if (v.getUint32(i, true) === 0x06054b50) {
+                    var n = v.getUint32(i + 12, true), at = v.getUint32(i + 16, true);
+                    if (at + n > tail + i) return bad();
+                    return read(at, at + n);
+                }
+            return bad();
+        }).then(function (v) {
+            var p = 0, l = [];
+            while (p + 46 <= v.byteLength && v.getUint32(p, true) === 0x02014b50) {
+                var nl = v.getUint16(p + 28, true), name = new R.TextDecoder("utf-8").decode(new Uint8Array(v.buffer, v.byteOffset + p + 46, nl));
+                if (/\.aup$/i.test(name) && !/(^|\/)(__MACOSX\/|\._)/.test(name))
+                    l.push({name: name.replace(/^.*[\/\\]/, ""), enc: v.getUint16(p + 8, true) & 1, how: v.getUint16(p + 10, true),
+                        packed: v.getUint32(p + 20, true), size: v.getUint32(p + 24, true), at: v.getUint32(p + 42, true)});
+                p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+            }
+            if (p !== v.byteLength) return bad();
+            if (l.length !== 1) throw l.length ? "many" : "no";
+            hit = l[0];
+            if (hit.enc || !hit.size || hit.how !== 0 && hit.how !== 8) return bad();
+            return read(hit.at, hit.at + 30);
+        }).then(function (v) {
+            if (v.byteLength < 30 || v.getUint32(0, true) !== 0x04034b50) return bad();
+            var from = hit.at + 30 + v.getUint16(26, true) + v.getUint16(28, true), part = file.slice(from, from + hit.packed);
+            if (part.size !== hit.packed) return bad();
+            if (hit.how === 0) return part;
+            if (!R.DecompressionStream) return bad();
+            return new R.Response(part.stream().pipeThrough(new R.DecompressionStream("deflate-raw"))).blob();
+        }).then(function (b) {
+            if (b.size !== hit.size) return bad();
+            return new R.File([b], hit.name);
+        }).catch(function (e) { throw e === "no" || e === "many" ? e : "bad"; });
+    };
     /* the new web password: checks before it is sent */
     C.FACTORY_PASS = "admin"; /* the password of the web from the factory (ADR-0076) */
     C.passwordCheck = function (old, nw, nw2, T) {
@@ -2137,8 +2213,23 @@
                 st.slow = 3;
             } else st.slow--;
             var errs = [];
-            return Promise.all(jobs.map(function (p) { return p.catch(function (e) { errs.push(e); }); })).then(function () {
+            /* krok 218 (ADR-0083, Libor 27. 12.: "stránka se načítá i 1 minutu"): the first load shows what
+               has come already; one slow answer no longer holds back all the others */
+            var first = !st.at && (!st.s || !!st.oldAt);
+            if (first) { st.load = {n: 0, all: jobs.length, at: +nowF()}; render(); }
+            function came() {
+                if (!first || !st.load) return;
+                st.load.n++;
+                if (st.load.n >= st.load.all || !st.raw.estats || st.oldAt) { loadNote(); return; }
+                st.s = C.derive(st.raw);
+                if (st.view) loadNote(); else render(); /* the detail pages wait for everything */
+            }
+            return Promise.all(jobs.map(function (p) { return p.catch(function (e) { errs.push(e); }).then(came); })).then(function () {
+                st.load = null;
                 st.login = errs.some(function (e) { return e && e.login; });
+                if (st.oldAt && (st.login || !estFail)) { st.oldAt = ""; if (st.login || !st.raw.estats) st.s = null; }
+                if (st.login) sset("sh_last", "");
+                else if (!estFail && st.raw.dash && st.raw.prof) sset("sh_last", JSON.stringify({v: C.VERSION, at: +nowF(), raw: st.raw}));
                 st.err = estFail && !st.login ? T().neterr : "";
                 if (st.raw.estats) { st.s = C.derive(st.raw); if (!estFail) { st.at = nowF(); st.win = C.winTrack(st.win, st.s.chips, +st.at); } }
                 /* 0.8.16 krok 85: the fuse wait counts down every second between the reads */
@@ -2185,13 +2276,37 @@
                 if (st.s && !st.login && !(st.s.app && st.s.app.factory)) zoneOnce();
             });
         };
+        function loadText() { return fill(st.oldAt ? T().oldVals : T().loading, {at: st.oldAt || "", n: st.load.n, all: st.load.all, t: Math.max(0, Math.round((+nowF() - st.load.at) / 1000))}); }
+        function loadNote() {
+            var e = st.load && doc.getElementById && doc.getElementById("shc-load");
+            if (e) e.textContent = loadText();
+        }
+        /* krok 218 (Libor 27. 12.: "chci aby se to načetlo okamžitě"): the main page opens with the last values
+           this browser saw, marked with their time; only shown, nothing is decided by them */
+        function lastValues() {
+            try {
+                var o = JSON.parse(sget("sh_last") || "null");
+                if (!o || o.v !== C.VERSION || !o.raw || !o.raw.estats || st.view) return;
+                var d = new Date(o.at), old = +nowF() - o.at;
+                if (!(old >= 0 && old < 7 * 86400000)) return;
+                st.oldAt = (old > 43200000 ? d.getDate() + ". " + (d.getMonth() + 1) + ". " : "") + d.getHours() + ":" + (d.getMinutes() < 10 ? "0" : "") + d.getMinutes();
+                st.s = C.derive(o.raw);
+            } catch (e) { st.oldAt = ""; st.s = null; }
+        }
         K.start = function () {
             st.view = C.route(win.location && win.location.hash);
-            if (win.addEventListener) win.addEventListener("hashchange", function () { st.view = C.route(win.location.hash); st.msg = ""; render(); if (win.scrollTo) win.scrollTo(0, 0); });
+            lastValues();
+            if (win.addEventListener) win.addEventListener("hashchange", function () {
+                if (st.load) { st.s = null; st.oldAt = ""; } /* a detail page has controls: never on old or partial values */
+                st.view = C.route(win.location.hash); st.msg = ""; render(); if (win.scrollTo) win.scrollTo(0, 0);
+            });
             render();
-            var loop = function () { K.refresh().then(function () { st.timer = setT(loop, 10000); }); };
+            var loop = function () { K.refresh().then(function () {
+                if (opt.loaded) { opt.loaded(); opt.loaded = null; } /* krok 218: the fonts after the data */
+                st.timer = setT(loop, 10000);
+            }); };
             loop();
-            var second = function () { tick(); setT(second, 1000); };
+            var second = function () { tick(); loadNote(); setT(second, 1000); };
             setT(second, 1000);
             return K;
         };
@@ -2511,7 +2626,7 @@
         function tcol(t) { return t >= 105 ? RED : t >= 95 ? AMB : G; }
 
         function header() {
-            var s = st.s || {}, t = T(), al = C.alerts(st.s, t, +nowF() / 1000), mode = s.power || "";
+            var s = st.s || {}, t = T(), al = st.load ? {warn: [], caut: []} : C.alerts(st.s, t, +nowF() / 1000), mode = s.power || "";
             var warnLit = C.lit(al.warn, st.acked), cautLit = C.lit(al.caut, st.ackedC);
             /* 0.8.12 (Libor 17. 12.): VÝSTRAHA, POZOR, TH/s, MHz, J/TH, W, °C MAX, CHYBY Ø, ODMÍT. % – [label, value, tip, colour] */
             var P1 = t.tip, cs = C.chipStats(s.chips);
@@ -2547,6 +2662,7 @@
         function cockpit() {
             var s = st.s || {chips: [], pool: {}}, t = T(), D = t.d;
             var tgt = s.fan && s.fan.target && s.workmode >= 0 ? s.fan.target[s.workmode] : 0, lim = C.powerLimits(s);
+            var part = !!st.load && !st.oldAt; /* krok 218: not all has come – nothing that is only a default */
             var vy = disp("vykon", D.vykon,
                 "<div class=\"gw\" style=\"width:78%\">" + C.gaugeSvg((s.ths || 0) / TH_MAX, null, null, t.gauge) +
                 "<div class=\"gn\"><b>" + fmt(s.ths, 2) + "</b><i>TH/s</i></div></div>" +
@@ -2558,13 +2674,13 @@
                 "<div class=\"th3\"><div>" + C.thermoSvg(s.tmax, D.max) + "<b style=\"color:" + tcol(s.tmax) + "\">" + (s.tmax !== null && s.tmax !== undefined ? s.tmax : "–") + "°C</b><i>" + D.max + "</i></div>" +
                 "<div>" + C.thermoSvg(s.tavg, D.mean) + "<b style=\"color:" + tcol(s.tavg) + "\">" + (s.tavg !== null && s.tavg !== undefined ? s.tavg : "–") + "°C</b><i>" + D.mean + "</i></div>" +
                 "<div>" + C.segSvg((s.fanPct || 0) / 100, D.vent) + "<b>" + (s.fanPct !== null && s.fanPct !== undefined ? s.fanPct : "–") + " %</b><i>" + D.vent + "</i></div></div>" +
-                "<div class=\"gs1\">" + fill(D.protect, {t: tgt || 90}) + "</div>", D.teploty);
+                "<div class=\"gs1\">" + (part ? "–" : fill(D.protect, {t: tgt || 90})) + "</div>", D.teploty);
             /* 0.8.20 krok 102 (Libor 19. 12. 18:45): volts in the dial (bigger figure), watts in the bar */
             var zd = disp("zdroj", D.zdroj,
                 "<div class=\"zr\"><div class=\"gw\" style=\"flex:1\">" + C.voltGaugeSvg(s.vin, D.vin) +
                 "<div class=\"gn gv\"><b style=\"color:" + C.voltCol(s.vin || 0, true) + "\">" + fmt(s.vin, 2) + "</b><i>V " + esc(D.vin) + "</i></div></div>" +
                 "<div>" + C.wattBarSvg(s.w, D.pwr) + "<b class=\"zw\" style=\"color:" + C.wattCol(s.w || 0, true) + "\">" + fmt(s.w, 0) + " W</b><i>" + D.pwr + "</i></div></div>" +
-                "<div class=\"gs1\">" + (lim.search ? D.guardS : lim.guarded ? D.guard : s.power === "boost" && s.tune && s.tune.profile && s.tune.profile.unguarded ? t.ci.onlyT : isLocked() ? D.guardFree : D.guardOff) + "</div>", D.zdroj);
+                "<div class=\"gs1\">" + (part ? "–" : lim.search ? (lim.amber > W_SEARCH ? fill(D.guardL, {g: lim.amber, l: lim.amber - 2}) : D.guardS) : lim.guarded ? D.guard : s.power === "boost" && s.tune && s.tune.profile && s.tune.profile.unguarded ? t.ci.onlyT : isLocked() ? D.guardFree : D.guardOff) + "</div>", D.zdroj);
             /* 0.8.11 (Libor 12. 12.): the chips at the top, under them the errors of all, best, worst */
             var cs = C.chipStats(s.chips), pc = function (v) { return fmt(v, 2) + " %"; };
             var ci = disp("cipy", D.cipy, "<div class=\"cg\">" + (s.chips.length ? s.chips.map(function (c) {
@@ -2597,7 +2713,7 @@
                 /* 0.8.15 (Libor 19. 12.): the IP address under its label, bigger; the signal higher */
                 "<div class=\"nip\"><i>" + esc(D.ip) + "</i><b data-tip=\"" + esc(R.ip) + "\">" + esc(win.location && win.location.hostname || "–") + "</b></div>", D.sit);
             /* 0.8.12 (Libor 17. 12.): DEN · ZDRAVÍ moved to the pedestal (bottom left), five displays here */
-            return "<div class=\"row6\">" + vy + te + zd + ci + po + si + "</div>" + pedestal();
+            return "<div class=\"row6\">" + vy + te + zd + ci + po + si + "</div>" + (part ? "" : pedestal());
         }
         /* DEN · ZDRAVÍ: the Nano clock decides the night mode; the browser clock only when the Nano has none */
         function denBody() {
@@ -2613,7 +2729,7 @@
                 "<div class=\"gs1\" style=\"color:" + (trips ? AMB : G) + "\">" + (trips ? fill(D.healthN, {n: trips}) : D.health0) + "</div>";
         }
         function pedestal() {
-            var s = st.s || {chips: [], pool: {}}, t = T(), L = t.lamps, al = C.alerts(st.s, t, +nowF() / 1000);
+            var s = st.s || {chips: [], pool: {}}, t = T(), L = t.lamps, al = st.load ? {warn: [], caut: []} : C.alerts(st.s, t, +nowF() / 1000);
             var low = s.tune && s.tune.low, auto = s.tune && s.tune.auto;
             var TL = t.tip.l, lk = ["pool", "wifi", "chips", "boost", "guard", "fan", "night", "chipErr", "fuse", "standby", "search", "wifiReset"], li = 0;
             var lamp = function (txt, col) {
@@ -2738,7 +2854,7 @@
              * without the paid mode no manual profile is shown; the Boost of the search stays */
             if (isLocked()) {
                 if (!pp.hasSets) return "";
-                var sb = pp.boost ? note(fill(E.searchBoost, {f: pp.boost.f || "–", v: pp.boost.v || "–"})) : "";
+                var sb = pp.boost ? note(fill(E.searchBoost, {f: pp.boost.f || "–", v: pp.boost.v || "–", g: C.searchLimit(s) + 2})) : "";
                 return "<section class=\"pn pf\">" + autoHtml() + sb + "</section>";
             }
             var tabs = pp.hasSets ? "<div class=\"seg ptab\">" + [0, 1, 2, 3].map(function (k) {
@@ -2776,7 +2892,7 @@
                     "</div><div class=\"pb\">" + btns + "</div></div>" + tunRow(pp, set, p, n, tab, here);
             }).join("");
             if (pp.strong === 0) head += note(E.weak, AMB) + "<div class=\"bt\"><a class=\"b\" href=\"#/zdroj\">" + esc(t.pages.zdroj) + "</a></div>";
-            var b = pp.boost, extra = tab === 3 && b && !set.active ? note(fill(E.searchBoost, {f: b.f || "–", v: b.v || "–"})) : "";
+            var b = pp.boost, extra = tab === 3 && b && !set.active ? note(fill(E.searchBoost, {f: b.f || "–", v: b.v || "–", g: C.searchLimit(st.s) + 2})) : "";
             if (tab === 3 && pp.hasSets) extra += autoHtml();
             var fac = tab < 3 && set.active ? "<div class=\"bt\">" + btn("prof-factory", fill(E.pFactory, {m: t.modes[C.SET_KEYS[tab]]}), false, tipA(E.tFactory)) + "</div>" : "";
             var only = pp.hasSets && !here ? note(fill(E.onlyRun, {m: E.mn[tab]})) : "";
@@ -2822,7 +2938,38 @@
                 (can ? btn("prof-" + (u.on ? "toff-" : "ton-") + id, u.on ? E.tunOffB : E.tunOnB, false, tipA(u.on ? E.tTunOff : E.tTunOn)) : "") +
                 (testing && tab === 3 && u.on ? offBtn("prof-edit-" + n, E.pEdit, E.tSrc) : here && u.on && !tunBusy() ? btn("prof-edit-" + n, E.pEdit, false, tipA(E.tTunEdit)) : "") +
                 btn("prof-tren-" + id, E.pRen, false, tipA(E.tTunRen)) +
-                (can ? btn("prof-tdrop-" + id, sure ? E.pDropSure : E.pDrop, sure, tipA(E.tTunDrop)) : "") + "</div></div>");
+                /* krok 219 (Libor 27. 12.: "laděné profily nejdou smazat"): also under a profile that does not run */
+                (!tunBusy() && !set.edit ? btn("prof-tdrop-" + id, sure ? E.pDropSure : E.pDrop, sure, tipA(E.tTunDrop)) : "") + "</div></div>");
+        }
+        /* ADR-0082: one tuned of a search result, with its buttons */
+        function autoTunRow(u) {
+            var E = T().ci, pp = st.s.prof, set = pp.sets[3], fits = C.autoFits(pp, u), act = fits && C.runSet(st.s) === 3 && set.active === 0;
+            var sg = function (x) { return (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x); };
+            var lo = Math.min.apply(null, u.off), hi = Math.max.apply(null, u.off), sure = st.dropSure === "a" + u.i, can = !tunBusy() && !st.busy && !set.edit;
+            var tag = !u.on ? "<em class=\"tg\">" + esc(E.tunOff) + "</em>" : act ? "<em class=\"tg on\">" + esc(E.running) + "</em>" : "";
+            var info = (lo || hi ? fill(E.tunRange, {a: sg(lo), b: sg(hi)}) : E.tunSame) + " · " + u.f + " MHz · " + (u.mv || u.v) + " mV" + (fits ? "" : " · " + fill(E.autoTunAfter, {f: u.f}));
+            return "<div class=\"pr sub\"><b>↳</b><div class=\"pi\"><span><strong>" + esc(T().ci.tun + (pp.tauto.length > 1 ? " " + u.i : "")) + "</strong>" + tag + "</span><i>" + esc(info) + "</i></div><div class=\"pb\">" +
+                (act && can ? btn("auto-" + (u.on ? "toff-" : "ton-") + u.i, u.on ? E.tunOffB : E.tunOnB, false, tipA(u.on ? E.tTunOff : E.tTunOn)) : "") +
+                (act && can && u.on && !pp.locked && set.slots.indexOf(null) >= 0 ? btn("auto-keep-" + u.i, E.autoKeep, false, tipA(E.tAutoKeep)) : "") +
+                (can ? btn("auto-tdrop-" + u.i, sure ? E.pDropSure : E.pDrop, sure, tipA(E.tTunDrop)) : "") + "</div></div>";
+        }
+        function autoAct(op, i) {
+            var E = T().ci, pp = st.s && st.s.prof, sh = "/api/v1/solarhash";
+            var u = pp && (pp.tauto || []).filter(function (x) { return x.i === i; })[0];
+            if (!u) return Promise.resolve();
+            if (op === "tdrop" && st.dropSure !== "a" + i) { st.dropSure = "a" + i; st.msg = ""; render(); return Promise.resolve(); }
+            st.dropSure = 0;
+            if (op === "keep") { /* into a free place of the Boost, with the power guard */
+                var to = pp.sets[3].slots.indexOf(null) + 1, k = st.s.autos.map(function (q, j) { return {d: q.v === u.v ? q.f - u.f : -1, j: j}; })
+                    .filter(function (x) { return x.d >= 0 && x.d <= 20; }).sort(function (x, y) { return x.d - y.d; })[0];
+                var nm = C.profName(fill(E.autoKept, {n: k ? k.j + 1 : u.i}));
+                if (!to || nm.err) { st.msg = E.full; st.msgErr = true; render(); return Promise.resolve(); }
+                return act(write(sh, tune("slot-store-" + to + "-g-" + nm.hex).body)
+                    .then(function () { return write(sh, {command: "sh-pname", parameter: nm.long ? "set-b" + to + "-" + nm.long : "del-b" + to}); })
+                    .then(function () { manualClear(); st.nameForm = null; st.profTab = -1; }), fill(E.pSaved, {n: to, m: E.mn[3]}));
+            }
+            return act(write(sh, tune("tuned-" + {ton: "on", toff: "off", tdrop: "drop"}[op] + "-b0-" + i).body).then(function () { manualClear(); }),
+                fill(E.autoTunDone[op], {m: E.mn[3]}));
         }
         /* ADR-0046: the Boost's five automatic profiles – the best results of Najít Boost; Použít tests
            the point and makes it the Boost (the job of the Výkon page) */
@@ -2830,7 +2977,21 @@
             var s = st.s || {}, t = T(), E = t.ci, a = s.autos || [], rk = C.runSet(s), prof = s.tune && s.tune.profile;
             var job = s.tune && s.tune.auto && /^(run|use|chip)$/.test(s.tune.auto.state);
             var can = (rk === 2 || rk === 3) && !job && !st.busy;
-            var run = rk === 3 && prof && s.fan ? P.runningPoint(a, prof.freq, prof.volt, s.fan.target[2]) : null;
+            /* krok 220 (Libor 27. 12.: "proč mi ukazuje 2 aktivní body"): a result saved as a profile has the
+               same MHz and mV; when a numbered profile runs, no result does */
+            var own = !(s.prof && s.prof.sets && s.prof.sets[3] && s.prof.sets[3].active);
+            var run = rk === 3 && own && prof && s.fan ? P.runningPoint(a, prof.freq, prof.volt, s.fan.target[2]) : null;
+            /* ADR-0082: a tuned one stays under the result it was made from (the nearest point of the same rail) */
+            var pp = s.prof, under = {}, left = [];
+            (pp && pp.tauto || []).forEach(function (u) {
+                var best = -1;
+                a.forEach(function (q, i) {
+                    var d = q.f - u.f;
+                    if (q.v === u.v && d >= 0 && d <= 20 && (best < 0 || d < a[best].f - u.f || d === a[best].f - u.f && q === run)) best = i;
+                });
+                if (best < 0) left.push(u);
+                else (under[best] = under[best] || []).push(u);
+            });
             var rows = a.length ? a.map(function (q, i) {
                 var now = q === run;
                 var info = [q.fr ? fill(E.autoMhz, {r: q.fr, f: q.f}) : q.f + " MHz", q.v + " mV", fill(E.fanP, {f: q.fan ? E.fanAuto + " · " + q.fan + " °C" : E.fanAuto}),
@@ -2838,8 +2999,9 @@
                 return "<div class=\"pr\"><b>A" + (i + 1) + "</b><div class=\"pi\"><span><strong>" + esc(fill(E.autoName, {n: i + 1})) + "</strong>" +
                     (now ? "<em class=\"tg on\">" + esc(E.running + (prof.freq !== q.f ? " · " + fill(E.runLow, {f: prof.freq, d: q.f - prof.freq}) : "")) + "</em>" : "") + "</span><i>" + esc(info) + "</i>" + (now && s.ths && s.w && s.freq ? "<i class=\"mer on\">" + esc(fill(E.autoNow, {r: s.freq, t: fmt(s.ths, 2), w: fmt(s.w, 1), j: fmt(s.w / s.ths, 2)})) + "</i>" : "") + "</div><div class=\"pb\">" +
                     (now ? "" : "<button type=\"button\" class=\"b\" data-a=\"auto-use-" + esc(q.key) + "\"" + (can ? "" : " disabled") + tipA(E.tAutoUse) + ">" + esc(E.pUse) + "</button>") +
-                    "</div></div>";
+                    "</div></div>" + (under[i] || []).map(autoTunRow).join("");
             }).join("") : note(E.autoNone);
+            if (left.length) rows += note(E.autoOld) + left.map(autoTunRow).join("");
             return "<h3 class=\"pa\">" + esc(E.autoT) + "</h3>" + rows + (a.length && !can && !job ? note(E.autoNeedHigh) : "") +
                 (job ? note(E.autoJob, CY) : "");
         }
@@ -2974,13 +3136,23 @@
                 (st.supSure ? note(U.sure, RED) : "") + "<div class=\"bt\">" +
                 (on ? btn("supply-orig", U.toOrig) : btn("supply-strong", st.supSure ? U.yes : U.toStrong, st.supSure) + (st.supSure ? btn("supply-no", U.no) : "")) + "</div>" + msgLine());
         }
+        /* ADR-0084 (Libor 27. 12.: "zvyšování výkonu chci po krocích … prostě si to určím sám") */
+        function limitPanel(s, U) {
+            if (!s.prof || s.prof.strong !== 1 || s.prof.lim === null) return "";
+            if (isLocked()) return panel(12, U.limT, note(U.limFree));
+            var now = s.prof.lim, w = C.limOk(st.limWant) ? st.limWant : now;
+            return panel(12, U.limT, note(U.limHow) + kv([[U.limNow, now + " W", G]].concat(w !== now ? [[U.limNew, w + " W", VI]] : [])) +
+                "<div class=\"bt\">" + (w > C.LIM_MIN ? btn("lim-down", U.limMinus) : "") + (w < C.LIM_MAX ? btn("lim-up", U.limPlus) : "") +
+                (w !== now ? btn("lim-save", fill(U.limSave, {w: w}), true) + btn("lim-no", U.no) : "") + "</div>" +
+                (w > now ? note(U.limUp, AMB) : w < now ? note(U.limDown) : "") + (w === C.LIM_MAX ? note(U.limTop, AMB) : ""));
+        }
         function pZdroj() {
             var s = st.s || {}, t = T(), E = t.zd, low = s.tune && s.tune.low, trips = s.health && s.health.kinds.safety;
             var j = st.raw.src, noPd = j && j.v === 1 && t.src[j.state === "mid" && j.mv < 27000 ? "midv" : j.state];
             return panel(12, E.now, "<div class=\"g4\">" + big(E.vin, fmt(s.vin, 2), "V", G) + big(E.pw, fmt(s.w, 1), "W", G) +
                     big(E.cur, s.amps ? "≈ " + fmt(s.amps, 2) : "–", "A") + big(E.ad, noPd ? t.src.st.nopd : "140", noPd ? "" : "W (28 V × 5 A)") + "</div>") +
-                (noPd ? srcPanel(j, t.src, t.modes) : "") + supplyPanel(s, E.su) +
-                panel(6, E.guard, kv([[E.onNow, C.powerLimits(s).orig ? E.onOrig : C.powerLimits(s).guarded ? E.onG : E.onT, G]].concat((C.powerLimits(s).orig ? E.grO : E.gr).map(function (r) { return [r[0], r[1]]; })).concat([[E.now2, low && low.state === "run" && low.n ? fill(E.lowNow, {n: low.n}) : E.lowNone, G]]))) +
+                (noPd ? srcPanel(j, t.src, t.modes) : "") + supplyPanel(s, E.su) + limitPanel(s, E.su) +
+                panel(6, E.guard, kv([[E.onNow, C.powerLimits(s).orig ? E.onOrig : C.powerLimits(s).guarded ? E.onG : E.onT, G]].concat((C.powerLimits(s).orig ? E.grO : E.gr).map(function (r) { var l = C.searchLimit(s); return [r[0], fill(r[1], {a: l + 2, b: l + 4, c: l - 1})]; })).concat([[E.now2, low && low.state === "run" && low.n ? fill(E.lowNow, {n: low.n}) : E.lowNone, G]]))) +
                 panel(6, E.fuse, kv((isLocked() ? E.frFree : E.fr).map(function (r) { return [r[0], r[1]]; }).concat([[E.tripsToday, trips ? String(trips.today) : "0", trips && trips.today ? AMB : G]])));
         }
         /* 0.8.12 (Libor 17. 12.): pool on the left, Wi-Fi on the right with its signal, SSID, IP, MAC;
@@ -3192,7 +3364,8 @@
             return panel(12, B.t, note(B.how) + diaryPart(B) + "<h3 class=\"sub\">" + esc(B.crT) + "</h3>" + (x.ids && x.ids.length ? note(B.crHow) : "") + (x.ids ? "" : x.err ? "" : note(B.load, VI)) + (x.err ? note(B.fail, AMB) : "") + (x.ids && !x.ids.length ? note(B.none, G) : "") +
                 (x.ids || []).map(function (id) {
                     var r = x.rec[id], d = r && r.d, on = x.open === id;
-                    var when = !d ? B.bad : d.at ? new Date(d.at * 1000).toLocaleString(st.lang === "en" ? "en-GB" : "cs-CZ", {day: "numeric", month: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit"}) : B.noTime;
+                    var stamp = function (t) { return new Date(t * 1000).toLocaleString(st.lang === "en" ? "en-GB" : "cs-CZ", {day: "numeric", month: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit"}); };
+                    var when = !d ? B.bad : d.at ? stamp(d.at) : d.boot ? fill(B.upAgain, {t: stamp(d.boot)}) : B.noTime;
                     return "<div class=\"bbr\"><button type=\"button\" class=\"bbh\" data-a=\"crash-" + id + "\" aria-expanded=\"" + on + "\"><b>" + esc(d ? B.short[d.why] : "–") + "</b><span>" + esc(when + (d ? " · " + fill(B.ran, {t: d.up < 3600 ? C.mmss(d.up * 1000) + " min" : C.upText(d.up)}) : "")) +
                         "</span><i>" + (on ? "▾" : "▸") + "</i></button>" + (on ? crashBody(B, id, d) : "") + "</div>";
                 }).join(""));
@@ -3376,9 +3549,10 @@
             return panel(12, E.now, kv([[E.ver, "SolarHash " + C.VERSION, G], [T().sy.build, s.ver || "–"]])) +
                 /* the browser's own file button would speak the browser's language: ours instead */
                 panel(12, E.file, note(E.pick) + "<div class=\"bt\"><label class=\"b\">" + esc(E.choose) +
-                    "<input type=\"file\" id=\"shc-up\" accept=\".aup\" class=\"hid\"" + (busy ? " disabled" : "") + "></label></div>" +
-                    note(f ? fill(E.chosen, {f: f.name, s: fmt(f.size / 1048576, 1)}) : E.none) +
-                    "<div class=\"bt\">" + "<button type=\"button\" class=\"b on\" data-a=\"up-send\"" + (busy || st.busy ? " disabled" : "") + ">" + esc(E.send) + "</button></div>" +
+                    "<input type=\"file\" id=\"shc-up\" accept=\".zip,.aup\" class=\"hid\"" + (busy ? " disabled" : "") + "></label></div>" +
+                    (st.upZip === 1 ? note(fill(E.zipRun, {f: st.upFrom}), VI) :
+                        note(f ? fill(E.chosen, {f: f.name, s: fmt(f.size / 1048576, 1)}) + (st.upFrom ? ". " + fill(E.zipIn, {f: st.upFrom}) : "") : E.none)) +
+                    "<div class=\"bt\">" + "<button type=\"button\" class=\"b on\" data-a=\"up-send\"" + (busy || st.busy || st.upZip === 1 ? " disabled" : "") + ">" + esc(E.send) + "</button></div>" +
                     (st.upSure && f ? note(fill(E.sure, {f: f.name}), AMB) : "") + "<div id=\"shc-cd\">" + upLine() + "</div>" + msgLine() + note(E.note));
         }
         var PAGES = {vykon: pVykon, teploty: pTeploty, cipy: pCipy, zdroj: pZdroj, sit: pSit, den: pDen, vystrahy: pVystrahy, svetlo: pSvetlo, system: pSystem,
@@ -3433,6 +3607,7 @@
             body = v ? "<div class=\"dh\">" + a("#/", "bk", esc(t.back)) + "<h1>" + esc(t.pages[v]) + "</h1></div>" +
                 (v === "cipy" ? PAGES[v]() : "<div class=\"grid\">" + PAGES[v]() + "</div>") : cockpit();
             var stale = st.err ? "<p class=\"msg err\">" + esc(st.at ? fill(t.stale, {t: st.at.toLocaleTimeString ? st.at.toLocaleTimeString() : ""}) : t.neterr) + "</p>" : "";
+            if (st.load) stale += "<p class=\"msg\" id=\"shc-load\" style=\"color:" + VI + "\">" + esc(loadText()) + "</p>";
             if (keep && st.power) {
                 /* only the header and status change; the widget keeps its own DOM */
                 var hd = doc.getElementById("shc-head"), vk = doc.getElementById("shc-vk");
@@ -3638,7 +3813,7 @@
                         if (!runs || op !== "ton" && !was) return; /* only what runs changes */
                         auto();
                         if (u) swStart(n, op === "ton", p, u, cur && cur.on ? cur : null, tunNo(pp, tab, n, u));
-                    }), op === "tdrop" ? fill(E.tunSet, {n: n, i: tunNo(pp, tab, n, u), s: was ? E.tunS[2] : E.tunS[3]}) :
+                    }), op === "tdrop" ? fill(E.tunSet, {n: n, i: tunNo(pp, tab, n, u), s: was && runs ? E.tunS[2] : E.tunS[3]}) :
                         src && set.active === n ? fill(E.tunLater, {p: fill(E.swP[op === "ton" ? 1 : 0], {n: n, i: tunNo(pp, tab, n, u)})}) : fill(E.tunSaved2, {n: n}));
                 })();
             if (op === "tsave") /* the wanted MHz first, then what runs becomes the tuned one (tuned-keep) */
@@ -3678,6 +3853,7 @@
         }
         K.act = function (id) {
             var t = T(), sh = "/api/v1/solarhash", s = st.s;
+            if (id === "logout") sset("sh_last", "");
             if (id === "logout")
                 return fetchT("/api/v1/session", {method: "DELETE"}, 8000).catch(function () { return null; })
                     .then(function () { if (win.location) win.location.href = "/login.html"; });
@@ -3714,6 +3890,15 @@
             if (id === "mail-to" || id === "mail-sub")
                 return copyText(id === "mail-to" ? SUPPORT_MAIL : C.mailSubject(st.s && st.s.nanoId), function () { st.mailCopied = id.slice(5); render(); });
             st.mailCopied = "";
+            if (/^lim-(up|down|save|no)$/.test(id)) { /* ADR-0084 */
+                var lnow = st.s && st.s.prof && st.s.prof.lim, lw = C.limOk(st.limWant) ? st.limWant : lnow;
+                st.msg = "";
+                if (!C.limOk(lnow)) return Promise.resolve();
+                if (id === "lim-save") return act(write(sh, tune("limit-" + lw).body).then(function () { st.limWant = null; }), fill(t.zd.su.limSaved, {w: lw}));
+                lw += id === "lim-up" ? C.LIM_STEP : id === "lim-down" ? -C.LIM_STEP : 0;
+                st.limWant = id === "lim-no" || !C.limOk(lw) ? null : lw;
+                render(); return Promise.resolve();
+            }
             if (id === "supply-no") { st.supSure = 0; render(); return Promise.resolve(); }
             if (id === "supply-strong" || id === "supply-orig") { /* ADR-0070: over 140 W on the second click only */
                 if (id === "supply-strong" && !st.supSure) { st.supSure = 1; st.msg = ""; render(); return Promise.resolve(); }
@@ -3754,6 +3939,8 @@
                 return act(applyManual(), t.ci.sent);
             var mp = /^prof-(use|edit|ren|renok|renno|drop|save|ton|toff|tdrop|tren|trenok|tsave)-([1-5])(?:-([1-5]))?$/.exec(id);
             if (id === "prof-new" || id === "prof-cancel" || id === "prof-factory" || mp) return profAct(mp ? mp[1] : id.slice(5), mp ? +mp[2] : 0, mp && +mp[3] || 0);
+            var at = /^auto-(ton|toff|tdrop|keep)-([1-5])$/.exec(id); /* ADR-0082 */
+            if (at) return autoAct(at[1], +at[2]);
             var au = /^auto-use-(\d+-\d+(?:-\d+)?)$/.exec(id); /* ADR-0046: an automatic profile = Použít */
             if (au)
                 return act(write(sh, tune("use-" + au[1]).body).then(function () {
@@ -3911,10 +4098,20 @@
             });
         }
         K.upload = upload;
+        /* ADR-0085: an .aup as it is, a .zip searched for it; a later choice wins over one still being read */
+        K.upPick = function (f) {
+            var E = T().up, turn = st.upTurn = (st.upTurn || 0) + 1;
+            st.upSure = 0; st.msg = ""; st.upFrom = ""; st.upZip = 0; st.upFile = f;
+            if (!f || !/\.zip$/i.test(f.name)) { render(); return Promise.resolve(); }
+            st.upFile = null; st.upFrom = f.name; st.upZip = 1; render();
+            return C.zipAup(f).then(function (a) { if (turn === st.upTurn) st.upFile = a; }, function (e) {
+                if (turn === st.upTurn) { st.upFrom = ""; st.msg = {no: E.zipNo, many: E.zipMany}[e] || E.zipBad; st.msgErr = true; }
+            }).then(function () { if (turn === st.upTurn) { st.upZip = 0; render(); } });
+        };
         el.addEventListener("change", function (ev) {
             var tg = ev.target;
             if (tg && tg.id === "shc-act" && tg.files && tg.files[0]) K.actFile(tg.files[0]);
-            if (tg && tg.id === "shc-up") { st.upFile = tg.files && tg.files[0] || null; st.upSure = 0; st.msg = ""; render(); }
+            if (tg && tg.id === "shc-up") K.upPick(tg.files && tg.files[0] || null);
             if (tg && /^shc-pc-\d$/.test(tg.id || "")) { plRead(); render(); } /* 0.9.0: the sum of the percents */
         });
         el.addEventListener("click", function (ev) {

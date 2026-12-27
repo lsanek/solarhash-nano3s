@@ -36,6 +36,7 @@ typedef struct run {
     int               step_to, step_at; /* next rail step and its t, 0 none */
     int               idle_s, over_hard, over_t;
     int               cap_x10;     /* 0.7.8: power limit of the job, 0.1 W */
+    int               max_x10;     /* ADR-0084: what the owner allows, 0.1 W (138 W) */
     int               vin0, vin_n; /* 0.7.8: input voltage at the start, seconds sagged */
     int               gross;       /* 0.7.8: the last window ended early on gross errors */
     int               w_sum_on;    /* "use": add up the power of the hold */
@@ -181,7 +182,7 @@ static int tick(run *r)
         r->w_n++;
     }
     show(r);
-    int peak     = r->now.pin_mw > SH_AUTO_W_PEAK_X10 * 100;
+    int peak     = r->now.pin_mw > (r->max_x10 + SH_AUTO_W_PEAK_OVER) * 100;
     r->over_hard = r->now.pin_mw > (r->cap_x10 + SH_AUTO_W_HARD_OVER) * 100 ? r->over_hard + 1 : 0;
     int early    = r->fan_now >= SH_AUTO_FAN_HOT ? SH_AUTO_TMAX_EARLY_HOT : SH_AUTO_TMAX_EARLY;
     r->over_t    = r->now.tmax >= early ? r->over_t + 1 : 0;
@@ -207,7 +208,7 @@ static int tick(run *r)
             say(r, 1,
                     "SolarHash autotest: %s – %d.%d W (limit %d.%d W), input %d mV, hottest %d "
                     "degC",
-                    peak                                          ? "a reading over 142 W"
+                    peak                                          ? "a reading 4 W over the limit"
                             : r->over_hard >= SH_AUTO_HARD_HOLD_S ? "5 s over the limit + 1 W"
                                                                   : "hottest chip too hot for 5 s",
                     r->now.pin_mw / 1000, r->now.pin_mw / 100 % 10, r->cap_x10 / 10,
@@ -517,17 +518,34 @@ static int window(run *r, sh_auto_win *w, int settle_s, int meas_s)
     return x;
 }
 
+/* ADR-0084 */
+int sh_auto_w_max(const sh_auto_io *io)
+{
+    int w = io->w_max ? io->w_max(io->ctx) : SH_AUTO_W_MAX_X10;
+    return w < SH_AUTO_W_MAX_X10    ? SH_AUTO_W_MAX_X10
+            : w > SH_AUTO_W_TOP_X10 ? SH_AUTO_W_TOP_X10
+                                    : w;
+}
+
+/* the owner's limit is never under 138 W: less was the adapter (sh_auto_resume) */
+int sh_auto_cap_lowered(const sh_auto *a)
+{
+    return a->cap_cut_x10 > 0 || a->cap_x10 < SH_AUTO_W_MAX_X10;
+}
+
 int sh_auto_run_test(const sh_auto_io *io, sh_auto *a, int how)
 {
-    run r        = { .io = io, .guarded = 1, .a = NULL, .live = { .job = 1 } };
-    int keep_cap = how == SH_RUN_NEW_CAP && a->cap_x10 >= SH_AUTO_CAP_MIN_X10 &&
-                    a->cap_x10 < SH_AUTO_W_MAX_X10
+    run r     = { .io = io, .guarded = 1, .a = NULL, .live = { .job = 1 } };
+    r.max_x10 = sh_auto_w_max(io);
+    /* only a limit the adapter lowered (not an older limit of the owner) */
+    int keep_cap = how == SH_RUN_NEW_CAP && sh_auto_cap_lowered(a) && a->cap_x10 >= SH_AUTO_CAP_MIN_X10 &&
+                    a->cap_x10 < r.max_x10
             ? a->cap_x10
             : 0;
 
-    r.cap_x10 = how == SH_RUN_RESUME ? a->cap_x10 : keep_cap ? keep_cap : SH_AUTO_W_MAX_X10;
-    if (r.cap_x10 > SH_AUTO_W_MAX_X10) /* ADR-0052: kept by an older version */
-        r.cap_x10 = SH_AUTO_W_MAX_X10;
+    r.cap_x10 = how == SH_RUN_RESUME ? a->cap_x10 : keep_cap ? keep_cap : r.max_x10;
+    if (r.cap_x10 > r.max_x10) /* ADR-0052: kept by an older version; ADR-0084: lowered since */
+        r.cap_x10 = r.max_x10;
     /* 0.7.3 (ADR-0019): the search starts at the rail the factory High runs on this Nano */
     int why = begin(&r);
     if (how == SH_RUN_RESUME && why) {
@@ -536,8 +554,9 @@ int sh_auto_run_test(const sh_auto_io *io, sh_auto *a, int how)
     }
     if (how != SH_RUN_RESUME) {
         sh_auto_start(a, r.now.rail_mv);
-        if (keep_cap)
-            a->cap_x10 = keep_cap;
+    }
+    if (how != SH_RUN_RESUME || a->cap_x10 > r.cap_x10) {
+        a->cap_x10 = r.cap_x10;
     }
     r.vin0 = r.now.vin_mv;
     a->why = why;
@@ -776,7 +795,8 @@ int sh_auto_run_use(const sh_auto_io *io, int mhz, int mv, int fan)
 {
     run r   = { .io = io,
           .guarded  = 1,
-          .cap_x10  = SH_AUTO_W_MAX_X10,
+          .cap_x10  = sh_auto_w_max(io),
+          .max_x10  = sh_auto_w_max(io),
           .live     = { .job = 2, .kind = -1, .mhz = mhz, .mv = mv, .fan = fan } };
     int why = begin(&r);
     int f   = mhz; /* 0.7.9: what is tried now, SH_AUTO_USE_STEP lower after a limit */

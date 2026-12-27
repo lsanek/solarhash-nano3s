@@ -80,6 +80,25 @@ static void put(const char *line)
     g_lines++;
 }
 
+/* 1.0.3 (Libor 27. 12.: "neukazuje datum a čas"): a run that ended before the clock was set has no
+ * time of its own. The Nano keeps no clock without power, so what can be said is when it came up
+ * again: added to the record of this start once the clock is set */
+#define SEEN_CLOCK_OK 1750000000LL
+static char g_seen[PATH_CAP]; /* the record written at this start, "" = done */
+
+static void seen(uint64_t now_ms)
+{
+    long long t = (long long)time(NULL);
+    if (!g_seen[0] || t <= SEEN_CLOCK_OK)
+        return;
+    FILE *f = fopen(g_seen, "ae");
+    if (f) {
+        fprintf(f, "B;%lld\n", t - (long long)(now_ms / 1000));
+        fclose(f);
+    }
+    g_seen[0] = '\0';
+}
+
 /* no crash for SH_TRACE_THIN_S, neither in the records nor since this start */
 static int thin(long long t, uint64_t now_ms)
 {
@@ -122,6 +141,7 @@ static void archive(unsigned reason, unsigned sub)
             fflush(f);
             (void)fsync(fileno(f));
             fclose(f);
+            memcpy(g_seen, p, sizeof g_seen);
         } else {
             osif_log(OSIF_LOG_WARN, "SolarHash trace: %s not written", p);
         }
@@ -151,6 +171,7 @@ void sh_trace_begin(unsigned boot_reason, unsigned boot_sub)
     char cur[PATH_CAP], old[PATH_CAP];
     path_of(cur, SH_TRACE_CUR);
     path_of(old, SH_TRACE_OLD);
+    g_seen[0] = '\0';
     if (boot_reason != BOOT_WEB && boot_reason != BOOT_API && boot_reason != BOOT_UPGR)
         archive(boot_reason, boot_sub);
     (void)unlink(old);
@@ -240,6 +261,7 @@ void sh_trace_step(uint64_t now_ms)
     sh_trace_rec r;
     char         line[SH_TRACE_LINE_CAP];
     sample();
+    seen(now_ms);
     if (g_line_ms && now_ms - g_line_ms < SH_TRACE_LINE_MS)
         return;
     g_line_ms = now_ms;

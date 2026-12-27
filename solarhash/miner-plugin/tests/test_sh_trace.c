@@ -180,6 +180,8 @@ int main(void)
             "%d lines, the last seconds included (%d were in the current file)", count(c, "\n") - 2,
             kept);
     CHECK(strlen(file(SH_TRACE_OLD)) == 0 && count(file(SH_TRACE_CUR), "\n") == 1, "a fresh trace");
+    seconds(&now, 2);
+    CHECK(count(file(name), "\nB;") == 1, "1.0.3: when it came up again, added once the clock is set");
 
     printf("== read in core_miner, piece by piece\n");
     CHECK(sh_bbox_reads("list") && sh_bbox_reads("get-1-0") && !sh_bbox_reads("clear"),

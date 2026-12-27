@@ -53,6 +53,7 @@
 
 #include <pthread.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
@@ -120,6 +121,10 @@ static void run_write_locked(void);
 static sh_tune_run g_tuned[SH_TUNE_SETS][SH_TUNE_SLOTS + 1][SH_TUNE_TUNED_MAX];
 static char        g_run_line[SH_TUNE_RUN_TEXT_CAP];
 static int         g_strong; /* ADR-0070: the owner confirmed a stronger supply */
+static int         g_limit = SH_TUNE_LIMIT_MIN; /* ADR-0084: the owner's limit for the search, W */
+static int         g_job_run;   /* ... a search or Použít runs (its "mark", until its end) */
+static int         g_on_search; /* ... what is tuned by hand or by chips began as its Boost */
+static uint64_t g_wide_until;   /* ... the limit was just lowered: the guard brings it down first */
 
 /* "only 105 degC" holds with a confirmed supply only */
 static int ung(int want)
@@ -229,6 +234,7 @@ static void revert_locked(const char *why)
         hold_base(mode, cp.pll_start);
     }
     memset(&g_ts, 0, sizeof g_ts);
+    g_job_run = 0; /* ADR-0084 */
     g_ramp_to = 0;
     g_framp   = 0;
     g_gl      = 0;                  /* krok 114 */
@@ -405,7 +411,9 @@ static void tuned_prune_locked(void)
         int          j = x % SH_TUNE_TUNED_MAX, i = x / SH_TUNE_TUNED_MAX % (SH_TUNE_SLOTS + 1);
         int          k = x / SH_TUNE_TUNED_MAX / (SH_TUNE_SLOTS + 1);
         sh_tune_run *t = &g_tuned[k][i][j];
-        if (!t->valid || (k == SH_TUNE_SET_BOOST && !i && g_active))
+        /* ADR-0082: those of the search's Boost stay when another result takes its place; each
+         * one runs only with the point it was made from (tuned_fits) */
+        if (!t->valid || (k == SH_TUNE_SET_BOOST && !i))
             continue;
         const sh_tune_profile *p = i ? (k == SH_TUNE_SET_BOOST ? &g_slot[i - 1] : &g_set[k][i - 1])
                                      : (k == SH_TUNE_SET_BOOST ? &g_prof : NULL);
@@ -443,6 +451,34 @@ static size_t toff_put_locked(char *buf, size_t cap, size_t len, int set)
     return len + (size_t)n + 1;
 }
 
+/* ADR-0082: ,"tauto":{"<1..5>":[on,12 offsets,mV,parent mV,parent MHz],..} – the tuned chips of
+ * the search's Boost (no place), with the point each was made from, so that the page can put it
+ * under its automatic result; -> the new length */
+static size_t tauto_put_locked(char *buf, size_t cap, size_t len)
+{
+    int any = 0;
+    for (int j = 0; j < SH_TUNE_TUNED_MAX; j++) {
+        const sh_tune_run *t = &g_tuned[SH_TUNE_SET_BOOST][0][j];
+        char               add[160];
+        if (!t->valid)
+            continue;
+        int n = snprintf(add, sizeof add, "%s\"%d\":[%d", any ? "," : ",\"tauto\":{", j + 1,
+                t->on != 0);
+        for (int c = 0; c < SH_TUNE_CHIPS; c++)
+            n += snprintf(add + n, sizeof add - (size_t)n, ",%d", t->off[c]);
+        n += snprintf(add + n, sizeof add - (size_t)n, ",%d,%d,%d]",
+                t->rail ? t->rail : t->volt_mv, t->volt_mv, t->base_mhz);
+        if (len + (size_t)n + 6 > cap)
+            break;
+        memcpy(buf + len, add, (size_t)n);
+        len += (size_t)n;
+        any = 1;
+    }
+    if (any)
+        buf[len++] = '}';
+    return len;
+}
+
 /* 0.8.48 (Libor 23. 12. 22:20): ,"tall":{"<set letter><slot>":[on,12 offsets,mV],..} – every tuned
  * profile, on or off, for its own row under the profile; ADR-0067: from the 2nd one of a profile on
  * "<set letter><slot>-<2..5>"; -> the new length */
@@ -475,6 +511,17 @@ static size_t tall_put_locked(char *buf, size_t cap, size_t len)
     return len;
 }
 
+/* ADR-0084: the limit of the Boost of the search that holds now, W */
+static int raise_ok(void)
+{
+    return g_strong && g_paid;
+}
+
+static int search_limit(void)
+{
+    return raise_ok() ? g_limit : SH_TUNE_LIMIT_MIN;
+}
+
 /* 0.8.5: the list for the page, written on every change (atomic: the web reads it any time) */
 static void profiles_write_locked(void)
 {
@@ -500,6 +547,8 @@ static void profiles_write_locked(void)
     }
     if (len + 16 < sizeof buf)
         len += (size_t)snprintf(buf + len, sizeof buf - len, ",\"strong\":%d", g_strong != 0);
+    if (len + 16 < sizeof buf) /* ADR-0084 */
+        len += (size_t)snprintf(buf + len, sizeof buf - len, ",\"lim\":%d", search_limit());
     if (!open && len + 16 < sizeof buf)
         len += (size_t)snprintf(buf + len, sizeof buf - len, ",\"locked\":1");
     else if (p && set >= 0 && set < SH_TUNE_SETS &&
@@ -520,8 +569,10 @@ static void profiles_write_locked(void)
     }
     if (open && set >= 0 && set < SH_TUNE_SETS)
         len = toff_put_locked(buf, sizeof buf, len, set);
-    if (open)
+    if (open) {
         len = tall_put_locked(buf, sizeof buf, len);
+        len = tauto_put_locked(buf, sizeof buf, len);
+    }
     if (len + 3 < sizeof buf)
         strcpy(buf + len, "}\n");
     FILE *f  = fopen(SH_TUNE_PROFILES_FILE ".tmp", "we");
@@ -600,8 +651,8 @@ static void paid_refresh_locked(uint64_t now)
 /* ADR-0070: for core_miner, the tuning of the chips */
 static void supply_write_locked(void)
 {
-    FILE *f  = fopen(SH_TUNE_SUPPLY_FILE, "we");
-    int   ok = f && fputs(g_strong ? "1\n" : "0\n", f) >= 0;
+    FILE *f = fopen(SH_TUNE_SUPPLY_FILE, "we");
+    int ok  = f && fprintf(f, "%d %d\n", g_strong != 0, g_strong ? g_limit : SH_TUNE_LIMIT_MIN) > 0;
     if (f && fclose(f) != 0)
         ok = 0;
     if (!ok)
@@ -611,6 +662,14 @@ static void supply_write_locked(void)
 static int supply_store_locked(int strong)
 {
     const char *k[1] = { SH_TUNE_KEY_SUPPLY }, *v[1] = { strong ? "strong" : "orig" };
+    return mm_cfgstore_commit(SH_SECT, k, v, 1);
+}
+
+static int limit_store_locked(int w) /* ADR-0084 */
+{
+    char        t[8];
+    const char *k[1] = { SH_TUNE_KEY_LIMIT }, *v[1] = { t };
+    snprintf(t, sizeof t, "%d", w);
     return mm_cfgstore_commit(SH_SECT, k, v, 1);
 }
 
@@ -631,6 +690,10 @@ static void supply_load_locked(void)
         if (g_strong && supply_store_locked(1) != 0)
             osif_log(OSIF_LOG_WARN, "SolarHash tune: the supply not stored");
     }
+    g_limit = SH_TUNE_LIMIT_MIN; /* ADR-0084 */
+    if (g_strong && mm_cfgstore_get(SH_SECT, SH_TUNE_KEY_LIMIT, buf, sizeof buf) == 0 &&
+            sh_tune_limit_ok(atoi(buf)))
+        g_limit = atoi(buf);
     supply_write_locked();
     osif_log(OSIF_LOG_INFO, "SolarHash tune: supply %s",
             g_strong ? "over 140 W" : "original, 140 W");
@@ -831,12 +894,27 @@ static int is_140w(void)
     return is_search_boost() || !g_strong;
 }
 
+/* ADR-0084: they move with the owner's limit; 138 W = 140 / 142 / 137 as before */
+static int mark_w(int over)
+{
+    return (is_search_boost() ? search_limit() : SH_TUNE_LIMIT_MIN) + over;
+}
+
+/* ADR-0084: the fuse of 150 W / 165 W and the restart over 155 W are in the way of a raised limit: a
+ * search, Použít, its Boost and the tuning of its chips have 172 W / 174 W instead */
+static int wide_now(uint64_t now)
+{
+    if (!raise_ok() || (g_limit <= SH_TUNE_LIMIT_MIN && now >= g_wide_until))
+        return 0;
+    return g_ts.persistent ? is_search_boost() : g_job_run || g_on_search;
+}
+
 static int up_ok(const mm_telem_t *t, uint64_t now, uint64_t since, uint64_t settle_ms)
 {
     if (t->pout_w < 0)
         return 0; /* no reading: no step */
     if (!g_ts.unguarded)
-        return t->pout_w < (is_140w() ? SH_TUNE_BOOST_W : SH_TUNE_GUARD_W);
+        return t->pout_w < (is_140w() ? mark_w(SH_TUNE_LIMIT_HI) : SH_TUNE_GUARD_W);
     return t->pout_w < SH_TUNE_SLOW_W || now - since >= settle_ms;
 }
 
@@ -908,9 +986,10 @@ static void prof_run_locked(const mm_telem_t *t, uint8_t mode, uint64_t now)
     if (!g_rprof.base_mhz || ung(g_rprof.unguarded))
         return; /* without its own frequency only the fuse guards it; 0.8.5: unguarded only 105 */
     int ramping     = g_ramp_to != 0 || g_framp;
-    g_guard.low_max = g_strong ? 0 : SH_TUNE_LOW_FAR;
-    int d = is_140w() ? sh_tune_guard_step_at(&g_guard, t->pout_w, SH_TUNE_BOOST_HOT_W, g_low,
-                                ramping, now, SH_TUNE_BOOST_W, SH_TUNE_BOOST_UP_W)
+    int lowered     = is_search_boost() && now < g_wide_until; /* ADR-0084 */
+    g_guard.low_max = g_strong && !lowered && g_low <= SH_TUNE_LOW_MAX ? 0 : SH_TUNE_LOW_FAR;
+    int d = is_140w() ? sh_tune_guard_step_at(&g_guard, t->pout_w, mark_w(SH_TUNE_LIMIT_HOT), g_low,
+                                ramping, now, mark_w(SH_TUNE_LIMIT_HI), mark_w(-SH_TUNE_LIMIT_UP))
                       : sh_tune_guard_step(&g_guard, t->pout_w,
                                 sh_tune_pout_limit(mm_power_budget()), g_low, ramping, now);
     if (!d)
@@ -1590,12 +1669,16 @@ static int tuned_place_locked(const sh_tune_req *r, uint8_t mode, int *nth, mc_s
     int set = r->c - 1, slot = r->b % SH_TUNE_TUNED_NTH, n = r->b / SH_TUNE_TUNED_NTH - 1;
     if (n < 0)
         n = tuned_cur(set, slot);
-    const sh_tune_profile *p = set == SH_TUNE_SET_BOOST ? &g_slot[slot - 1] : &g_set[set][slot - 1];
+    const sh_tune_profile *p = !slot                     ? &g_prof
+            : set == SH_TUNE_SET_BOOST ? &g_slot[slot - 1]
+                                       : &g_set[set][slot - 1];
     *nth                     = n;
     *res                     = MC_SET_ERR_ARG;
-    if (!p->valid || !tuned_fits(&g_tuned[set][slot][n], p))
+    int fits                 = p->valid && tuned_fits(&g_tuned[set][slot][n], p);
+    /* ADR-0082: one of the search's Boost can be deleted while another result is in its place */
+    if (!fits && !(!slot && r->a == SH_TUNE_TUNED_DROP && g_tuned[set][slot][n].valid))
         return 0;
-    if (set == set_now(mode) && slot == active_slot(set) && !g_plain &&
+    if (fits && set == set_now(mode) && slot == active_slot(set) && !g_plain &&
             (r->a == SH_TUNE_TUNED_ON || g_tuned[set][slot][n].on))
         return 1;
     int rc = 0;
@@ -1637,11 +1720,9 @@ static mc_set_result tuned_route_locked(int what, int nth, uint8_t mode, uint64_
     if (what == SH_TUNE_TUNED_KEEP || what == SH_TUNE_TUNED_NEW) {
         /* ADR-0067: into the one that is on; a new one has its own place, the others stay */
         int to = what == SH_TUNE_TUNED_KEEP ? tuned_on(set, slot) : -1;
-        if (!slot) { /* the Boost of the search has no rows on the page: one, as before */
-            if (what == SH_TUNE_TUNED_NEW)
-                return MC_SET_OK;
-            to = 0;
-        } else if (to < 0)
+        if (to >= 0 && !tuned_fits(&g_tuned[set][slot][to], p))
+            to = -1; /* ADR-0082: it belongs to another automatic result: not overwritten */
+        if (to < 0)
             to = tuned_free(set, slot);
         if (to < 0 || (what == SH_TUNE_TUNED_NEW && (g_edit || g_low)))
             return MC_SET_ERR_STATE;
@@ -1719,12 +1800,35 @@ static mc_set_result tuned_route_locked(int what, int nth, uint8_t mode, uint64_
     return MC_SET_OK;
 }
 
+/* ADR-0084: the owner's limit for the search and its Boost. Higher: the next search uses it, the Boost
+ * that runs stays at its point. Lower: the guard brings the running one down in steps */
+static mc_set_result limit_route_locked(int w, uint64_t now)
+{
+    if (w > SH_TUNE_LIMIT_MIN && !raise_ok())
+        return MC_SET_ERR_STATE;
+    if (limit_store_locked(w) != 0)
+        return MC_SET_ERR_HW;
+    if (w < g_limit)
+        g_wide_until = now + SH_TUNE_WIDE_DOWN_MS;
+    g_limit = w;
+    memset(&g_guard, 0, sizeof g_guard);
+    supply_write_locked();
+    profiles_write_locked();
+    osif_log(OSIF_LOG_OP, "SolarHash tune: limit of the search %d W, set by the owner", w);
+    return MC_SET_OK;
+}
+
 /* ADR-0070: the owner's answer about the supply; what runs follows at once */
 static mc_set_result supply_route_locked(int strong, uint8_t mode, uint64_t now)
 {
     if (supply_store_locked(strong) != 0)
         return MC_SET_ERR_HW;
     g_strong = strong;
+    if (!strong && g_limit != SH_TUNE_LIMIT_MIN) { /* ADR-0084: a new confirmation starts low */
+        if (limit_store_locked(SH_TUNE_LIMIT_MIN) != 0)
+            osif_log(OSIF_LOG_WARN, "SolarHash tune: the limit not stored");
+        g_limit = SH_TUNE_LIMIT_MIN;
+    }
     supply_write_locked();
     osif_log(OSIF_LOG_OP, "SolarHash tune: supply %s, confirmed by the owner",
             strong ? "over 140 W" : "original, 140 W");
@@ -1778,17 +1882,23 @@ mc_set_result sh_tune_route(uint16_t op, const struct mc_ctrl_cmd *c)
         pthread_mutex_unlock(&g_tl);
         return res;
     }
+    if (r->kind == SH_TUNE_LIMIT) { /* ADR-0084 */
+        res = limit_route_locked(r->a, now);
+        pthread_mutex_unlock(&g_tl);
+        return res;
+    }
     if (r->kind == SH_TUNE_MARK) {
         g_stamp.mark = r->a;
         g_job_until  = g_ts.active && g_ts.persistent ? 0 : now + SH_TUNE_JOB_HOLD_MS;
+        g_job_run    = g_job_until != 0; /* ADR-0084 */
         stamp_write_locked();
         pthread_mutex_unlock(&g_tl);
         return MC_SET_OK;
     }
     if (r->kind != SH_TUNE_PING && r->kind != SH_TUNE_VOLT && r->kind != SH_TUNE_FREQ &&
             r->kind != SH_TUNE_CHIP)
-        g_job_until = 0;            /* the job's end, or the user asks for something else */
-    if (r->kind == SH_TUNE_TUNED) { /* ADR-0051 */
+        g_job_until = g_job_run = 0; /* the job's end, or the user asks for something else */
+    if (r->kind == SH_TUNE_TUNED) {  /* ADR-0051 */
         int nth = -1;
         if (!r->c || tuned_place_locked(r, mode, &nth, &res))
             res = tuned_route_locked(r->a, nth, mode, now);
@@ -2035,10 +2145,15 @@ static void tune_tick(sh_bbox_rec *bb)
         profiles_write_locked(); /* "run" for the page */
     }
     const sh_tune_profile *cur = set_profile(set);
+    if (!g_ts.active)
+        g_on_search = 0;
     guard_write_locked(now); /* written only on a change */
     /* krok 77 (Libor 18. 12. 20:02): editing a stored profile of the running mode never runs out */
     g_ts.editing = g_edit > 0 && g_eset == set && !g_ts.persistent;
     if (g_ts.active) {
+        if (g_ts.persistent) /* ADR-0084 */
+            g_on_search = is_search_boost();
+        g_ts.wide = wide_now(now);
         why = sh_tune_safety(&g_ts, t.tmax, t.pout_w, sh_tune_pout_limit(mm_power_budget()), mode,
                 now);
         if (why) {
@@ -2130,7 +2245,7 @@ int sh_tune_paid(void)
 int sh_tune_only_temp(void)
 {
     pthread_mutex_lock(&g_tl);
-    int r = g_ts.active && g_ts.unguarded;
+    int r = g_ts.active && (g_ts.unguarded || g_ts.wide); /* ADR-0084 */
     pthread_mutex_unlock(&g_tl);
     return r;
 }

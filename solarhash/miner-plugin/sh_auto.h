@@ -108,6 +108,7 @@
  * the average stays at 138 W at most (148 W before), a->cap_x10; the fill aims 0.2 W and is done
  * 0.5 W under it */
 #define SH_AUTO_W_MAX_X10      1380 /* 138.0 W average */
+#define SH_AUTO_W_TOP_X10      1680 /* ADR-0084: the owner may raise it up to this */
 #define SH_AUTO_W_FILL_X10     1378 /* a fill aims here */
 #define SH_AUTO_W_NEAR_X10     1375 /* a fill from here up to the limit is done */
 #define SH_AUTO_CAP_MIN_X10    1300 /* a lowered limit never goes under 130 W */
@@ -122,6 +123,7 @@
 #define SH_AUTO_PATIENCE_FIRST 2    /* points without a new best that end a direction, fan 1 */
 #define SH_AUTO_PATIENCE       1    /* the same, the other fan targets */
 #define SH_AUTO_POINTS_FIRST   8    /* measured voltages of the first fan target, at most */
+#define SH_AUTO_POINT_PER_X10  75   /* ADR-0084: ... and one more for every 7.5 W over 138 */
 #define SH_AUTO_POINTS_OTHER   4    /* measured voltages of each other fan target, at most */
 #define SH_AUTO_FINALISTS      3    /* 0.7.7: 3, decided by verified nonces (ADR-0024) */
 #define SH_AUTO_FINAL_ROUNDS   2

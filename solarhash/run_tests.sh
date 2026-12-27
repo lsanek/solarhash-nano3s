@@ -236,15 +236,30 @@ WRAP="-Wl,--wrap=clock_gettime,--wrap=osif_sleep_ms,--wrap=osif_log,--wrap=osif_
 # běží na skutečných hodinách: když na zatíženém počítači nesedí jen procenta (konec 2), zkouší se
 # podruhé; každá jiná chyba (dvě spojení, cizí nebo dvojí výsledek) platí hned
 # 0.10.0: podruhé celé s dvěma pooly Stratum V2 přes náhradu programu sh-sv2
-for pools in v1 v2; do
-    rc=0
-    timeout 300 "$B/test_sh_split_core" $pools || rc=$?
-    if [ "$rc" = 2 ]; then
-        timeout 300 "$B/test_sh_split_core" $pools
-    elif [ "$rc" != 0 ]; then
-        exit "$rc"
-    fi
-done
+# krok 221 (Libor 27. 12.: „nejde to udělat rychleji?“): trvá pár minut a hlavně čeká, běží proto na pozadí;
+# výsledek se kontroluje na konci (split_wait)
+split_run() {
+    local pools rc
+    for pools in v1 v2; do
+        rc=0
+        timeout 300 "$B/test_sh_split_core" $pools || rc=$?
+        if [ "$rc" = 2 ]; then
+            rc=0
+            timeout 300 "$B/test_sh_split_core" $pools || rc=$?
+        fi
+        [ "$rc" = 0 ] || return "$rc"
+    done
+}
+split_run > "$B/split_core.log" 2>&1 &
+SPLIT_PID=$!
+trap 'kill "$SPLIT_PID" 2>/dev/null; pkill -P "$SPLIT_PID" 2>/dev/null || true' EXIT
+split_wait() {
+    local rc=0
+    wait "$SPLIT_PID" || rc=$?
+    trap - EXIT
+    cat "$B/split_core.log"
+    [ "$rc" = 0 ] || { echo "test_sh_split_core: konec $rc"; exit "$rc"; }
+}
 # 0.8.32 placený režim (ADR-0054): faktura, ověření platby, podepsaná licence, 24 h bez serveru,
 # restarty; servery napodobené. Klíč testu je jen pro test (-DSH_LIC_PUBKEY_HEX).
 P="$B/test_sh_lic.d"; mkdir -p "$P"; rm -f "${P:?}"/*
@@ -357,4 +372,5 @@ if command -v node >/dev/null; then
 else
     echo "   SKIP: node není k dispozici (test stránky běží v cloudu a ve WSL s node)"
 fi
+split_wait
 echo "== SolarHash testy: vše OK"
