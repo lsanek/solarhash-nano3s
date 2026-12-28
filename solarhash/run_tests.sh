@@ -47,6 +47,12 @@ else
     echo "   SKIP: clang-format není nainstalovaný (formát hlídají testy u Clauda)"
 fi
 
+# krok 222 (Libor 27. 12. „přece nebudeme testovat co už bylo otestované“): kroky 1 a 2 vynechá jen sh-build,
+# když přesně tyhle zdrojáky už jednou prošly (otisk v sh-build.sh); samotný run_tests.sh testuje vždy vše
+SPLIT_PID=""
+if [ "${SH_TESTS_SKIP_PLUGIN:-0}" = 1 ]; then
+echo "== 1–2/5 core_miner a testy pluginu: beze změny od posledního běhu, který prošel – přeskočeno"
+else
 echo "== 1/5 core_miner s pluginem SolarHash"
 mkdir -p "$(dirname "$B")"
 cmake -S "$MINER" -B "$B" "${OSSL_ARGS[@]}" -DMINER_CORE_ONLY=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
@@ -354,6 +360,7 @@ t=test_mm_led_nano3s
 cmake --build "$MT" --target "$t" -j"$(nproc)" > "$MT.build.log" 2>&1 || { tail -30 "$MT.build.log"; exit 1; }
 "$MT/$t" > "$MT.$t.log" 2>&1 || { tail -20 "$MT.$t.log"; exit 1; }
 echo "$t: $(grep -c '  ok:' "$MT.$t.log") ok"
+fi  # SH_TESTS_SKIP_PLUGIN
 
 echo "== 3/5 ověřovač release (tools/sh_verify_release.py) a kontrola device tree (sh_dtb_check.py)"
 
@@ -372,5 +379,5 @@ if command -v node >/dev/null; then
 else
     echo "   SKIP: node není k dispozici (test stránky běží v cloudu a ve WSL s node)"
 fi
-split_wait
+[ -z "$SPLIT_PID" ] || split_wait
 echo "== SolarHash testy: vše OK"

@@ -552,7 +552,7 @@ const ALLOWED = (/sh_ascset\[\] = \{([^}]*)\}/.exec(SHWEB)[1].match(/"sh-[a-z0-9
         assert.equal(P.parseTune(msg(TUNE)).profile.unguarded, false, "pre-0.8.5 read: guarded");
         assert.deepEqual(C.powerLimits({power: "boost", tune: tg}), {guarded: true, amber: 148.5, red: 150}, "manual place");
         assert.deepEqual(C.powerLimits({power: "boost", tune: P.parseTune(msg(TUNE))}),
-            {guarded: true, search: true, amber: 140, red: 142}, "no place: the Boost of the search (ADR-0052)");
+            {guarded: true, search: true, amber: 141, red: 143}, "no place: the Boost of the search (ADR-0052)");
         assert.deepEqual(C.powerLimits({power: "boost", tune: tu}), {guarded: false, amber: 150, red: 155});
         assert.deepEqual(C.powerLimits({power: "high", tune: tg}), {guarded: false, amber: 150, red: 155}, "factory High: no guard");
         assert.deepEqual(C.powerLimits(null), {guarded: false, amber: 150, red: 155});
@@ -573,7 +573,7 @@ const ALLOWED = (/sh_ascset\[\] = \{([^}]*)\}/.exec(SHWEB)[1].match(/"sh-[a-z0-9
         h = p.el.innerHTML;
         assert.ok(/Teď platí<\/span><b[^>]*>jen 105 °C \+ Canaan</.test(h), "Zdroj page: what is in force");
         assert.ok(/Canaan \(vždy\)<\/span><b>3× nad 175 W</.test(h) && /150 W 10 s · 165 W hned/.test(h) &&
-            /Ochrana 155 W \(ne u „jen 105 °C“\)<\/span><b>30 s, pak restart Nana</.test(h), "ADR-0045 on the Zdroj page");
+            /Ochrana 155 W \(jen bez profilu a do stropu 140 W\)<\/span><b>30 s, pak restart Nana</.test(h), "ADR-0045 on the Zdroj page");
         assert.ok(!/NaN|undefined/.test(h));
         /* manual tuning: only 105 degC and Canaan's 165 W, 175 W since ADR-0073 (Libor 23. 12. 23:14: "165w u manuálního") */
         const cs = JSON.stringify(C.TXT.cs), en = JSON.stringify(C.TXT.en);
@@ -995,15 +995,15 @@ const ALLOWED = (/sh_ascset\[\] = \{([^}]*)\}/.exec(SHWEB)[1].match(/"sh-[a-z0-9
         await p.K.refresh(true);
         assert.equal(calls.length, 0, "nothing moved: no scrolling at all");
     });
-    await check("krok 102: ZDROJ tile – volts in the dial (27–30 green, 12–27 amber, ≤12 red), watts in the bar (≤138 green, 139–150 amber, >150 red)", async () => {
+    await check("krok 102: ZDROJ tile – volts in the dial (27–30 green, 12–27 amber, ≤12 red), watts in the bar (≤140 green, 141–150 amber, >150 red)", async () => {
         assert.equal(C.voltCol(27.34, true), C.voltCol(29, true), "27.34 V green like 29 V");
         assert.notEqual(C.voltCol(26.9, true), C.voltCol(27, true), "under 27 V amber");
         assert.equal(C.voltCol(12, true), C.voltCol(5, true), "12 V and less red");
         assert.notEqual(C.voltCol(12.1, true), C.voltCol(12, true), "over 12 V amber, not red");
-        assert.equal(C.wattCol(138, true), C.wattCol(10, true), "138 W green");
-        assert.equal(C.wattCol(139, true), C.wattCol(150, true), "139–150 W amber");
+        assert.equal(C.wattCol(140, true), C.wattCol(10, true), "140 W green");
+        assert.equal(C.wattCol(141, true), C.wattCol(150, true), "141–150 W amber");
         assert.notEqual(C.wattCol(150, true), C.wattCol(151, true), "over 150 W red");
-        assert.notEqual(C.wattCol(138, true), C.wattCol(139, true));
+        assert.notEqual(C.wattCol(140, true), C.wattCol(141, true));
         const p = page({power: "PMW[152000] VIN[27340] GHSspd[6553.00] JTH[20.411]"}, "");
         await p.K.refresh(true);
         const h = p.el.innerHTML, z = h.slice(h.indexOf("ZDROJ"), h.indexOf("ZDROJ") + 6000);
@@ -1080,10 +1080,24 @@ const ALLOWED = (/sh_ascset\[\] = \{([^}]*)\}/.exec(SHWEB)[1].match(/"sh-[a-z0-9
         await p.K.actFile(file(MB, 5, "activation = 1\n"));
         assert.deepEqual(shw(p).slice(-1), ["sh-app restore-activation"]);
         assert.ok(p.n.log.every(l => (l.len || 0) < 200), "the backup itself is sent nowhere");
-        assert.ok(/Aktivace je zpátky/.test(p.el.innerHTML));
+        assert.ok(/Aktivace je zapnutá/.test(p.el.innerHTML));
         const q = page({app: "APP[off] SEEN[]", estats: e(1)}, "#/system");
         await q.K.refresh(true);
         assert.ok(!/id="shc-act"/.test(q.el.innerHTML), "activated: no offer");
+        assert.ok(!/act-self/.test(q.el.innerHTML), "activated: no button either");
+    });
+    await check("ADR-0087 (Libor 27. 12.): the owner turns the activation on himself, without a backup", async () => {
+        const x = JSON.parse(JSON.stringify(FIX)); x.STATS[0].MMID0Summary.Sysinfo.Activation = 0;
+        const p = page({app: "APP[off] SEEN[]", estats: x}, "#/system");
+        await p.K.refresh(true);
+        assert.ok(/data-a="act-self">ZAPNOUT AKTIVACI</.test(p.el.innerHTML) && /VYBRAT ZÁLOHU/.test(p.el.innerHTML), "both ways are offered");
+        assert.ok(!shw(p).includes("sh-app restore-activation"), "nothing by itself");
+        const done = p.K.act("act-self");
+        assert.ok(/Zapisuji aktivaci do Nana…/.test(p.el.innerHTML) && /data-a="act-self" disabled/.test(p.el.innerHTML), "said while it runs");
+        p.K.act("act-self");
+        await done;
+        assert.equal(shw(p).filter(c => c === "sh-app restore-activation").length, 1, "one click, one write");
+        assert.ok(/Aktivace je zapnutá/.test(p.el.innerHTML), p.el.innerHTML.slice(-900));
     });
     await check("krok 157: the legend names the user's colour, 155 W says what happens, no running time in the System tile", async () => {
         const n = (rgb, effect) => C.colourName({effect, bright: 80, temp: 0, rgb});
@@ -1545,7 +1559,7 @@ const ALLOWED = (/sh_ascset\[\] = \{([^}]*)\}/.exec(SHWEB)[1].match(/"sh-[a-z0-9
         await q.K.act("supply-no"); await q.K.act("supply-strong"); await q.K.act("supply-strong");
         assert.deepEqual(shw(q).slice(-1), ["sh-tune supply-strong"]);
         q = await mk(1);
-        assert.ok(/Potvrzeno: silnější zdroj/.test(q.el.innerHTML) && /do 172 W/.test(q.el.innerHTML));
+        assert.ok(/Potvrzeno: silnější zdroj/.test(q.el.innerHTML) && /nejvýš na váš strop/.test(q.el.innerHTML) && !/172 W/.test(q.el.innerHTML));
         await q.K.act("supply-orig");
         assert.deepEqual(shw(q).slice(-1), ["sh-tune supply-orig"], "back at once");
         const c = page({prof: Object.assign(JSON.parse(JSON.stringify(profFix())), {strong: 0})}, "#/cipy");
@@ -1554,18 +1568,18 @@ const ALLOWED = (/sh_ascset\[\] = \{([^}]*)\}/.exec(SHWEB)[1].match(/"sh-[a-z0-9
     });
     await check("ADR-0084 (Libor 27. 12.): the owner raises the limit of the Boost of the search himself, 2 W a click, saved by a click", async () => {
         const mk = async (o, h) => { const q = page({prof: Object.assign(JSON.parse(JSON.stringify(profFix())), o)}, h || "#/zdroj"); await q.K.refresh(true); return q; };
-        for (const o of [{}, {strong: 1}, {strong: 0, lim: 138}]) assert.ok(!/STROP BOOSTU/.test((await mk(o)).el.innerHTML), "older firmware or the original supply: " + JSON.stringify(o));
-        let q = await mk({strong: 1, lim: 138, locked: 1});
-        assert.ok(/jen v placené verzi/.test(q.el.innerHTML) && !/lim-up/.test(q.el.innerHTML), "free: 138 W");
-        q = await mk({strong: 1, lim: 138});
+        for (const o of [{}, {strong: 1}, {strong: 0, lim: 140}]) assert.ok(!/STROP PŘÍKONU/.test((await mk(o)).el.innerHTML), "older firmware or the original supply: " + JSON.stringify(o));
+        let q = await mk({strong: 1, lim: 140, locked: 1});
+        assert.ok(/jen v placené verzi/.test(q.el.innerHTML) && !/lim-up/.test(q.el.innerHTML), "free: 140 W");
+        q = await mk({strong: 1, lim: 140});
         assert.ok(/data-a="lim-up"/.test(q.el.innerHTML) && !/data-a="lim-(down|save)"/.test(q.el.innerHTML), "at the bottom only up");
         const n0 = shw(q).length;
         await q.K.act("lim-up"); await q.K.act("lim-up"); await q.K.act("lim-up");
         assert.equal(shw(q).length, n0, "nothing is sent by the steps");
-        assert.ok(/ULOŽIT STROP 144 W/.test(q.el.innerHTML) && /až nové hledání/.test(q.el.innerHTML));
+        assert.ok(/ULOŽIT STROP 146 W/.test(q.el.innerHTML) && /až nové hledání/.test(q.el.innerHTML));
         await q.K.act("lim-down"); await q.K.act("lim-save");
-        assert.deepEqual(shw(q).slice(-1), ["sh-tune limit-142"]);
-        assert.ok(/je 142 W/.test(q.K.state.msg));
+        assert.deepEqual(shw(q).slice(-1), ["sh-tune limit-144"]);
+        assert.ok(/je 144 W/.test(q.K.state.msg));
         await q.K.act("lim-up"); await q.K.act("lim-no");
         assert.ok(!/lim-save/.test(q.el.innerHTML), "cancelled");
         q = await mk({strong: 1, lim: 166});
@@ -1573,7 +1587,9 @@ const ALLOWED = (/sh_ascset\[\] = \{([^}]*)\}/.exec(SHWEB)[1].match(/"sh-[a-z0-9
         assert.ok(/ULOŽIT STROP 168 W/.test(q.el.innerHTML) && !/data-a="lim-up"/.test(q.el.innerHTML) && /nad 175 W/.test(q.el.innerHTML), "168 W is the top and it says why");
         const s = {power: "boost", tune: {profile: {}}, prof: {strong: 1, lim: 160}}, l = C.powerLimits(s);
         assert.ok(l.search && l.amber === 162 && l.red === 164);
-        assert.equal(C.powerLimits({power: "boost", tune: {profile: {}}, prof: {strong: 1, lim: null}}).amber, 140);
+        assert.equal(C.powerLimits({power: "boost", tune: {profile: {}}, prof: {strong: 1, lim: 140, tuned: {set: 3, slot: 0}}}).amber, 170, "ADR-0095: its tuned one goes over the owner's limit");
+        assert.equal(C.powerLimits({power: "boost", tune: {profile: {}}, prof: {strong: 0, lim: 140, tuned: {set: 3, slot: 0}}}).amber, 141, "not on the original supply");
+        assert.equal(C.powerLimits({power: "boost", tune: {profile: {}}, prof: {strong: 1, lim: null}}).amber, 141);
         assert.ok(!/undefined|NaN|\{\w\}/.test(q.el.innerHTML));
         const e = await mk({strong: 1, lim: 150}); await e.K.act("lang-en"); await e.K.act("lim-up");
         assert.ok(/SAVE THE LIMIT 152 W/.test(e.el.innerHTML));

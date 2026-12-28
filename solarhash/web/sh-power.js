@@ -33,7 +33,7 @@
  * A write can stall 6-31 s inside the Nano (27. 11.): 35 s per request, a lost one is
  * repeated (all writes are idempotent). 0.7.3 (ADR-0020): reads are no longer logged, the logs
  * are in RAM; still once a minute.
- * 0.7.8 (ADR-0025, Libor 5. 12.): the power limit of the search is 138 W (ADR-0052; before 148) ("cap" of the file,
+ * 0.7.8 (ADR-0025, Libor 5. 12.): the power limit of the search is 140 W (ADR-0093; before 138, 148) ("cap" of the file,
  * lower after the adapter switched the Nano off: "cut"); a search that was cut (restart, power,
  * stop, night mode: "go" 1) goes on with "Pokračovat" (autotest-start) or starts over with
  * "Začít od nuly" (autotest-new, two clicks).
@@ -57,7 +57,7 @@
             running: "běží {t}",
             boostWait: "Boost zapnutý – profil se použije asi 2 min po rozběhu těžby",
             boostRamp: "Boost se nasazuje – napětí po krocích 26 mV (asi do 1 min)",
-            boostRetry: "Boost po zásahu pojistky 150 W čeká – vrátí se sám za {t}",
+            boostRetry: "Boost po zásahu pojistky příkonu čeká – vrátí se sám za {t}",
             boostStop: "Boost stojí: čip měl třikrát 105 °C – zapnete ho tlačítkem Boost",
             night: "Noční režim", nightOff: "vypnutý", nightOn: "{m}", from: "od", to: "do", save: "Uložit",
             nightHint: "V těchto hodinách Nano samo přepne na zvolený režim, potom vrátí režim nastavený předtím. Nezávisí na ventilátoru.",
@@ -72,7 +72,7 @@
             noPdTip: "Zdroj bez PD tohle zkouškou neprošel – podrobnosti na stránce Zdroj.",
             lic: {title: "Placený režim", ok: "Placený režim je odemčený. Děkujeme.", id: "Kód tohoto Nana (uveďte ho při reklamaci): {id}",
                 text: "Placená verze se odemkne příspěvkem od 5 000 sats. Kolik přidáte navíc, je dobrovolné a jde to na další vylepšování firmwaru. Děkujeme.",
-                what: "Odemkne ruční ladění, vlastní profily a automatické ladění čipů. Tovární režimy a automatický Boost do 138 W jsou zdarma.",
+                what: "Odemkne ruční ladění, vlastní profily a automatické ladění čipů. Tovární režimy a automatický Boost do 140 W jsou zdarma.",
                 amount: "Částka (sats)", pay: "Zaplatit přes Lightning", low: "Nejméně {n} sats.",
                 asking: "Nano se spojuje se serverem…",
                 scan: "Naskenujte QR kód Lightning peněženkou a zaplaťte {n} sats. Nano platbu ověří samo.",
@@ -89,8 +89,8 @@
                 retry: "Zkusit teď", restore: "Už jsem zaplatil – obnovit",
                 eNet: "Nano se nedostalo na coinos.io ({e}). Zkontrolujte internet a zkuste to znovu."},
             chipRestart: "Hlídač čipů: {c} – těžba restartována (Pohotovost a zpět), pokus {n} ze 3.",
-            lowRun: "Hlídání příkonu: Boost jede o {n} MHz níž ({f} MHz), aby nepřekročil pojistku 150 W. Když bude rezerva, vrátí se sám.",
-            lowWait: "Pojistka 150 W vrátila Vysoký. Boost se vrátí sám za {t}, o {n} MHz níž ({f} MHz).",
+            lowRun: "Hlídání příkonu: Boost jede o {n} MHz níž ({f} MHz), aby nepřekročil mez příkonu. Když bude rezerva, vrátí se sám.",
+            lowWait: "Pojistka příkonu vrátila Vysoký. Boost se vrátí sám za {t}, o {n} MHz níž ({f} MHz).",
             lowStop: "Boost stojí: nejteplejší čip měl třikrát 105 °C. Zapnete ho tlačítkem Boost.",
             chipGaveUp: "{c} ani po 3 restartech těžby. Odpojte Nano ze zásuvky na 10 s a zapojte znovu.",
             chipDead: "čip {c} nedával výsledky", chipShort: "Nano našlo méně než 12 čipů",
@@ -122,10 +122,13 @@
                 kind: "Co má ladění dělat", kinds: {hold: "Stejný výkon, méně chyb", more: "Víc TH/s, vyšší příkon", least: "Nejméně chyb, nižší výkon"},
                 holdIntro: "TH/s i příkon zůstanou, čipy se srovnají. Začne z toho, co právě běží. Napětí nemění. Čipům s více chybami MHz ubere a čipům s méně chybami přidá, dokud nemají všechny skoro stejnou chybovost (rozdíl do 0,2 %). Součet MHz se nemění. Průměr chyb přitom klesne jen málo. Po každé změně 4 min čeká a 2 min měří. Co nepomůže, ubere TH/s nebo zvedne příkon, hned vrátí. Nakonec výsledek změří. Uloží ho jako „Laděný“ pod profil, jen když je lepší než na začátku. Dřívější Laděné zůstanou, pod jedním profilem jich může být 5 (Boost z hledání má jen jeden). Jinak zůstane všechno, jak bylo. Zastavit ho můžete kdykoli, potvrzené zlepšení se uloží. Trvá asi půl hodiny, Nano celou dobu těží.",
                 holdSure: "Opravdu? Ladění potrvá asi půl hodiny. Klepněte znovu.",
-                moreIntro: "Přidá TH/s za cenu vyššího příkonu. Začne z toho, co právě běží. Všem čipům přidává MHz, v průměru po 8, čipům s málo chybami víc. Když by chyb bylo v průměru přes 1,5 % nebo to TH/s nepřineslo, zvedne napětí o 26 mV a zkouší dál. Krok, po kterém změřené TH/s nestouply aspoň o 0,3 %, hned vrátí. Příkon nepustí přes 172 W, s originálním zdrojem přes 138 W (stránka Zdroj). Boost z hledání má mez 138 W vždycky. Skončí na té mezi, po dvou krocích za sebou, které nic nepřinesly, nebo když má čip 102 °C. Po každé změně 4 min čeká a 2 min měří, nakonec změří výsledek. Uloží ho jako „Laděný“ pod profil i s napětím, jen když je TH/s víc než na začátku. Dřívější Laděné zůstanou, pod jedním profilem jich může být 5 (Boost z hledání má jen jeden). Zastavit ho můžete kdykoli, potvrzené zlepšení se uloží. Trvá asi hodinu, Nano celou dobu těží.",
-                moreSure: "Opravdu? Ladění potrvá asi hodinu a zvedne příkon. Klepněte znovu.",
+                moreIntro: "Přidá TH/s za cenu vyššího příkonu, na jedno spuštění nejvýš o tolik, kolik nahoře vyberete (teď {n} W). Začne z toho, co právě běží. Čipům přidá MHz, čipům s málo chybami víc. Když by chyb bylo v průměru přes 1,5 %, zvedne napětí o 26 mV a část MHz ubere, aby se do vybraných wattů vešlo. Co nepřinese víc TH/s, hned vrátí. Pak ladění skončí. Další watty přidá, až ho spustíte znovu. Při 1 W se často nic lepšího nenajde, rozdíl je malý. Nejvýš jde do 172 W, s originálním zdrojem do 140 W. Boost z hledání se silnějším zdrojem do 168 W. Po každé změně 4 min čeká a 2 min měří, nakonec změří výsledek. Uloží ho jako nový „Laděný“ pod profil, jen když je TH/s víc než na začátku. Dřívější Laděné zůstanou, takže se můžete vrátit; pod jedním profilem jich může být 5 (Boost z hledání má jen jeden). Zastavit ho můžete kdykoli. Trvá asi 20 až 35 minut, Nano celou dobu těží.",
+                moreAdd: "Přidat nejvýš",
+                moreSure: "Opravdu? Zvedne příkon nejvýš o {n} W, potrvá asi 20 až 60 minut. Klepněte znovu.",
+                moreWait: "Přidáno {d} W, teď {w} W. Samo dál nepřidá. Další watty přidáte tak, že vyberete kolik a ladění spustíte znovu.", moreTop: "Přidáno {d} W, teď {w} W. Dál už to nejde, {t} W je nejvyšší mez.",
                 same: "Vyrovnávám chybovost čipů, součet MHz i napětí zůstávají: {l}.", up: "Přidávám MHz: {l}.", upVolt: "Zvedám napětí: zkouším {v} mV, na začátku bylo {p} mV.",
                 moreMv: "Napětí: na začátku {p} mV, teď {v} mV.", wlim: "Příkon smí jít nejvýš na {w} W.", atLim: "Už na začátku byl příkon skoro na mezi {w} W, víc TH/s se do ní nevejde.",
+                atOrig: " Výš to jde jen se silnějším zdrojem, který potvrdíte na stránce Zdroj.",
                 volt: "Krok 1 ze 2 – napětí. Zkouším {v} mV, profil má {p} mV.", move: "Krok 2 ze 2 – vyrovnávám chybovost čipů, součet MHz zůstává: {l}.", holdCheck: "Závěrečné měření výsledku.",
                 holdErrs: "Chybovost čipů: před laděním {a} %, teď {b} %.", holdThs: "Výkon: před laděním {a} TH/s, teď {b} TH/s.", holdMv: "Napětí: v profilu {p} mV, teď {v} mV.",
                 holdStop: "Ladění čipů zastaveno dřív, než něco přineslo. Všechno zůstalo jako předtím.",
@@ -163,6 +166,7 @@
             },
             bt: {
                 title: "Boost – nejlepší nastavení najde firmware",
+                cali: "Nano se po instalaci kalibruje. Trvá to asi 70 minut, zbývá asi {m} min. Do té doby nejde hledat Boost, ladit čipy ani přepnout režim. Těží přitom normálně. Nevypínejte ho a nerestartujte, kalibrace by začala znovu.",
                 none: "Zatím nic změřeno. Klepněte na „Najít Boost“.",
                 measure: "Najít Boost", sure: "Opravdu? Hledání trvá asi 5,5 h (až 7 h, když čipy ztrácejí výpočty), ventilátor bude chvílemi hlučnější. Klepněte znovu.",
                 resume: "Pokračovat v hledání ({n} bodů změřeno)", resumeSure: "Pokračovat? Změřené body zůstanou, hledání naváže na krok, kde skončilo. Klepněte znovu.",
@@ -215,7 +219,7 @@
                 needHigh: "Hledat a používat Boost jde jen v režimu Vysoký nebo Boost, když Nano těží.",
                 hint: "",
                 howTitle: "Jak Najít Boost a Použít fungují",
-                how: ["Najít Boost začne od továrního režimu Vysoký a zkouší vyšší frekvenci a napětí – nejvýš do stropu, který máte na stránce Zdroj (138 W pro originální adaptér, výš ho zvedáte sami) a nejteplejší čip do 100 °C.",
+                how: ["Najít Boost začne od továrního režimu Vysoký a zkouší vyšší frekvenci a napětí – nejvýš do stropu, který máte na stránce Zdroj (140 W pro originální adaptér, výš ho zvedáte sami) a nejteplejší čip do 100 °C.",
                       "Kde čipy dělají moc chyb, tam neměří a jde dál. Zkouší i cíle ventilátoru 85, 90, 95 a 100 °C.",
                       "Na konci porovná 3 nejlepší nastavení střídavě po 15 min a vybere to, které reálně dá poolu nejvíc (ověřené TH/s).",
                       "Trvá asi 5,5 h. Když se přeruší (restart, výpadek, Zastavit, noční režim), Pokračovat naváže, kde skončilo.",
@@ -233,7 +237,7 @@
             running: "running for {t}",
             boostWait: "Boost on – the profile applies about 2 min after mining starts",
             boostRamp: "Boost being applied – voltage in 26 mV steps (about 1 min)",
-            boostRetry: "Boost waits after the 150 W fuse – it comes back by itself in {t}",
+            boostRetry: "Boost waits after the power fuse – it comes back by itself in {t}",
             boostStop: "Boost stopped: a chip had 105 °C three times – switch it on with the Boost button",
             night: "Night mode", nightOff: "off", nightOn: "{m}", from: "from", to: "until", save: "Save",
             nightHint: "In these hours the Nano switches to the chosen mode itself and then restores the mode set before. Independent of the fan.",
@@ -248,7 +252,7 @@
             noPdTip: "The supply without PD has not passed the test for this – see the Supply page.",
             lic: {title: "Paid mode", ok: "Paid mode is unlocked. Thank you.", id: "Code of this Nano (quote it in a complaint): {id}",
                 text: "The paid version unlocks with a contribution from 5,000 sats. Anything you add on top is voluntary and goes into further improvement of the firmware. Thank you.",
-                what: "It unlocks manual tuning, your own profiles and automatic chip tuning. The factory modes and the automatic Boost up to 138 W are free.",
+                what: "It unlocks manual tuning, your own profiles and automatic chip tuning. The factory modes and the automatic Boost up to 140 W are free.",
                 amount: "Amount (sats)", pay: "Pay with Lightning", low: "At least {n} sats.",
                 asking: "The Nano is contacting the server…",
                 scan: "Scan the QR code with a Lightning wallet and pay {n} sats. The Nano checks the payment itself.",
@@ -265,8 +269,8 @@
                 retry: "Try now", restore: "I have already paid – restore",
                 eNet: "The Nano could not reach coinos.io ({e}). Check the internet and try again."},
             chipRestart: "Chip watchdog: {c} – mining restarted (standby and back), attempt {n} of 3.",
-            lowRun: "Power guard: Boost runs {n} MHz lower ({f} MHz) to stay under the 150 W fuse. It goes back up by itself when there is room.",
-            lowWait: "The 150 W fuse put High back. Boost comes back by itself in {t}, {n} MHz lower ({f} MHz).",
+            lowRun: "Power guard: Boost runs {n} MHz lower ({f} MHz) to stay under the power limit. It goes back up by itself when there is room.",
+            lowWait: "The power fuse put High back. Boost comes back by itself in {t}, {n} MHz lower ({f} MHz).",
             lowStop: "Boost stopped: the hottest chip had 105 °C three times. Switch it on with the Boost button.",
             chipGaveUp: "{c} even after 3 restarts of the mining. Unplug the Nano for 10 s and plug it in again.",
             chipDead: "chip {c} gave no results", chipShort: "the Nano found fewer than 12 chips",
@@ -294,10 +298,13 @@
                 kind: "What the tuning is for", kinds: {hold: "Same hash rate and power, fewer errors", more: "More TH/s, more power", least: "Fewest errors, lower hash rate"},
                 holdIntro: "The TH/s and the power stay, the chips even out. It begins with what runs now. The voltage does not change. The chips with more errors lose MHz, those with fewer get them, until all have nearly the same errors (within 0.2 %). The sum of the MHz stays. The mean errors fall only a little. After every change it waits 4 min and measures 2 min. What does not help, costs TH/s or takes more power goes back at once. At the end the result is measured. It is kept as \"Tuned\" under the profile, only when it is better than at the start. The tuned ones from before stay, up to 5 under one profile (the Boost of the search has only one). Otherwise everything stays as it was. You can stop it any time, a confirmed gain is kept. Takes about half an hour, the Nano mines all the time.",
                 holdSure: "Sure? Tuning takes about half an hour. Tap again.",
-                moreIntro: "Adds TH/s for more power. It begins with what runs now. All chips get MHz, 8 on average, those with few errors more. When the mean errors would go over 1.5 % or the step brought no TH/s, it raises the voltage by 26 mV and goes on. A step after which the measured TH/s did not rise by 0.3 % at least goes back at once. The power stays below 172 W, with the original supply below 138 W (Supply page). The Boost of the search always has the limit of 138 W. It ends at that limit, after two steps in a row that brought nothing, or when a chip has 102 °C. After every change it waits 4 min and measures 2 min, at the end it measures the result. It is kept as \"Tuned\" under the profile, with its voltage, only when there are more TH/s than at the start. The tuned ones from before stay, up to 5 under one profile (the Boost of the search has only one). You can stop it any time, a confirmed gain is kept. Takes about an hour, the Nano mines all the time.",
-                moreSure: "Sure? Tuning takes about an hour and raises the power. Tap again.",
+                moreIntro: "Adds TH/s for more power, every time you start it at most as much as you pick above ({n} W now). It begins with what runs now. The chips get MHz, those with few errors more. When the mean errors would go over 1.5 %, it raises the voltage by 26 mV and takes a part of the MHz away, so that it fits into the watts you picked. What brings no more TH/s goes back at once. Then the tuning ends. It adds more watts when you start it again. With 1 W it often finds nothing better, the difference is small. It goes up to 172 W at most, with the original supply to 140 W. The Boost of the search with a stronger supply to 168 W. After every change it waits 4 min and measures 2 min, at the end it measures the result. It is kept as a new \"Tuned\" under the profile, only when there are more TH/s than at the start. The earlier ones stay, so you can go back; up to 5 under one profile (the Boost of the search has only one). You can stop it any time. Takes about 20 to 35 minutes, the Nano mines all the time.",
+                moreAdd: "Add at most",
+                moreSure: "Sure? It raises the power by {n} W at most and takes about 20 to 60 minutes. Tap again.",
+                moreWait: "{d} W added, {w} W now. It adds nothing more by itself. For more watts pick how many and start the tuning again.", moreTop: "{d} W added, {w} W now. It can go no further, {t} W is the highest limit.",
                 same: "Evening out the errors of the chips, the sum of the MHz and the voltage stay: {l}.", up: "Adding MHz: {l}.", upVolt: "Raising the voltage: trying {v} mV, it was {p} mV at the start.",
                 moreMv: "Voltage: {p} mV at the start, {v} mV now.", wlim: "The power may go up to {w} W.", atLim: "The power was almost at the limit of {w} W from the start, there is no room for more TH/s.",
+                atOrig: " Higher only with a stronger supply that you confirm on the Supply page.",
                 volt: "Step 1 of 2 – the voltage. Trying {v} mV, the profile has {p} mV.", move: "Step 2 of 2 – evening out the errors of the chips, the sum of the MHz stays: {l}.", holdCheck: "Final measurement of the result.",
                 holdErrs: "Chip errors: {a} % before the tuning, {b} % now.", holdThs: "Hash rate: {a} TH/s before the tuning, {b} TH/s now.", holdMv: "Voltage: {p} mV in the profile, {v} mV now.",
                 holdStop: "Chip tuning stopped before it gained anything. Everything stayed as it was.",
@@ -339,6 +346,7 @@
             },
             bt: {
                 title: "Boost – the firmware finds the best setting",
+                cali: "The Nano is calibrating after the installation. It takes about 70 minutes, about {m} min left. Until then you cannot search for the Boost, tune the chips or change the mode. It mines normally meanwhile. Do not switch it off or restart it, the calibration would begin again.",
                 none: "Nothing measured yet. Click \"Find Boost\".",
                 measure: "Find Boost", sure: "Sure? The search takes about 5.5 h (up to 7 h when the chips lose hashes), the fan will be louder at times. Click again.",
                 resume: "Go on with the search ({n} points measured)", resumeSure: "Go on? The measured points stay, the search continues from the step where it ended. Click again.",
@@ -390,7 +398,7 @@
                 needHigh: "Searching and using Boost only in High or Boost while the Nano mines.",
                 hint: "",
                 howTitle: "How Find Boost and Use work",
-                how: ["Find Boost starts from the factory High and tries higher frequencies and voltages – at most up to the limit on the Supply page (138 W for the original adapter, you raise it yourself) and the hottest chip up to 100 °C.",
+                how: ["Find Boost starts from the factory High and tries higher frequencies and voltages – at most up to the limit on the Supply page (140 W for the original adapter, you raise it yourself) and the hottest chip up to 100 °C.",
                       "Where the chips make too many errors it does not measure and moves on. It also tries the fan targets 85, 90, 95 and 100 °C.",
                       "At the end it compares the best 3 settings alternately for 15 min each and picks the one that really gives the pool the most (verified TH/s).",
                       "It takes about 5.5 h. When it is cut (restart, power cut, Stop, night mode), Go on continues where it ended.",
@@ -411,7 +419,8 @@
         parseEstats: function (e) {
             var s = e && e.STATS && e.STATS[0], m = s && s.MMID0Summary;
             if (!m || !m.Hashinfo || !m.Sysinfo) return null;
-            return {workmode: m.Hashinfo.WORKMODE, softoff: m.Sysinfo.SoftOFF || 0,
+            return {cali: m.Hashinfo.ADJ === 0 ? +m.Hashinfo.BAR || 0 : null, /* ADR-0091: Canaan calibrates this mode, % */
+                    workmode: m.Hashinfo.WORKMODE, softoff: m.Sysinfo.SoftOFF || 0,
                     railMv: m.Sysinfo.PS && m.Sysinfo.PS[5] ? m.Sysinfo.PS[5] : null,
                     led: P.parseLed(m.Sysinfo.LED, m.Sysinfo.LEDUser)};
         },
@@ -1075,6 +1084,7 @@
             var lo = state.tune && state.tune.boost && state.tune.profile && state.tune.low;
             if (lo && lo.state !== "ramp") {
                 var lt = lo.state === "wait" ? T.lowWait : lo.state === "stop" ? T.lowStop : T.lowRun;
+                if (!state.tune.profile.freq) lt = lt.replace(" ({f} MHz)", ""); /* ADR-0092: without its own frequency */
                 html += "<div class=\"shp-chipwd" + (lo.state === "run" ? "" : " err") + "\">" +
                     esc(lt.replace("{n}", lo.n).replace("{f}", state.tune.profile.freq - lo.n).replace("{t}", P.clock(lo.s - since()))) + "</div>";
             }
@@ -1113,9 +1123,9 @@
                 t.push(B.win.replace("{s}", au.win - d));
             return t.join(" ");
         }
-        /* 0.7.8: the power limit of the search, "138" without a file (ADR-0052) */
+        /* 0.7.8: the power limit of the search, "140" without a file (ADR-0052) */
         function capText(b) {
-            return fmtN(b && b.cap > 0 ? b.cap : 138, b && b.cap > 0 && b.cap % 1 ? 1 : 0);
+            return fmtN(b && b.cap > 0 ? b.cap : 140, b && b.cap > 0 && b.cap % 1 ? 1 : 0);
         }
         function jobPart(B) {
             var au = state.tune && state.tune.auto, last = au && au.last;
@@ -1147,10 +1157,18 @@
             }
             return html;
         }
+        /* ADR-0091 (Libor 27. 12. 19:29: "musí to tam být napsané"): after a new installation the Nano
+           calibrates for 70 min; until then the rail is Canaan's and neither a search nor a tuning works.
+           The first step after 10 min, then 11 of 5 min */
+        P.caliLeft = function (p) { return p < 10 ? 70 : Math.max(5, Math.ceil((80 - p) / 7) * 5 + 5); };
+        function caliHtml(B) {
+            var c = state.est && state.est.cali;
+            return typeof c === "number" ? "<div class=\"shp-st err\">" + esc(B.cali.replace("{m}", P.caliLeft(c))) + "</div>" : "";
+        }
         function boostHtml(B, s) {
             var au = state.tune && state.tune.auto, running = au && au.state === "run", using = au && au.state === "use";
             var b = state.boost, busyJob = running || using, prof = state.tune && state.tune.profile;
-            var canRun = (s === "high" || s === "boost") && !state.busy, html = "<div class=\"shp-boost\"><h3>" + esc(B.title) + "</h3>";
+            var canRun = (s === "high" || s === "boost") && !state.busy, html = "<div class=\"shp-boost\"><h3>" + esc(B.title) + "</h3>" + caliHtml(B);
             if (running || using) html += jobHtml(B, au, b);
             else {
                 var last = au && au.last, goOn = P.canGoOn(b);
@@ -1238,7 +1256,7 @@
         function chipTuneHtml(C, B, s) {
             C = tolTxt(C);
             var au = state.tune && state.tune.auto, running = au && au.state === "chip", c = state.ct;
-            var html = "<div class=\"shp-boost\"><h3>" + esc(C.title) + "</h3>", dis = state.busy ? " disabled" : "";
+            var html = "<div class=\"shp-boost\"><h3>" + esc(C.title) + "</h3>" + caliHtml(B), dis = state.busy ? " disabled" : "";
             var moved = function (off, start) {
                 return (off || []).map(function (v, i) {
                     var d = v - ((start || [])[i] || 0);
@@ -1260,6 +1278,9 @@
             }
             var t = state.tuned, canRun = (s === "low" || s === "mid" || s === "high" || s === "boost") && !state.busy && !(au && au.state !== "idle");
             if (c && (c.state === "done" || c.state === "stopped" || c.state === "noprofile" || c.state === "full")) html += "<div>" + esc(c.hold && c.why === 3 && c.state === "stopped" ? C.holdStop : C[c.state] + (c.why ? " " + ctWhy(C.why, c) : "")) + "</div>" + ctOver(C, c) + chipErrs(C, c);
+            /* ADR-0089 (Libor 27. 12. 19:00): 2 W were added; the next 2 W only when it is started again */
+            var step = c && c.state === "done" && c.hold === 3 && !c.why && c.kept > 0 && c.w1 > 0, topped = step && c.top > 0 && c.w1 > c.top - 10;
+            if (step) html += "<div class=\"shp-st\">" + esc((topped ? C.moreTop : C.moreWait).replace("{d}", fmtN(Math.max(0, c.w1 - c.w0) / 10, 1)).replace("{w}", fmtN(c.w1 / 10, 1)).replace("{t}", Math.round(c.top / 10))) + "</div>";
             if (t) {
                 var sure = state.dsure && Date.now() - state.dsure < 8000;
                 html += "<div class=\"shp-ctl\">" + esc((t.on ? C.tunedOn : C.tunedOff).replace(/(Laděný|Tuned)/, "$1" + (t.nth > 1 || state.tunedN > 1 ? " " + (t.nth || 1) : ""))) + " " + esc(moved(t.off, c && c.start)) + "</div>" +
@@ -1276,12 +1297,12 @@
                 return "<option value=\"" + k + "\"" + (k === kindNow() ? " selected" : "") + ">" + esc(C.kinds[k]) + "</option>";
             }).join("") + "</select></div>";
             if (state.tunedN >= 5) { html += "<div class=\"shp-st err\">" + esc(C.full) + "</div>"; canRun = false; }
-            html += (hold ? "" : tolHtml(C, !canRun)) + "<button type=\"button\" id=\"shp-cstart\" class=\"shp-small\"" + (canRun ? "" : " disabled") + ">" + esc(ask ? hold ? C[kind + "Sure"] : C.sure : C.start) + "</button>";
-            html += "<div class=\"shp-hint\">" + esc((hold ? C[kind + "Intro"] : C.intro) + " " + C.need) + "</div><div class=\"shp-ctl\">" + logBtn(C) + "</div>";
+            html += (kind === "more" ? addHtml(C, !canRun) : hold ? "" : tolHtml(C, !canRun)) + "<button type=\"button\" id=\"shp-cstart\" class=\"shp-small\"" + (canRun ? "" : " disabled") + ">" + esc(ask ? hold ? C[kind + "Sure"].replace("{n}", addNow()) : C.sure : C.start) + "</button>";
+            html += "<div class=\"shp-hint\">" + esc((hold ? C[kind + "Intro"].replace("{n}", addNow()) : C.intro) + " " + C.need) + "</div><div class=\"shp-ctl\">" + logBtn(C) + "</div>";
             return html + "</div>" + licHtml((TXT[lang()] || TXT.cs).lic);
         }
         function logBtn(C) { return "<button type=\"button\" id=\"shp-clog\" class=\"shp-small\"" + (state.ctLog ? " disabled" : "") + ">" + esc(C.log.btn) + "</button>"; }
-        function kindNow() { return state.ckind || "hold"; }
+        function kindNow() { var c = state.ct; return state.ckind || (c && c.state === "done" && c.hold === 3 && !c.why ? "more" : "hold"); }
         /* ADR-0062: the tolerated errors in 0.1 %: of the tuning that runs, else what the user picked */
         function tolNow() {
             var c = state.ct, run = c && c.state !== "done" && c.state !== "stopped" && c.state !== "noprofile" && c.state !== "full";
@@ -1306,6 +1327,17 @@
             for (v = 5; v <= 15; v++) h += "<option value=\"" + v + "\"" + (v === tolNow() ? " selected" : "") + ">" + fmtN(v / 10, 1) + " %</option>";
             return h + "</select></div>";
         }
+        /* ADR-0094 (Libor 28. 12.: "nastavit ručně od 1 do 10 W po 1 W"): W one start of "more TH/s" may
+           add: what was picked, else as the last time, else 2 */
+        function addNow() {
+            var c = state.ct, a = state.cadd || c && c.hold === 3 && c.add;
+            return a >= 1 && a <= 10 ? a : 2;
+        }
+        function addHtml(C, off) {
+            var h = "<div class=\"shp-ctl\">" + esc(C.moreAdd) + ": <select id=\"shp-cadd\"" + (off ? " disabled" : "") + ">", v;
+            for (v = 1; v <= 10; v++) h += "<option value=\"" + v + "\"" + (v === addNow() ? " selected" : "") + ">" + v + " W</option>";
+            return h + "</select></div>";
+        }
         /* ADR-0058: the errors of the chips before the tuning and now */
         function chipErrs(C, c) {
             if (!c.err || !c.err0) return "";
@@ -1324,7 +1356,7 @@
             if (c.th0 > 0 && c.th1 > 0) out.push(C.holdThs.replace("{a}", fmtN(c.th0 / 1000, 2)).replace("{b}", fmtN(c.th1 / 1000, 2)));
             /* ADR-0075: the same power never moves the voltage; more TH/s says how far the power may go */
             if (c.mv0 > 0 && c.mv > 0 && c.hold !== 2) out.push((c.hold === 3 ? C.moreMv : C.holdMv).replace("{p}", c.mv0).replace("{v}", c.mv));
-            if (c.hold === 3 && c.wlim > 0) out.push((c.why === 3 && c.w0 > c.wlim - 30 ? C.atLim : C.wlim).replace("{w}", Math.round(c.wlim / 10)));
+            if (c.hold === 3 && c.wlim > 0) out.push((c.why === 3 && c.w0 > (c.top || c.wlim) - 30 ? C.atLim + (c.top === 1400 ? C.atOrig : "") : C.wlim).replace("{w}", Math.round(c.wlim / 10)));
             return out;
         }
         /* ADR-0059: the panel of the curves (Libor 23. 12. 13:02: "pěknější, víc propracované") */
@@ -1946,7 +1978,13 @@
             if (state.busy) return Promise.resolve();
             if (!state.csure || Date.now() - state.csure >= 8000) { state.csure = Date.now(); render(); return Promise.resolve(); }
             state.csure = 0;
-            return tuneCmd("chiptune-start-" + (kindNow() === "least" ? tolNow() : kindNow()));
+            return tuneCmd("chiptune-start-" + (kindNow() === "least" ? tolNow() : kindNow() === "more" ? "more-" + addNow() : kindNow()));
+        };
+        W.setAdd = function (v) { /* ADR-0094 */
+            if (!(v >= 1 && v <= 10)) return;
+            state.cadd = v;
+            state.csure = 0;
+            render();
         };
         /* ADR-0062: the tolerated errors in 0.1 %; the curves follow */
         W.setTol = function (v) {
@@ -2122,6 +2160,7 @@
                 var id = ev.target && ev.target.id;
                 if (id === "shp-lamount") { state.licAmount = ev.target.value; return; }
                 if (id === "shp-ckind") { if (ev.type === "change") W.setKind(ev.target.value); return; }
+                if (id === "shp-cadd") { if (ev.type === "change") W.setAdd(+ev.target.value); return; }
                 if (id === "shp-ctol") { if (ev.type === "change") W.setTol(+ev.target.value); return; }
                 if (id !== "shp-lfx" && id !== "shp-lcol" && id !== "shp-lbr") return;
                 state.ledDraft = ledDraftNow();

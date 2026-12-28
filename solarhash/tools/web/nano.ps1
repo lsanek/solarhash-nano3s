@@ -238,6 +238,8 @@ function Invoke-Install {
     Say (T '  1. Odpojte napájení Nana a USB kabel.' '  1. Disconnect the power of the Nano and the USB cable.')
     Say (T '  2. Vraťte do Nana Wi-Fi přijímač a zapněte napájení.' '  2. Put the Wi-Fi receiver back into the Nano and switch the power on.')
     Say ''
+    Say (T 'PO ZAPNUTÍ POČKEJTE 70 MINUT: Nano se kalibruje. Do té doby nejde hledat Boost, ladit čipy ani přepnout režim. Nevypínejte ho, začalo by znovu. Těží přitom normálně.' 'AFTER SWITCHING ON WAIT 70 MINUTES: the Nano calibrates itself. Until then you cannot search for the Boost, tune the chips or change the mode. Do not switch it off, it would begin again. It mines normally meanwhile.') 'Yellow'
+    Say ''
     Say (T 'Složku zaloha si zkopírujte ještě jinam. Je v ní čitelně heslo k vaší Wi-Fi, nikomu ji neposílejte.' 'Copy the zaloha (backup) folder somewhere else too. Your Wi-Fi password is readable in it, send it to nobody.') 'Yellow'
     Say ''
     Say (T 'TEĎ POKRAČUJTE V NÁVODU: připojení Nana k Wi-Fi' 'NOW CONTINUE IN THE MANUAL: connecting the Nano to Wi-Fi') 'Cyan'

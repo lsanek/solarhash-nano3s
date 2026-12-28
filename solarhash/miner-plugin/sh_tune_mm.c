@@ -123,6 +123,7 @@ static char        g_run_line[SH_TUNE_RUN_TEXT_CAP];
 static int         g_strong; /* ADR-0070: the owner confirmed a stronger supply */
 static int         g_limit = SH_TUNE_LIMIT_MIN; /* ADR-0084: the owner's limit for the search, W */
 static int         g_job_run;   /* ... a search or Použít runs (its "mark", until its end) */
+static int         g_ct_run;    /* ADR-0092: the chip tuning tries its shifts (tuned-new ... its end) */
 static int         g_on_search; /* ... what is tuned by hand or by chips began as its Boost */
 static uint64_t g_wide_until;   /* ... the limit was just lowered: the guard brings it down first */
 
@@ -235,6 +236,7 @@ static void revert_locked(const char *why)
     }
     memset(&g_ts, 0, sizeof g_ts);
     g_job_run = 0; /* ADR-0084 */
+    g_ct_run  = 0; /* ADR-0092 */
     g_ramp_to = 0;
     g_framp   = 0;
     g_gl      = 0;                  /* krok 114 */
@@ -673,23 +675,16 @@ static int limit_store_locked(int w) /* ADR-0084 */
     return mm_cfgstore_commit(SH_SECT, k, v, 1);
 }
 
-/* no answer stored: a Nano with "only 105 degC" profiles from before 0.9.1 has run them over 140 W
- * on its supply already, it keeps them; a new one starts with the original supply */
+/* no answer stored: the original supply. ADR-0096: before, a profile without a limit counted as the
+ * answer (for a Nano from before 0.9.1) – but every manual profile is one, so on a Nano whose owner
+ * never answered the first restart after saving it took the limit of 140 W away */
 static void supply_load_locked(void)
 {
     char buf[16];
     if (mm_cfgstore_get(SH_SECT, SH_TUNE_KEY_SUPPLY, buf, sizeof buf) == 0)
         g_strong = !strcmp(buf, "strong");
-    else {
+    else
         g_strong = 0;
-        for (int i = 0; i < SH_TUNE_SLOTS; i++) {
-            g_strong |= g_slot[i].valid && g_slot[i].unguarded;
-            for (int k = 0; k < SH_TUNE_SET_BOOST; k++)
-                g_strong |= g_set[k][i].valid && g_set[k][i].unguarded;
-        }
-        if (g_strong && supply_store_locked(1) != 0)
-            osif_log(OSIF_LOG_WARN, "SolarHash tune: the supply not stored");
-    }
     g_limit = SH_TUNE_LIMIT_MIN; /* ADR-0084 */
     if (g_strong && mm_cfgstore_get(SH_SECT, SH_TUNE_KEY_LIMIT, buf, sizeof buf) == 0 &&
             sh_tune_limit_ok(atoi(buf)))
@@ -740,8 +735,15 @@ static void prof_load_locked(void)
     }
     /* ADR-0052 (Libor 22. 12.): the Boost of the search is for the 140 W adapter, so it has its
      * power guard again, also one saved by an older version (krok 117 had taken it away) */
-    if (g_prof.valid && !g_active)
-        g_prof.unguarded = 0;
+    if (g_prof.valid)
+        g_prof.unguarded = g_active != 0;
+    /* ADR-0096 (Libor 28. 12. 8:43): all places are the same, also one kept from the search: with a
+     * stronger supply only 105 degC, with the original one 140 W (ung()) */
+    for (int i = 0; i < SH_TUNE_SLOTS; i++) {
+        g_slot[i].unguarded = g_slot[i].valid;
+        for (int k = 0; k < SH_TUNE_SET_BOOST; k++)
+            g_set[k][i].unguarded = g_set[k][i].valid;
+    }
     if (g_prof.valid) {
         char d[SH_TUNE_PROFILE_TEXT_CAP];
         sh_tune_profile_log(&g_prof, d, sizeof d);
@@ -793,13 +795,13 @@ static int slots_commit_locked(int n, const sh_tune_profile *slot, const sh_tune
     return mm_cfgstore_commit(SH_SECT, keys, vals, k);
 }
 
-/* 0.7.11: frequency the profile runs at now: g_low under its own, never under the factory */
-static int prof_base_now(const sh_tune_profile *p, uint8_t mode, int low)
+/* 0.7.11: frequency the profile runs at now: g_low under its own. ADR-0090 (Libor 27. 12. 19:11:
+ * 144 W on the original supply): it was never under the factory start, and Canaan's calibration
+ * may put that above the point – then a Boost of 426 MHz ran at 432 and the guard lowered nothing */
+static int prof_base_now(const sh_tune_profile *p, int low)
 {
-    cali_param cp;
-    mode_cali(mode, &cp);
     int b = p->base_mhz - low;
-    return b < cp.pll_start ? cp.pll_start : b;
+    return b < SH_TUNE_FREQ_MIN ? SH_TUNE_FREQ_MIN : b;
 }
 
 /* apply a profile like the commands would (volt, freq, offsets); 0 ok. 0.7.11 (ADR-0028): the
@@ -807,7 +809,7 @@ static int prof_base_now(const sh_tune_profile *p, uint8_t mode, int low)
  * 17:04 the jump 3632 -> 3730 mV at once ran over 150 W for 10 s. */
 static int prof_apply_locked(const sh_tune_profile *p, uint8_t mode, uint64_t now, int low)
 {
-    int start = p->volt_mv, base = p->base_mhz ? prof_base_now(p, mode, low) : 0;
+    int start = p->volt_mv, base = p->base_mhz ? prof_base_now(p, low) : 0;
     if (p->volt_mv) {
         mm_periph per;
         memset(&per, 0, sizeof per);
@@ -894,17 +896,30 @@ static int is_140w(void)
     return is_search_boost() || !g_strong;
 }
 
-/* ADR-0084: they move with the owner's limit; 138 W = 140 / 142 / 137 as before */
+/* ADR-0084: they move with the owner's limit. ADR-0092, ADR-0093 (Libor 27. 12. 19:46: "prostě víc
+ * než 140 W nejde", 28. 12. 8:13: "říkal jsem, že má být 140 W"): at 140 W, the Boost of the search
+ * too, 141 / 143 / 138 */
+/* ADR-0095 (Libor 28. 12. 8:32: "mám neomezený zdroj, tak proč to zase nejde???"): "more TH/s" of
+ * the Boost of the search takes the watts the owner picked, not his limit of the search; its tuned
+ * one may go to the highest limit, a new search has the owner's */
+static int boost_limit(void)
+{
+    int tuned = active_slot(SH_TUNE_SET_BOOST) == 0 &&
+            with_tuned(SH_TUNE_SET_BOOST, 0, &g_prof) != &g_prof;
+    return raise_ok() && !g_job_run && tuned ? SH_TUNE_LIMIT_MAX : search_limit();
+}
+
 static int mark_w(int over)
 {
-    return (is_search_boost() ? search_limit() : SH_TUNE_LIMIT_MIN) + over;
+    int w = is_search_boost() ? boost_limit() : SH_TUNE_LIMIT_MIN;
+    return (w > SH_TUNE_LIMIT_MIN ? w : SH_TUNE_ORIG_W) + over;
 }
 
 /* ADR-0084: the fuse of 150 W / 165 W and the restart over 155 W are in the way of a raised limit: a
  * search, Použít, its Boost and the tuning of its chips have 172 W / 174 W instead */
 static int wide_now(uint64_t now)
 {
-    if (!raise_ok() || (g_limit <= SH_TUNE_LIMIT_MIN && now >= g_wide_until))
+    if (!raise_ok() || (boost_limit() <= SH_TUNE_LIMIT_MIN && now >= g_wide_until))
         return 0;
     return g_ts.persistent ? is_search_boost() : g_job_run || g_on_search;
 }
@@ -913,8 +928,13 @@ static int up_ok(const mm_telem_t *t, uint64_t now, uint64_t since, uint64_t set
 {
     if (t->pout_w < 0)
         return 0; /* no reading: no step */
-    if (!g_ts.unguarded)
+    if (!g_ts.unguarded) {
+        /* ADR-0096: the trials of a search or of a tuning over 149 W (their fuse is the wide one):
+         * the rail waited there forever */
+        if (g_ts.wide && !g_ts.persistent)
+            return t->pout_w < SH_TUNE_LIMIT_MAX + SH_TUNE_LIMIT_HI;
         return t->pout_w < (is_140w() ? mark_w(SH_TUNE_LIMIT_HI) : SH_TUNE_GUARD_W);
+    }
     return t->pout_w < SH_TUNE_SLOW_W || now - since >= settle_ms;
 }
 
@@ -978,13 +998,58 @@ static void framp_locked(const mm_telem_t *t, uint8_t mode, uint64_t now)
     }
 }
 
+/* ADR-0092: a profile stored without its own frequency had only the 150 W fuse. On the original
+ * supply it gets the one it runs at, the start of the calibration, so the guard can lower it */
+static void prof_own_base(uint8_t mode)
+{
+    if (g_rprof.base_mhz || g_strong)
+        return;
+    cali_param cp;
+    mode_cali(mode, &cp);
+    if (cp.pll_start < SH_TUNE_FREQ_MIN)
+        return;
+    sh_tune_profile p = g_rprof;
+    p.base_mhz        = cp.pll_start;
+    int b             = prof_base_now(&p, g_low);
+    if (hold_base(mode, b) != 0)
+        return; /* PLL not taken now: next tick */
+    g_rprof.base_mhz = p.base_mhz;
+    g_ts.base_mhz    = b;
+}
+
+/* ADR-0092: manual tuning on the original supply: over 140 W it goes down by itself, never back up
+ * (the owner sets that). A search, Použít and the chip tuning have their own limits */
+static void manual_guard_locked(const mm_telem_t *t, uint8_t mode, uint64_t now)
+{
+    if (g_strong || g_job_run || g_ct_run)
+        return;
+    g_guard.low_max = SH_TUNE_LOW_FAR;
+    int d = sh_tune_guard_step_at(&g_guard, t->pout_w, mark_w(SH_TUNE_LIMIT_HOT), 0, 1, now,
+            mark_w(SH_TUNE_LIMIT_HI), 0);
+    if (d <= 0)
+        return;
+    int b = g_ts.base_mhz;
+    if (!b) {
+        cali_param cp;
+        mode_cali(mode, &cp);
+        b = cp.pll_start;
+    }
+    if (b - d < SH_TUNE_FREQ_MIN || hold_base(mode, b - d) != 0)
+        return;
+    g_ts.base_mhz = b - d;
+    g_framp       = 0; /* the way up ends here */
+    osif_log(OSIF_LOG_OP, "SolarHash tune: power %d W, original supply – manual tuning %d MHz lower, now %d MHz",
+            t->pout_w, d, b - d);
+}
+
 /* 0.7.11: one tick of a running profile: rail steps, then the power guard */
 static void prof_run_locked(const mm_telem_t *t, uint8_t mode, uint64_t now)
 {
+    prof_own_base(mode);
     ramp_locked(t, now);
     framp_locked(t, mode, now);
     if (!g_rprof.base_mhz || ung(g_rprof.unguarded))
-        return; /* without its own frequency only the fuse guards it; 0.8.5: unguarded only 105 */
+        return; /* no own frequency, stronger supply: only the fuse; 0.8.5: unguarded only 105 */
     int ramping     = g_ramp_to != 0 || g_framp;
     int lowered     = is_search_boost() && now < g_wide_until; /* ADR-0084 */
     g_guard.low_max = g_strong && !lowered && g_low <= SH_TUNE_LOW_MAX ? 0 : SH_TUNE_LOW_FAR;
@@ -996,7 +1061,7 @@ static void prof_run_locked(const mm_telem_t *t, uint8_t mode, uint64_t now)
         return;
     int was = g_low;
     g_low += d;
-    int base = prof_base_now(&g_rprof, mode, g_low);
+    int base = prof_base_now(&g_rprof, g_low);
     if (hold_base(mode, base) != 0) {
         g_low = was; /* PLL not taken now: the guard tries again */
         return;
@@ -1033,14 +1098,14 @@ static int glide_start_locked(const sh_tune_profile *p, uint8_t mode, uint64_t n
         }
         g_ts.volt_mv = per.rail_mv;
     }
-    int to_base = p->base_mhz ? prof_base_now(p, mode, 0) : cp.pll_start;
+    int to_base = p->base_mhz ? prof_base_now(p, 0) : cp.pll_start;
     int cur     = g_ts.base_mhz ? g_ts.base_mhz : cp.pll_start;
     g_gl_to     = *p;
     g_gl_base   = (p->volt_mv && p->volt_mv > g_ts.volt_mv) ? cp.pll_start : to_base;
+    if (g_gl_base > to_base) /* ADR-0090 */
+        g_gl_base = to_base;
     if (g_gl_base > cur)
         g_gl_base = cur;
-    if (g_gl_base < cp.pll_start)
-        g_gl_base = cp.pll_start;
     if (!g_ts.base_mhz) { /* a tuning without its own PLL: it runs the factory start */
         if (hold_base(mode, cur) != 0)
             return -1;
@@ -1128,7 +1193,7 @@ static void glide_locked(const mm_telem_t *t, uint8_t mode, uint64_t now)
     /* up: the shifts first (the PLL is low), then the PLL; each step only with room */
     if (t->pout_w < 0)
         return;
-    int to   = g_gl_to.base_mhz ? prof_base_now(&g_gl_to, mode, 0) : g_ts.base_mhz;
+    int to   = g_gl_to.base_mhz ? prof_base_now(&g_gl_to, 0) : g_ts.base_mhz;
     int full = !up_ok(t, now, g_framp_last, SH_TUNE_SLOW_FRAMP_MS);
     if (full && (g_ts.unguarded || !g_ts.persistent))
         return;
@@ -1896,8 +1961,12 @@ mc_set_result sh_tune_route(uint16_t op, const struct mc_ctrl_cmd *c)
         return MC_SET_OK;
     }
     if (r->kind != SH_TUNE_PING && r->kind != SH_TUNE_VOLT && r->kind != SH_TUNE_FREQ &&
-            r->kind != SH_TUNE_CHIP)
+            r->kind != SH_TUNE_CHIP) {
         g_job_until = g_job_run = 0; /* the job's end, or the user asks for something else */
+        g_ct_run    = r->kind == SH_TUNE_TUNED &&
+                (r->a == SH_TUNE_TUNED_BASE || r->a == SH_TUNE_TUNED_NEW ||
+                        r->a == SH_TUNE_TUNED_KEEP);
+    }
     if (r->kind == SH_TUNE_TUNED) {  /* ADR-0051 */
         int nth = -1;
         if (!r->c || tuned_place_locked(r, mode, &nth, &res))
@@ -2204,6 +2273,7 @@ static void tune_tick(sh_bbox_rec *bb)
         } else {
             ramp_locked(&t, now);        /* 0.8.5: manual tuning ramps too */
             framp_locked(&t, mode, now); /* 0.8.15: an edited profile's PLL as well */
+            manual_guard_locked(&t, mode, now);
         }
         g_work_since = 0;
     } else if (cur && now >= g_job_until && !g_prof_suspend && t.in_work && t.ghs_spd > 0.0) {

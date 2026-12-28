@@ -4,9 +4,9 @@
 
 ## Download
 
-**[SolarHash 1.0.4 – ZIP (83 MB)](https://github.com/lsanek/solarhash-nano3s/raw/main/download/SolarHash-Nano3S-1.0.4.zip)**
+**[SolarHash 1.0.6 – ZIP (83 MB)](https://github.com/lsanek/solarhash-nano3s/raw/main/download/SolarHash-Nano3S-1.0.6.zip)**
 
-SHA-256: `68c474440c1a8183ae3b09b1cfb571f22abb709868c4c0aafa212c1b4876e460`
+SHA-256: `bd08c0cb4e434a9115a0961c5b44d070c5d27dce1bd7eb92842cf6f6dbc6f273`
 
 In the package: `MANUAL-EN.html` (read it first), `1-INSTALL-EN.bat`, `2-RESTORE-EN.bat` (back to the original firmware).
 
@@ -16,12 +16,13 @@ Web: [solarhash.cz](https://solarhash.cz/firmware-nano3s-en)
 |---|---|
 | dashboard in English and Czech | per-chip tuning |
 | factory modes, standby, scheduling | manual voltage and MHz tuning |
-| automatic Boost up to 138 W | custom profiles |
-| | adjustable Boost ceiling 138–168 W (with a confirmed stronger power supply) |
+| automatic Boost up to 140 W | custom profiles |
+| | adjustable Boost ceiling 140–168 W (with a confirmed stronger power supply) |
+| | “More TH/s” tuning: add 1–10 W per run, up to 168 W with a confirmed stronger supply |
 | Stratum V2, multiple pools and load splitting | |
 | fan, light, sounds, stats | |
 
-**Version 1.0.4.** Install at your own risk. Avalon Nano 3S only.
+**Version 1.0.6.** Install at your own risk. Avalon Nano 3S only.
 
 ## Source code
 
@@ -71,7 +72,7 @@ Tests on a PC: `solarhash/run_tests.sh`.
 
 ## Česky
 
-**[Stáhnout SolarHash 1.0.4 – ZIP](https://github.com/lsanek/solarhash-nano3s/raw/main/download/SolarHash-Nano3S-1.0.4.zip)** (SHA-256 výše)
+**[Stáhnout SolarHash 1.0.6 – ZIP](https://github.com/lsanek/solarhash-nano3s/raw/main/download/SolarHash-Nano3S-1.0.6.zip)** (SHA-256 výše)
 
 V balíčku: `NAVOD.html` (přečtěte nejdřív), `1-INSTALACE.bat`, `2-NAVRAT-K-PUVODNIMU.bat`.
 
@@ -81,8 +82,9 @@ Web: [solarhash.cz](https://solarhash.cz/firmware-nano3s)
 |---|---|
 | přehledový panel v češtině a angličtině | ladění čip po čipu |
 | tovární režimy, pohotovost, plánování | ruční ladění napětí a MHz |
-| automatický Boost do 138 W | vlastní profily |
-| | nastavitelný strop Boostu 138–168 W (s potvrzeným silnějším zdrojem) |
+| automatický Boost do 140 W | vlastní profily |
+| | nastavitelný strop Boostu 140–168 W (s potvrzeným silnějším zdrojem) |
+| | ladění „Víc TH/s“: přidá 1–10 W na spuštění, se silnějším zdrojem až do 168 W |
 | Stratum V2, více poolů a rozdělení výkonu | |
 | ventilátor, světlo, zvuky, statistiky | |
 

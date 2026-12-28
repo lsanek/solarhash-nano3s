@@ -536,6 +536,9 @@ static void test_supply(void)
     CHECK(f && fgets(b, sizeof b, f) && b[0] == '0', "core_miner knows");
     if (f)
         fclose(f);
+    st_pout = 140;
+    run_s(120);
+    CHECK(st_hold[0] == base, "ADR-0092: a manual profile may take 140 W, there it stays");
     st_pout = 141; /* at 158 W the 150 W fuse would act too; the steps are what is measured here */
     run_s(120);
     int low = base - st_hold[0];
@@ -543,15 +546,74 @@ static void test_supply(void)
     run_s(700);
     CHECK(base - st_hold[0] > SH_TUNE_LOW_MAX, "further than the 20 MHz of the Boost guard: %d MHz",
             base - st_hold[0]);
-    st_pout = 139;
+    st_pout = 140;
     low     = st_hold[0];
     run_s(120);
-    CHECK(st_hold[0] == low, "at 139 W it stays");
+    CHECK(st_hold[0] == low, "at 140 W it stays");
     st_pout = 120;
     CHECK(send("supply-strong") == MC_SET_OK && !strcmp(st_supply, "strong"), "confirmed again");
     run_s(600);
     CHECK(st_hold[0] == base && sh_tune_only_temp(), "the profile is back at its own point");
     send("slot-drop-2");
+    send("off");
+
+    printf("== ADR-0092 (Libor 27. 12. 19:46): the original supply, over 140 W is not possible\n");
+    st_pout = 120;
+    cool();
+    CHECK(send("supply-orig") == MC_SET_OK && send("volt-3730") == MC_SET_OK &&
+                    send("slot-store-3-t-41") == MC_SET_OK,
+            "a profile without its own frequency");
+    run_s(300);
+    base    = st_hold[0];
+    st_pout = 140;
+    run_s(300);
+    CHECK(st_tune == 0 && st_hold[0] == base, "at 140 W it stays: %d MHz", st_hold[0]);
+    st_pout = 141;
+    run_s(300);
+    low = base - st_hold[0];
+    CHECK(low >= 20 && st_tune == 0, "at 141 W it goes down: %d MHz in 5 min", low);
+    st_pout = 138;
+    run_s(1300);
+    CHECK(st_hold[0] > base - low && st_hold[0] <= base, "at 138 W slowly back: %d MHz", st_hold[0]);
+    send("slot-drop-3");
+    send("off");
+    st_pout = 120;
+    cool();
+    CHECK(send("volt-3730") == MC_SET_OK && send("freq-430") == MC_SET_OK, "manual tuning");
+    run_s(200);
+    base    = st_hold[0];
+    st_pout = 144;
+    run_s(60);
+    CHECK(st_hold[0] < base - 20 && st_tune == 0, "manual, 144 W: 4 MHz at once, again and again: %d",
+            st_hold[0]);
+    low     = st_hold[0];
+    st_pout = 130;
+    run_s(300);
+    CHECK(st_hold[0] == low, "it never goes back up by itself, the owner sets that");
+    CHECK(send("mark-7") == MC_SET_OK, "a search begins");
+    st_pout = 144;
+    run_s(60);
+    CHECK(st_hold[0] == low, "a search has its own limit, nothing is taken from it");
+    send("off");
+    st_pout = 120;
+    cool();
+    CHECK(send("volt-3730") == MC_SET_OK && send("freq-430") == MC_SET_OK &&
+                    send("slot-store-3-t-41") == MC_SET_OK,
+            "a profile for the chip tuning");
+    run_s(300);
+    CHECK(send("tuned-base") == MC_SET_OK && send("tuned-new") == MC_SET_OK &&
+                    send("chip-5-4") == MC_SET_OK,
+            "the chip tuning tries");
+    base    = st_hold[0];
+    st_pout = 143;
+    run_s(60);
+    CHECK(st_hold[0] == base, "the chip tuning has its own limit too");
+    CHECK(send("tuned-back") == MC_SET_OK, "its end");
+    run_s(300);
+    CHECK(st_hold[0] < base, "what runs then is guarded: %d MHz", st_hold[0]);
+    st_pout = 120;
+    send("supply-strong");
+    send("slot-drop-3");
     send("off");
 }
 
@@ -577,10 +639,10 @@ static void test_limit(void)
     send("supply-strong");
     send("off");
     cool();
-    CHECK(profiles_has("\"lim\":138") && core_limit() == 138, "nobody raised it: 138 W");
+    CHECK(profiles_has("\"lim\":140") && core_limit() == 140, "nobody raised it: 140 W");
     CHECK(send("limit-139") != MC_SET_OK && send("limit-170") != MC_SET_OK &&
-                    send("limit-136") != MC_SET_OK && core_limit() == 138,
-            "only 138 to 168 in steps of 2");
+                    send("limit-138") != MC_SET_OK && core_limit() == 140,
+            "only 140 to 168 in steps of 2");
     send("boost-on");
     CHECK(send("volt-3730") == MC_SET_OK && send("freq-430") == MC_SET_OK &&
                     send("save") == MC_SET_OK,
@@ -604,7 +666,7 @@ static void test_limit(void)
     run_s(300);
     CHECK(st_hold[0] == base && st_tune == 0 && sh_tune_only_temp(),
             "at 169 W no fuse of 150 W, no 165 W and no restart over 155 W");
-    CHECK(send("limit-138") == MC_SET_OK, "lowered while it runs at 169 W");
+    CHECK(send("limit-140") == MC_SET_OK, "lowered while it runs at 169 W");
     run_s(60);
     CHECK(st_tune == 0 && base - st_hold[0] > SH_TUNE_LOW_MAX,
             "the guard brings it down in steps (%d MHz in a minute), no fall to the factory",
@@ -636,19 +698,53 @@ static void test_limit(void)
     CHECK(st_tune == 1, "174 W: factory at once, before the cut over 175 W");
     st_pout = 120;
     cool();
-    CHECK(send("supply-orig") == MC_SET_OK && core_limit() == 138 && !strcmp(st_limit, "138"),
-            "the original supply: 138 W again");
+    CHECK(send("supply-orig") == MC_SET_OK && core_limit() == 140 && !strcmp(st_limit, "140"),
+            "the original supply: 140 W again");
     CHECK(send("limit-150") == MC_SET_ERR_STATE, "and not more on it");
-    CHECK(send("supply-strong") == MC_SET_OK && core_limit() == 138,
-            "a new confirmation starts at 138 W");
+    CHECK(send("supply-strong") == MC_SET_OK && core_limit() == 140,
+            "a new confirmation starts at 140 W");
     CHECK(send("limit-160") == MC_SET_OK, "160 W");
     paid(0);
     send("ping");
-    CHECK(profiles_has("\"lim\":138") && send("limit-160") == MC_SET_ERR_STATE,
-            "without the paid mode 138 W");
+    CHECK(profiles_has("\"lim\":140") && send("limit-160") == MC_SET_ERR_STATE,
+            "without the paid mode 140 W");
     paid(1);
-    CHECK(send("limit-138") == MC_SET_OK, "back");
+    CHECK(send("limit-140") == MC_SET_OK, "back");
     send("off");
+    cool();
+    printf("== ADR-0095 (Libor 28. 12. 8:32): the tuned Boost of the search on a stronger supply\n");
+    CHECK(send("volt-3730") == MC_SET_OK && send("freq-430") == MC_SET_OK && send("save") == MC_SET_OK,
+            "a Boost of the search, the owner's limit 140 W");
+    run_s(300);
+    base = st_hold[0];
+    CHECK(send("tuned-new") == MC_SET_OK && send("chip-5-4") == MC_SET_OK, "more TH/s is on its way");
+    st_pout = 160;
+    run_s(120);
+    CHECK(st_tune == 0 && st_hold[0] == base, "a trial at 160 W: no 150 W fuse");
+    CHECK(send("tuned-keep") == MC_SET_OK && send("tuned-done") == MC_SET_OK, "kept");
+    run_s(600);
+    CHECK(st_tune == 0 && st_hold[0] == base && sh_tune_only_temp(), "its result stays at 160 W");
+    CHECK(profiles_has("\"lim\":140") && core_limit() == 140, "a new search still has 140 W");
+    st_pout = 171;
+    run_s(60);
+    CHECK(st_tune == 0 && st_hold[0] < base, "from 170 W the guard lowers it");
+    st_pout = 145;
+    CHECK(send("volt-3730") == MC_SET_OK && send("freq-430") == MC_SET_OK && send("chip-5-4") == MC_SET_OK,
+            "the next tuning");
+    st_pout = 160;
+    CHECK(send("volt-3782") == MC_SET_OK, "its rail up by two steps at 160 W");
+    run_s(60);
+    CHECK(st_volt == 3782 && st_tune == 0, "ADR-0096: it gets there (%d mV), over 149 W it waited forever", st_volt);
+    CHECK(send("tuned-back") == MC_SET_OK, "back to what is stored");
+    run_s(120);
+    st_pout = 145;
+    CHECK(send("tuned-off") == MC_SET_OK, "the tuned one off");
+    run_s(120);
+    CHECK(st_tune == 0 && st_hold[0] < base, "the Boost itself: 140 W again");
+    st_pout = 120;
+    send("tuned-drop");
+    send("off");
+    send("boost-off");
     cool();
 }
 
@@ -657,7 +753,7 @@ static void test_supply_first(void)
 {
     char            t[160];
     sh_tune_profile p;
-    for (int old = 0; old < 2; old++) {
+    for (int old = 0; old < 2; old++) { /* 1: with a manual profile (ADR-0096), all of them are 't' */
         fflush(stdout);
         pid_t c = fork();
         if (!c) {
@@ -669,13 +765,12 @@ static void test_supply_first(void)
             snprintf(st_slot[1], sizeof st_slot[1], "%s", t);
             paid(1);
             run_s(2);
-            _exit(!(profiles_has(old ? "\"strong\":1" : "\"strong\":0") &&
-                    !strcmp(st_supply, old ? "strong" : "")));
+            _exit(!(profiles_has("\"strong\":0") && !st_supply[0]));
         }
         int st = -1;
         waitpid(c, &st, 0);
         CHECK(st == 0,
-                old ? "nothing stored, but a profile without a limit from before: it may go on"
+                old ? "ADR-0096: nobody answered: a manual profile does not make the supply a stronger one"
                     : "a new Nano: the original supply");
     }
 }
@@ -1293,13 +1388,16 @@ int main(void)
     sh_tune_tick();
     CHECK(st_tune == 0 && st_volt == 3756 && st_hold[0] == 422 && st_off[4] == -20,
             "applied again after the delay: 3756 mV, 422 MHz, chip 5 -20");
-    st_pout = 143;
+    st_pout = 140;
+    run_s(300);
+    CHECK(st_hold[0] == 422, "ADR-0093 (Libor 28. 12.): the search's Boost has 140 W, there it stays");
+    st_pout = 144;
     run_s(4);
     CHECK(st_tune == 0 && st_volt == 3756 && st_hold[0] == 418,
-            "ADR-0052: the search's Boost over 142 W: 4 MHz lower (%d MHz)", st_hold[0]);
-    st_pout = 138;
+            "ADR-0052: the search's Boost over 143 W: 4 MHz lower (%d MHz)", st_hold[0]);
+    st_pout = 139;
     run_s(SH_TUNE_GUARD_UP_MS / 1000 + 60);
-    CHECK(st_hold[0] == 418, "138 W: stays where it is (back up only at 137 W and less)");
+    CHECK(st_hold[0] == 418, "139 W: stays where it is (back up only at 138 W and less)");
     st_pout = 120;
     run_s(2 * SH_TUNE_GUARD_UP_MS / 1000 + 60);
     CHECK(st_hold[0] == 422, "120 W for 10 min and more: up again (%d MHz)", st_hold[0]);

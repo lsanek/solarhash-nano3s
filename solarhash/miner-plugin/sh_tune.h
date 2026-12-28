@@ -22,6 +22,7 @@
  *                                          else; everything sent before it has been processed
  *   ascset 0,sh-tune                       read the stored profile (also on port 4028)
  * ADR-0051 per-chip tuning; "Laděný" is kept with the profile it was tuned from:
+ *   ascset 0,sh-tune,chiptune-start-more[-<1..10>]  core: more TH/s for so many W (ADR-0094)
  *   ascset 0,sh-tune,chiptune-start[-<5..15>]  core: tune the running profile chip by chip; the
  *                                          tolerated errors in 0.1 %, 0.8 % without; -hold: the same
  *                                          hash rate and power, fewer errors (ADR-0064), -more: more
@@ -335,11 +336,12 @@ int sh_tune_only_temp(void);          /* mm_miner: a tuning that watches only 10
 #define SH_TUNE_LOW_FAR    120
 #define SH_TUNE_KEY_SUPPLY "supply" /* "strong" or "orig" */
 #ifndef SH_TUNE_SUPPLY_FILE
-#define SH_TUNE_SUPPLY_FILE "/tmp/sh_supply" /* mm_miner -> core_miner: "1 <W>" strong, "0 138" */
+#define SH_TUNE_SUPPLY_FILE "/tmp/sh_supply" /* mm_miner -> core_miner: "1 <W>" strong, "0 140" */
 #endif
 /* ADR-0084 (Libor 27. 12.: "zvyšování výkonu chci po krocích ... určím si to sám"): the owner raises
  * the limit of the Boost of the search himself; only with the paid mode and a confirmed supply */
-#define SH_TUNE_LIMIT_MIN  138 /* the original adapter (ADR-0052), W */
+#define SH_TUNE_ORIG_W     139 /* ADR-0092, ADR-0093: the marks at 140 W: 141 / 143 / 138 */
+#define SH_TUNE_LIMIT_MIN  140 /* the original adapter, W; ADR-0093, before 138 (ADR-0052) */
 #define SH_TUNE_LIMIT_MAX  168 /* a step overshoots by 3-4 W and over 175 W the chips are cut */
 #define SH_TUNE_LIMIT_STEP 2
 #define SH_TUNE_KEY_LIMIT  "boost_w"
@@ -393,6 +395,8 @@ int sh_tune_guard_describe(int low, long long wait_unix, int st, long long now_u
 #define SH_TUNE_TOL_MAX      15
 #define SH_TUNE_TOL_HOLD     100 /* = SH_CT_HOLD, "chiptune-start-hold" */
 #define SH_TUNE_TOL_MORE     101 /* = SH_CT_MORE, "chiptune-start-more" */
+#define SH_TUNE_TOL_MORE_N   200 /* = SH_CT_MORE_N, + 1..10: "chiptune-start-more-<W>" (ADR-0094) */
+#define SH_TUNE_MORE_MAX     10  /* = SH_CT_ADD_MAX */
 typedef struct sh_tune_run {
     /* two halves of what was one int until 0.8.49: the kept state of a chip tuning has this in it */
     int16_t valid;

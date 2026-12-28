@@ -221,6 +221,15 @@ int sh_tune_parse_args(const char *args, sh_tune_req *out)
         out->a    = buf[15] == 'h' ? SH_TUNE_TOL_HOLD : SH_TUNE_TOL_MORE;
         return 0;
     }
+    if (!strncmp(buf, "chiptune-start-more-", 20)) { /* ADR-0094 */
+        char *end;
+        long  w = strtol(buf + 20, &end, 10);
+        if (buf[20] < '1' || buf[20] > '9' || *end || w > SH_TUNE_MORE_MAX)
+            return -1;
+        out->kind = SH_TUNE_CHIP_START;
+        out->a    = (int16_t)(SH_TUNE_TOL_MORE_N + w);
+        return 0;
+    }
     if (!strncmp(buf, "chiptune-start", 14)) { /* -<5..15>: tolerated errors in 0.1 % (ADR-0062) */
         long tol = 0;
         if (buf[14] == '-') {
@@ -417,6 +426,8 @@ int sh_tune_format(const sh_tune_req *r, char *buf, size_t cap)
             snprintf(buf, cap, "chiptune-start-hold");
         else if (r->a == SH_TUNE_TOL_MORE)
             snprintf(buf, cap, "chiptune-start-more");
+        else if (r->a > SH_TUNE_TOL_MORE_N)
+            snprintf(buf, cap, "chiptune-start-more-%d", r->a - SH_TUNE_TOL_MORE_N);
         else if (r->a)
             snprintf(buf, cap, "chiptune-start-%d", r->a);
         else

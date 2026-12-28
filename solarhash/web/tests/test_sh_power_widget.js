@@ -475,7 +475,7 @@ async function check(name, fn) {
         await check("second click: autotest-start; what it does now, the countdown, a stop button, Použít disabled", () => {
             const h = box();
             assert.deepEqual(nano.sent, ["autotest-start"]);
-            assert(/Hledám Boost – dorovnávám frekvenci pod strop 138 W a hranici chyb 400 MHz \/ 3704 mV, ventilátor 90 °C \(krok 1\). Zbývá asi 180 min./.test(h), h.slice(0, 400));
+            assert(/Hledám Boost – dorovnávám frekvenci pod strop 140 W a hranici chyb 400 MHz \/ 3704 mV, ventilátor 90 °C \(krok 1\). Zbývá asi 180 min./.test(h), h.slice(0, 400));
             assert(/id="shp-live">Do konce hledání asi 3:00:00\. Napětí: další krok na 3704 mV za 7 s.</.test(h), "krok 85: the time left every second");
             assert(/id="shp-bstop"/.test(h));
             assert(/data-use="438-3808-85" disabled/.test(h) || /teď Boost/.test(h));
@@ -705,13 +705,13 @@ async function check(name, fn) {
         w5.state.readAt = 0;
         await w5.refresh();
         await check("guard: Boost runs 6 MHz lower (420 MHz), said in words, not red", () =>
-            assert(/class="shp-chipwd">Hlídání příkonu: Boost jede o 6 MHz níž \(420 MHz\), aby nepřekročil pojistku 150 W\. Když bude rezerva, vrátí se sám\./.test(el5.innerHTML)));
+            assert(/class="shp-chipwd">Hlídání příkonu: Boost jede o 6 MHz níž \(420 MHz\), aby nepřekročil mez příkonu\. Když bude rezerva, vrátí se sám\./.test(el5.innerHTML)));
         nano.auto = "idle] CHIPS[ok] LOW[10 wait 9";
         w5.state.readAt = 0;
         await w5.refresh();
         await check("after a trip: comes back in 9 min, 10 MHz lower, in red; the main line says the same", () => {
-            assert(/class="shp-chipwd err">Pojistka 150 W vrátila Vysoký\. Boost se vrátí sám za 9:00, o 10 MHz níž \(416 MHz\)\./.test(el5.innerHTML));
-            assert(/id="shp-now">[^<]*Boost po zásahu pojistky 150 W čeká – vrátí se sám za 9:00/.test(el5.innerHTML));
+            assert(/class="shp-chipwd err">Pojistka příkonu vrátila Vysoký\. Boost se vrátí sám za 9:00, o 10 MHz níž \(416 MHz\)\./.test(el5.innerHTML));
+            assert(/id="shp-now">[^<]*Boost po zásahu pojistky příkonu čeká – vrátí se sám za 9:00/.test(el5.innerHTML));
             assert(!/profil se použije asi 2 min/.test(el5.innerHTML));
         });
         nano.auto = "idle] CHIPS[ok] LOW[20 stop";
@@ -937,6 +937,19 @@ async function check(name, fn) {
         h = await show("", {state: "done", phase: "done", why: 0, err: Array(12).fill(400)});
         assert(/Ladění čipů hotové\.</.test(h) && !/zůstaly nad/.test(h), "a plain end");
     });
+    await check("ADR-0091 (Libor 27. 12.): a new installation calibrates for 70 min, both pages say so", async () => {
+        assert.deepEqual([0, 10, 17, 45, 73, 80].map(P.caliLeft), [70, 55, 50, 30, 10, 5]);
+        const raw = require("fs").readFileSync(require("path").join(__dirname, "estats_all.fixture.json"), "utf8");
+        const E = (adj, bar) => { const x = JSON.parse(raw); Object.assign(x.STATS[0].MMID0Summary.Hashinfo, {ADJ: adj}, bar === undefined ? {} : {BAR: bar}); return x; };
+        assert.deepEqual([P.parseEstats(E(0, 17)).cali, P.parseEstats(E(1)).cali, P.parseEstats(E(2, 100)).cali], [17, null, null]);
+        for (const [only, lang, re] of [["power", "cs", /Trvá to asi 70 minut, zbývá asi 50 min\. .*Nevypínejte ho a nerestartujte/], ["chiptune", "cs", /zbývá asi 50 min/], ["power", "en", /about 70 minutes, about 50 min left/]]) {
+            const el = {className: "", innerHTML: "", addEventListener() {}};
+            const w = P.mount(el, {fetch, only, lang: () => lang, autoRefreshMs: 0, setTimeout: (f) => { setImmediate(f); return 0; }, now: () => ({getHours: () => 12})});
+            await w.refresh();
+            w.feed(E(0, 17)); assert(re.test(el.innerHTML), only + lang + el.innerHTML.slice(0, 900));
+            w.feed(E(1)); assert(!/70 min/.test(el.innerHTML), "calibrated: nothing");
+        }
+    });
     await check("ADR-0064: two kinds of tuning, the same hash rate first; what it does and what it brought", async () => {
         const show = async (auto, ct, lang) => {
             nano.auto = auto; nano.sent = [];
@@ -978,9 +991,24 @@ async function check(name, fn) {
         for (const lang of ["cs", "en"]) {
             p = await show("", null, lang); p.w.setKind("more");
             assert(/value="more" selected/.test(p.el.innerHTML) && !/shp-ctol/.test(p.el.innerHTML) && (lang === "cs" ? /Přidá TH\/s za cenu vyššího příkonu/ : /Adds TH\/s for more power/).test(p.el.innerHTML));
-            await p.w.chipStart(); assert((lang === "cs" ? /zvedne příkon\. Klepněte znovu/ : /raises the power\. Tap again/).test(p.el.innerHTML) && !nano.sent.length, "asks first");
-            await p.w.chipStart(); assert.deepEqual(nano.sent, ["chiptune-start-more"]);
+            await p.w.chipStart(); assert((lang === "cs" ? /nejvýš o 2 W, potrvá asi 20 až 60 minut\. Klepněte znovu/ : /by 2 W at most and takes about 20 to 60 minutes\. Tap again/).test(p.el.innerHTML) && !nano.sent.length, "asks first");
+            await p.w.chipStart(); assert.deepEqual(nano.sent, ["chiptune-start-more-2"]);
         }
+        /* ADR-0089 (Libor 27. 12. 19:00: "když zapnu víc TH/s, tak max o 2 W") */
+        p = await show("", {hold: 3, state: "done", phase: "done", kept: 1, why: 0, w0: 1385, w1: 1402, wlim: 1400, top: 1680});
+        assert(/Přidáno 1,7 W, teď 140,2 W\. Samo dál nepřidá\. Další watty přidáte tak, že vyberete kolik a ladění spustíte znovu\./.test(p.h) && /id="shp-cstart"[^>]*>Ladit čipy</.test(p.h) && /value="more" selected/.test(p.h) && !/Dál už to nejde/.test(p.h), p.h);
+        await p.w.chipStart(); assert(!nano.sent.length, "asks first"); await p.w.chipStart(); assert.deepEqual(nano.sent, ["chiptune-start-more-2"]);
+        /* ADR-0094 (Libor 28. 12. 8:23): the owner picks 1 to 10 W */
+        p = await show("", {hold: 3, state: "done", phase: "done", kept: 1, why: 0, w0: 1385, w1: 1430, wlim: 1430, top: 1720, add: 5});
+        assert.equal((p.h.match(/<select id="shp-cadd">.*?<\/select>/)[0].match(/<option/g) || []).length, 10);
+        assert(/<option value="5" selected>5 W</.test(p.h), "as the last time");
+        p.w.setAdd(11); p.w.setAdd(0); assert(/value="5" selected>5 W/.test(p.el.innerHTML), "only 1 to 10");
+        p.w.setAdd(7); assert(/<option value="7" selected>7 W</.test(p.el.innerHTML) && /\(teď 7 W\)/.test(p.el.innerHTML));
+        await p.w.chipStart(); assert(/nejvýš o 7 W/.test(p.el.innerHTML)); await p.w.chipStart(); assert.deepEqual(nano.sent, ["chiptune-start-more-7"]);
+        p.w.setKind("hold"); assert(!/shp-cadd/.test(p.el.innerHTML), "only for more TH/s");
+        p = await show("", {hold: 3, state: "done", phase: "done", kept: 0, why: 3, w0: 1390, w1: 1390, wlim: 1400, top: 1400}); assert(/skoro na mezi 140 W.*který potvrdíte na stránce Zdroj/.test(p.h), p.h);
+        p = await show("", {hold: 3, state: "done", phase: "done", kept: 1, why: 0, w0: 1660, w1: 1675, wlim: 1675, top: 1680}); assert(/Dál už to nejde, 168 W je nejvyšší mez\./.test(p.h));
+        p = await show("", {hold: 3, state: "done", phase: "done", kept: 0, why: 3, w0: 1402, w1: 1402, wlim: 1417, top: 1680}); assert(!/Přidáno/.test(p.h) && /Nic lepšího se nenašlo/.test(p.h) && !/skoro na mezi/.test(p.h), p.h);
         p = await show("", {state: "stopped", phase: "volt", why: 3}); assert(/zastaveno dřív, než něco přineslo/.test(p.h) && !/potvrzené změny zůstaly/.test(p.h));
         p = await show("chip", {state: "wait", phase: "volt"}, "en"); assert(/Trying 3834 mV, the profile has 3782 mV/.test(p.h));
     });

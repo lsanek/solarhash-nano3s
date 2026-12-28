@@ -89,7 +89,9 @@ static void test_085(void)
                     parses("chiptune-start-5", SH_TUNE_CHIP_START, 5, 0) &&
                     parses("chiptune-start-15", SH_TUNE_CHIP_START, 15, 0) &&
                     parses("chiptune-start-hold", SH_TUNE_CHIP_START, SH_TUNE_TOL_HOLD, 0) &&
-                    parses("chiptune-start-more", SH_TUNE_CHIP_START, SH_TUNE_TOL_MORE, 0),
+                    parses("chiptune-start-more", SH_TUNE_CHIP_START, SH_TUNE_TOL_MORE, 0) &&
+                    parses("chiptune-start-more-1", SH_TUNE_CHIP_START, SH_TUNE_TOL_MORE_N + 1, 0) &&
+                    parses("chiptune-start-more-10", SH_TUNE_CHIP_START, SH_TUNE_TOL_MORE_N + 10, 0),
             "chiptune-start with the tolerated errors");
     CHECK(parses("tuned-off-b1", SH_TUNE_TUNED, SH_TUNE_TUNED_OFF, 1) &&
                     parses("tuned-on-b1-5", SH_TUNE_TUNED, SH_TUNE_TUNED_ON, 81) &&
@@ -634,7 +636,7 @@ int main(void)
                         sh_tune_parse_args("limit-170", &sr) != 0 &&
                         sh_tune_parse_args("limit-", &sr) != 0 &&
                         sh_tune_parse_args("limit-150x", &sr) != 0,
-                "ADR-0084: limit-<138..168 by 2>");
+                "ADR-0084: limit-<140..168 by 2>");
         CHECK(sh_tune_parse_args("supply-strong", &sr) == 0 && sr.kind == SH_TUNE_SUPPLY &&
                         sr.a == 1 && sh_tune_format(&sr, b, sizeof b) == 0 &&
                         !strcmp(b, "supply-strong") &&

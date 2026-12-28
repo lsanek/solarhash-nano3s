@@ -56,14 +56,14 @@
                 warn: "VÝSTRAHA – červeně: něco vážného (pojistka vypnula Boost, čip na 105 °C, těžba stojí, chybí čip). Klikněte pro výstrahy.",
                 caut: "POZOR – oranžově: hlídání ubralo přes 10 MHz, čip s chybami nad 2,5 %, restart čipů, pool nebo slabá Wi-Fi. Klikněte pro výstrahy.",
                 ths: "Výkon těžby teď v TH/s (měření Nana).", mhz: "Průměrná skutečná frekvence 12 čipů teď (měří čipy). Mění se s režimem, Boostem, hlídáním příkonu i ručním laděním.",
-                w: "Příkon desky teď. Boost s hlídáním příkonu: Boost z hledání ubírá od 2 W nad svým stropem (stránka Zdroj, bez zvednutí 138 W), ruční profil od 148,5 W; pojistka 150 W. Profil „jen 105 °C“ nemá limit příkonu. Jinak nad 155 W varování a po 30 s restart Nana. Vždy: nad 175 W (3 měření za sebou) Canaan vypne napájení čipů.", tmax: "Nejteplejší čip. Ochrana čipů 105 °C.",
+                w: "Příkon desky teď. Originální zdroj: nad 140 W Nano samo ubírá. Silnější zdroj: Boost z hledání drží strop ze stránky Zdroj, jeho Laděný nejvýš 168 W, ruční profily hlídají jen teplotu 105 °C. Bez profilu nad 155 W varování a po 30 s restart Nana. Vždy: nad 175 W (3 měření za sebou) Canaan vypne napájení čipů.", tmax: "Nejteplejší čip. Ochrana čipů 105 °C.",
                 jth: "Účinnost teď: příkon desky / výkon těžby, v J/TH. Čím méně, tím lépe.",
                 err: "Průměrná chybovost všech čipů. Oranžově nad 2,5 %. Podrobnosti na stránce Čipy.",
                 rej: "Podíl výsledků, které pool odmítl.", modes: "Režim, ve kterém Nano teď jede. Klikněte pro přepnutí na stránce Výkon.",
                 logout: "Odhlásit z webu Nana.", lang: "Jazyk stránek",
                 vykon: "Výkon těžby teď, průměr od startu, frekvence, napětí společné větve čipů (mV) a účinnost J/TH. Klikněte: režimy, Boost, noční režim.",
                 teploty: "Nejteplejší čip, průměr čipů a otáčky ventilátoru. Klikněte: cíl teploty a otáčky.",
-                zdroj: "Budík: napětí adaptéru – zelená 27–30 V, oranžová 12–27 V, červená 12 V a méně. Sloupec: příkon desky – zelená do 138 W, oranžová 139–150 W, červená nad 150 W. Pod tím hlídání (Boost z hledání 140 a 142 W, ruční profil 148,5 a 150 W) nebo ochrana 155 W (30 s, pak restart Nana). Klikněte: hlídání a pojistky.",
+                zdroj: "Budík: napětí adaptéru – zelená 27–30 V, oranžová 12–27 V, červená 12 V a méně. Sloupec: příkon desky – zelená do 140 W, oranžová 141–150 W, červená nad 150 W. Pod tím hlídání (kdy Nano ubírá) nebo ochrana 155 W (30 s, pak restart Nana). Klikněte: hlídání a pojistky.",
                 cipy: "Teplota každého z 12 čipů; oranžově čip od 99 °C nebo s chybami nad 2,5 %. Klikněte: výkon po čipech a ruční ladění.",
                 sit: "Wi-Fi: síla signálu, kvalita spojení a IP adresa Nana. Klikněte: MAC adresa, restart Wi-Fi.",
                 pool: "Pool, kam Nano těží: zkrácený název, podíl výkonu, nejlepší výsledek, přijato, odmítnuto a odezva. Klikněte: seznam poolů a statistiky.",
@@ -92,7 +92,7 @@
                 l: {pool: "Pool odpovídá a přijímá práci.", wifi: "Signál Wi-Fi aspoň 30 %.", chips: "Všech 12 čipů těží.",
                     boost: "Běží Boost (uložený bod).", guard: "Hlídání příkonu Boostu; číslo = o kolik MHz teď jede níž.",
                     fan: "Ventilátor řídí automatika (ne pevné otáčky).", night: "Noční režim zapnutý (od–do).",
-                    chipErr: "Některý čip má chyby nad 2,5 %.", fuse: "Pojistka 150 W vypnula nebo odložila Boost.",
+                    chipErr: "Některý čip má chyby nad 2,5 %.", fuse: "Pojistka příkonu vypnula nebo odložila Boost.",
                     standby: "Nano je v pohotovosti: netěží, je v síti.", search: "Běží Najít Boost nebo Použít.",
                     wifiReset: "Dnes se restartoval Wi-Fi adaptér (výpadek Wi-Fi)."}
             },
@@ -118,12 +118,12 @@
             ald: {pover: "Příkon je nad 155 W. Do 30 s ho snižte (Boost nebo profil), jinak se Nano restartuje.",
                 plast: "Nano se samo restartovalo kvůli příkonu nad 155 W. Snižte profil nebo Boost (stránka Výkon nebo Čipy).",
                 "fuse-stop": "Nejteplejší čip třikrát dosáhl 105 °C, Nano proto profil dál nenasazuje. Přidejte ventilátor nebo uberte a profil zapněte znovu.",
-                "fuse-wait": "Příkon byl nad 150 W, Nano vrátilo tovární nastavení. Boost se vrátí sám o 4 MHz níž.",
+                "fuse-wait": "Příkon byl nad pojistkou, Nano vrátilo tovární nastavení. Boost se vrátí sám o 4 MHz níž.",
                 hot: "Nejteplejší čip dosáhl 105 °C, Nano vrátilo tovární nastavení. Přidejte ventilátor nebo uberte frekvenci.",
                 stopped: "Nano netěží (není to Pohotovost). Zkontrolujte pool a Wi-Fi, případně Nano restartujte.",
                 chips: "Některý čip se nerozběhl. Hlídač čipů sám restartuje těžbu; když to nepomůže, odpojte Nano na 10 s.",
                 gave: "Ani 3 restarty těžby nepomohly. Odpojte Nano ze zásuvky na 10 s.",
-                low: "Hlídání příkonu ubralo frekvenci, aby příkon nepřekročil 150 W. Bod profilu je na tento zdroj vysoko.",
+                low: "Hlídání příkonu ubralo frekvenci, aby příkon nepřekročil mez (stránka Zdroj). Bod profilu je na tento zdroj vysoko.",
                 err: "Čip počítá s chybami. Na stránce Čipy mu uberte 2–4 MHz a po 5 min zkontrolujte chyby.",
                 restart: "Čip přestal dávat výsledky, hlídač restartoval těžbu. Když se to opakuje, uberte čipu frekvenci.",
                 pool: "Pool neodpovídá nebo odmítá spojení. Zkontrolujte pool na stránce Síť a pool.",
@@ -131,7 +131,7 @@
                 wifiReset: "Dnes vypadla Wi-Fi a Nano restartovalo Wi-Fi adaptér ({n}×). Když se to opakuje, zkontrolujte signál."},
             lampLit: "Kontrolka {l} svítí",
             al: {
-                fuseStop: "Profil stojí: čip měl třikrát 105 °C", reapply: "NASADIT ZNOVU", reapplied: "Profil se nasadí do 10 s.", fuseWait: "Pojistka 150 W – Boost se vrátí za {t}",
+                fuseStop: "Profil stojí: čip měl třikrát 105 °C", reapply: "NASADIT ZNOVU", reapplied: "Profil se nasadí do 10 s.", fuseWait: "Pojistka příkonu – Boost se vrátí za {t}",
                 hot: "Čip {c} má {t} °C (ochrana 105 °C)", stopped: "Těžba stojí", chips: "V práci jen {n} z 12 čipů",
                 low: "Hlídání ubralo {n} MHz", chipErr: "Čip {c} má {e} % chyb", chipRestart: "Hlídač restartoval těžbu (čip {c})",
                 chipGave: "Čip {c} nedává výsledky ani po 3 restartech", pool: "Pool neodpovídá", wifi: "Slabý signál Wi-Fi ({q} %)",
@@ -142,7 +142,7 @@
                 plastLink: "Nastavit výkon"},
             vy: {warnT: "VÝSTRAHA – rozsvítí se červeně", cautT: "POZOR – rozsvítí se oranžově", now: "TEĎ SVÍTÍ",
                 none: "Nic nesvítí – vše v pořádku.", ack: "POTVRDIT", acked: "Potvrzeno – kontrolka zhasne, dokud se neobjeví něco nového.",
-                rulesW: ["Pojistka 150 W odložila Boost", "Profil stojí: čip měl třikrát 105 °C", "Příkon nad 155 W – odpočet 30 s do restartu", "Nano se za posledních 24 h restartovalo kvůli příkonu nad 155 W", "Čip na 105 °C a víc", "Těžba stojí", "Méně než 12 čipů v práci", "Čip nedává výsledky ani po 3 restartech"],
+                rulesW: ["Pojistka příkonu odložila Boost", "Profil stojí: čip měl třikrát 105 °C", "Příkon nad 155 W – odpočet 30 s do restartu", "Nano se za posledních 24 h restartovalo kvůli příkonu nad 155 W", "Čip na 105 °C a víc", "Těžba stojí", "Méně než 12 čipů v práci", "Čip nedává výsledky ani po 3 restartech"],
                 rulesC: ["Hlídání příkonu ubralo víc než 10 MHz", "Čip s chybami nad 2,5 %", "Hlídač restartoval těžbu kvůli čipu", "Pool neodpovídá", "Signál Wi-Fi pod 30 %"],
                 log: "ZÁZNAM UDÁLOSTÍ", logNone: "Žádné události.", chipN: "čip {c}",
                 fewer: "méně než 12 čipů", enumN: "při startu nalezeno {n} čipů", crcN: "čip {c}: {n}× chyba spojení", riN: "čip {c}: chyba registru"},
@@ -151,14 +151,14 @@
             hd: {start: "Nano naběhlo.", unclean: "Nano skončilo bez řádného vypnutí (výpadek proudu, pád nebo aktualizace).",
                 chip: "Hlídač restartoval těžbu, protože čip nedával výsledky.", gave: "Ani 3 restarty nepomohly.",
                 wifi: "Wi-Fi vypadla a Nano restartovalo jen Wi-Fi adaptér.", boot: "Nano opravilo chybu při startu.",
-                safety: "Příkon nad 150 W nebo čip nad 105 °C – vrátilo se tovární nastavení; příkon 30 s nad 155 W – restart Nana."},
+                safety: "Příkon nad pojistkou nebo čip nad 105 °C – vrátilo se tovární nastavení; příkon 30 s nad 155 W – restart Nana."},
             te: {now: "TEĎ", hot: "NEJTEPLEJŠÍ ČIP", avg: "PRŮMĚR ČIPŮ", board: "DESKA", fan: "VENTILÁTOR", set: "VENTILÁTOR – NASTAVENÍ",
                 target: "Cíl teploty", targetHint: "Ventilátor drží nejteplejší čip na cíli. Vyšší cíl = tišší a víc tepla.",
                 duty: "Otáčky", auto: "Automaticky", fixed: "Pevně {p} %", save: "ULOŽIT", prot: "OCHRANY",
                 /* krok 78 (Libor 18. 12.): here only Použít; the profile on the Čipy page keeps the fan */
                 use: "POUŽÍT", useFor: "Platí pro režim, který běží ({m}), do restartu Nana nebo do změny profilu či režimu. Natrvalo ho uloží profil na stránce Čipy (Ruční → Uložit).",
                 useNow: "Teď použito: {f} – nastaveno Použít nebo profilem.", useDone: "Použito pro režim {m}.",
-                pr: [["Ochrana čipů", "105 °C → tovární nastavení"], ["Zastavení těžby", "113 °C"], ["Pojistka příkonu", "150 W / 10 s"]],
+                pr: [["Ochrana čipů", "105 °C → tovární nastavení"], ["Zastavení těžby", "113 °C"], ["Pojistka příkonu", "150 W / 10 s, se stropem nad 140 W 172 W"]],
                 chips: "TEPLOTY ČIPŮ", def: "výchozí ({t} °C)"},
             ci: {title: "Čipy", sub: "Skutečná data z Nana, každých 10 s.", auto: "Automatika", manual: "Ruční",
                 total: "Celkový výkon", power: "Příkon", eff: "Účinnost", hot: "Nejteplejší čip", fan: "Ventilátor",
@@ -184,7 +184,7 @@
                 pUsedOther: "Profil {n} je aktivní pro režim {m}; nasadí se, až ten režim poběží.",
                 autoT: "AUTOMATICKÉ – NEJLEPŠÍ VÝSLEDKY NAJÍT BOOST", autoName: "Automatický {n}",
                 autoNone: "Zatím žádné výsledky – spusťte Najít Boost na stránce Výkon.",
-                autoOld: "Laděné z dřívějšího hledání:", autoTunAfter: "zapne se, až tento bod dáte tlačítkem POUŽÍT", autoKeep: "ULOŽIT DO PROFILŮ", tAutoKeep: "Uloží to, co teď běží (bod hledání i posuny čipů), do volného místa mezi vašimi profily Boostu, s hlídáním příkonu.", autoKept: "Automatický {n} laděný",
+                autoOld: "Laděné z dřívějšího hledání:", autoTunAfter: "zapne se, až tento bod dáte tlačítkem POUŽÍT", autoKeep: "ULOŽIT DO PROFILŮ", tAutoKeep: "Uloží to, co teď běží (bod hledání i posuny čipů), do volného místa mezi vašimi profily Boostu.", autoKept: "Automatický {n} laděný",
                 autoTunDone: {ton: "Laděný zapnutý.", toff: "Laděný vypnutý.", tdrop: "Laděný smazaný."},
                 autoNeedHigh: "Použít jde jen v režimu Vysoký nebo Boost, když Nano těží a neběží hledání.",
                 runLow: "{f} MHz, o {d} níž kvůli příkonu", autoMhz: "čipy {r} MHz (nastaveno {f})", autoNow: "Teď opravdu: čipy {r} MHz, {t} TH/s, {w} W, {j} J/TH. Hodnoty nahoře jsou z hledání.", autoJob: "Běží hledání, Použít nebo ladění čipů. Průběh je fialově nad tímto seznamem.",
@@ -211,7 +211,7 @@
                 rampW: "Napětí je na {n} mV (cíl {t} mV), příkon {w} W. Další krok přijde, až se čipy ustálí, nejpozději za 1,5 minuty.",
                 rampF: "Napětí zůstává na {n} mV (cíl {t} mV), nejdřív se srovnává frekvence čipů.",
                 warnT: "POZOR – HLÍDÁ SE JEN TEPLOTA",
-                warn: "Ruční ladění a ruční profily hlídají jen teplotu 105 °C, žádný limit příkonu ani restart při 155 W. Nahoru jdou po krocích; od 147 W čeká každý krok napětí 1,5 minuty, až se čipy ustálí, aby příkon nevyskočil. Nad 175 W 3× za sebou Canaan vypne napájení čipů a pomůže jen vytáhnout a zapojit napájení.",
+                warn: "Se silnějším zdrojem hlídají ruční ladění a ruční profily jen teplotu 105 °C, žádný limit příkonu ani restart při 155 W. S originálním zdrojem Nano nad 140 W samo ubírá. Nahoru jdou po krocích; od 147 W čeká každý krok napětí 1,5 minuty, až se čipy ustálí, aby příkon nevyskočil. Nad 175 W 3× za sebou Canaan vypne napájení čipů a pomůže jen vytáhnout a zapojit napájení.",
                 profT: "PROFILY BOOSTU", empty: "prázdný", running: "AKTIVNÍ", editing: "UPRAVUJETE", offN: "posuny {n} čipů", offNone: "bez posunů",
                 srcHead: "Běží zkouška zdroje. Žádný profil teď neběží, nasadí se sám po ní, asi za {t} min.", tagAfter: "PO ZKOUŠCE", tSrc: "Počkejte, až skončí zkouška zdroje.",
                 tunLater: "Uloženo: po zkoušce zdroje poběží {p}.", tunSaved2: "Uloženo pro profil {n}.",
@@ -229,7 +229,7 @@
                 tTunEdit: "Nahraje laděné MHz a napětí do ručního ladění. Pak uložte do laděného, nebo jako nový profil.",
                 tTunSave: "Uloží MHz čipů a napětí do laděného. Ventilátor a původní profil nemění.", tTunOn: "Profil poběží s laděnými čipy.",
                 tTunOff: "Profil poběží tak, jak byl uložený. Laděný zůstane a jde znovu zapnout.", tTunDrop: "Smaže jen laděný, původní profil zůstane. Klikněte dvakrát.",
-                onlyT: "jen 105 °C", withG: "s hlídáním příkonu", searchBoost: "Boost z hledání: {f} MHz, {v} mV, hlídání od {g} W.",
+                onlyT: "jen 105 °C", withG: "s hlídáním příkonu", withO: "nejvýš 140 W", searchBoost: "Boost z hledání: {f} MHz, {v} mV, hlídání od {g} W.",
                 pUse: "POUŽÍT", pEdit: "UPRAVIT", pRen: "PŘEJMENOVAT", pDrop: "SMAZAT", pDropSure: "OPRAVDU SMAZAT", pRenOk: "ULOŽIT JMÉNO", cancel: "ZRUŠIT",
                 name: "Jméno profilu", saveNew: "ULOŽIT JAKO NOVÝ PROFIL", saveTo: "ULOŽIT DO PROFILU {n}", saveAsNew: "ULOŽIT JAKO NOVÝ",
                 editHead: "Upravujete profil {n} – {name}. Změňte napětí nebo posuny, Použít, a pak uložte.",
@@ -256,7 +256,7 @@
                     "Čipy jsou zapojené za sebou: čip s vyšší frekvencí má o pár mV nižší napětí, ostatním trochu stoupne. Roste příkon desky i teplota sousedů.",
                     "Čip s napětím o 15 mV a víc pod průměrem je přetažený: uberte mu MHz a napětí se mu vrátí. Cíl je vyrovnané napětí čipů a chyby pod 2,5 %.",
                     "TH/s a chyby měří čip sám v oknech; stránka ukazuje poslední celé okno. Okno, ve kterém změna přišla, je smíšené, čisté je až to další – proto první jasná reakce za 1–2 min. Odpočet je nad čipy.",
-                    "Při ručním ladění se hlídá jen teplota 105 °C (pak tovární nastavení a asi za 2 min zase uložený profil režimu); příkon si hlídáte sami.",
+                    "Při ručním ladění se hlídá jen teplota 105 °C (pak tovární nastavení a asi za 2 min zase uložený profil režimu); příkon si hlídáte sami, jen s originálním zdrojem Nano nad 140 W samo ubere frekvenci.",
                     "Neuložené nastavení se po 15 min samo vrátí na uložený profil režimu. Natrvalo ho zapíše Uložit jako nový profil (nebo Uložit do profilu).",
                     "Měňte po 2–4 MHz, po každé změně počkejte 5 min a zkontrolujte chyby čipu (pod 2,5 %) a příkon (pod 175 W).",
                     /* 0.8.5 (Libor 11. 12. 17:14: "přidám všem 2 MHz – zvedne se napětí? výkon se moc nemění") */
@@ -304,22 +304,22 @@
             zd: {now: "TEĎ", vin: "VSTUPNÍ NAPĚTÍ", pw: "PŘÍKON", cur: "PROUD", ad: "ADAPTÉR", guard: "HLÍDÁNÍ PŘÍKONU",
                 adSub: "W (28 V × 5 A)",
                 onNow: "Teď platí", onG: "hlídání Boostu", onT: "jen 105 °C + Canaan", onOrig: "originální zdroj, nejvýš asi 140 W",
-                grO: [["Platí pro", "všechny profily"], ["Ubírá", "od 140 W · nad 142 W hned · zpět pod 137 W"], ["Hned", "o 4 MHz níž po 3 s"], ["Nejvýš", "120 MHz pod bodem"]],
-                gr: [["Platí pro", "Boost s hlídáním"], ["Boost z hledání", "od {a} W · nad {b} W hned · zpět pod {c} W"], ["Ruční profil", "od 148,5 W · nad 150 W hned · zpět pod 147 W"], ["Hned", "o 4 MHz níž po 3 s"], ["Nejvýš", "20 MHz pod bodem"]],
+                grO: [["Platí pro", "všechny profily i ruční ladění"], ["Ubírá", "nad 140 W · nad 143 W hned · zpět pod 139 W"], ["Hned", "o 4 MHz níž po 3 s"], ["Nejvýš", "120 MHz pod bodem"]],
+                gr: [["Platí pro", "Boost s hlídáním"], ["Boost z hledání", "od {a} W · nad {b} W hned · zpět pod {c} W"], ["Ruční profily", "jen teplota 105 °C"], ["Hned", "o 4 MHz níž po 3 s"], ["Nejvýš", "20 MHz pod bodem"]],
                 lowNow: "−{n} MHz", lowNone: "na bodu", now2: "Teď", fuse: "POJISTKY",
-                fr: [["Pojistka Boostu", "150 W 10 s · 165 W hned"], ["Ochrana 155 W (ne u „jen 105 °C“)", "30 s, pak restart Nana"], ["Canaan (vždy)", "3× nad 175 W"], ["Pokles vstupu", "o 500 mV na 3 s"]],
+                fr: [["Pojistka Boostu", "{f} W 10 s · {h} W hned"], ["Ochrana 155 W (jen bez profilu a do stropu 140 W)", "30 s, pak restart Nana"], ["Canaan (vždy)", "3× nad 175 W"], ["Pokles vstupu", "o 500 mV na 3 s"]],
                 frFree: [["Pojistka Boostu", "150 W 10 s"], ["Ochrana výrobce", "3× nad 155 W vypne čipy"], ["Pokles vstupu", "o 500 mV na 3 s"]],
-                su: {t: "JAK SILNÝ MÁTE ZDROJ", isOrig: "Nastaveno: originální zdroj 140 W. Profily i ladění čipů jedou nejvýš kolem 140 W.",
-                    isStrong: "Potvrzeno: silnější zdroj než originální. Ladění čipů smí zvyšovat příkon do 172 W, profily „jen 105 °C“ nemají mez příkonu. Nad 175 W Nano vypne čipy.",
+                su: {t: "JAK SILNÝ MÁTE ZDROJ", isOrig: "Nastaveno: originální zdroj 140 W. Víc než 140 W nejde: když příkon přeleze, Nano samo ubere frekvenci, u profilů i při ručním ladění.",
+                    isStrong: "Potvrzeno: silnější zdroj než originální. Hledání Boostu a ladění čipů jdou nejvýš na váš strop (níž na stránce), „Víc TH/s“ přidá na jedno spuštění nejvýš tolik, kolik vyberete (1 až 10 W), ruční profily nemají mez příkonu, hlídá se u nich jen teplota 105 °C. Nad 175 W Nano vypne čipy.",
                     warn: "Pozor na konektor: USB-C konektor i kabel jsou stavěné na 5 A, při 28 V je to 140 W. Při 175 W jimi teče 6,3 A. Nad 140 W jsou přetížené, hřejí se a můžou se poškodit nebo způsobit požár. Kontrolujte, jestli konektor nepálí.",
                     sure: "Opravdu máte silnější zdroj a berete přetížení USB-C konektoru na sebe? Originální zdroj se nad 140 W může vypínat.",
                     toStrong: "MÁM SILNĚJŠÍ ZDROJ NEŽ ORIGINÁLNÍ", yes: "ANO, POTVRZUJI", no: "ZRUŠIT", toOrig: "ZPĚT NA ORIGINÁLNÍ ZDROJ 140 W",
                     setStrong: "Potvrzeno. Profily smí nad 140 W.", setOrig: "Nastaveno na 140 W. Běžící profil sjede níž během několika minut.",
-                    limT: "STROP BOOSTU Z HLEDÁNÍ", limNow: "Teď platí", limNew: "Nově", limFree: "Zvednout nad 138 W jde jen v placené verzi.",
-                    limHow: "Kolik wattů smí Boost z hledání a jeho ladění čipů brát. Samo se nic nezvedne: strop posouváte po 2 W od 138 do 168 W a platí až po uložení.",
-                    limUp: "Vyšší strop použije až nové hledání Boostu. To, co teď běží, zůstane na svém bodu.", limDown: "Nižší strop platí hned, běžící Boost na něj sjede během několika minut.",
+                    limT: "STROP PŘÍKONU", limNow: "Teď platí", limNew: "Nově", limFree: "Zvednout nad 140 W jde jen v placené verzi.",
+                    limHow: "Kolik wattů smí brát hledání Boostu a ladění čipů. Ladění „Víc TH/s“ a Laděný Boost se jím neřídí: přidá na jedno spuštění nejvýš tolik, kolik vyberete (1 až 10 W). Samo se nic nezvedne: strop posouváte po 2 W od 140 do 168 W a platí až po uložení.",
+                    limUp: "Vyšší strop použije až nové hledání Boostu nebo ladění čipů. To, co teď běží, zůstane na svém bodu.", limDown: "Nižší strop platí hned: Boost z hledání na něj sjede během několika minut. Profil, který už jede výš, sám níž nejde.",
                     limTop: "Výš než 168 W nejde: po každém kroku příkon na chvíli vyskočí o 3 až 4 W a nad 175 W Nano čipy vypne.",
-                    limMinus: "− 2 W", limPlus: "+ 2 W", limSave: "ULOŽIT STROP {w} W", limSaved: "Strop Boostu z hledání je {w} W."},
+                    limMinus: "− 2 W", limPlus: "+ 2 W", limSave: "ULOŽIT STROP {w} W", limSaved: "Strop příkonu je {w} W."},
                 tripsToday: "Zásahy dnes"},
             /* 0.8.18 krok 92 (ADR-0050): the Wi-Fi change with the way back */
             wn: {ssid: "Název sítě (SSID)", pass: "Heslo (prázdné = otevřená síť)", join: "PŘIPOJIT K NOVÉ SÍTI",
@@ -448,11 +448,12 @@
             ap: {title: "APLIKACE V TELEFONU", on: "OVLÁDÁNÍ ZAPNUTO", off: "OVLÁDÁNÍ VYPNUTO",
                 note: "Když je zapnuto, Nano jde ovládat z aplikace Avalon: režim, světlo, pohotovost a restart. Příkazy pak bez hesla přijme od každého zařízení ve vaší síti, stejně jako původní firmware. Pooly, Boost a profily se mění jen tady.",
                 seen: "Odmítnuté příkazy z vaší sítě od zapnutí Nana: {l}.",
-                aT: "AKTIVACE", aWhy: "Nano teď není aktivované, proto aplikace neukáže režimy a světlo. Aktivaci smazala instalace nového firmwaru. Vrátí se ze zálohy, kterou jste před instalací udělali: soubor Nano3S-puvodni.bin ve složce zaloha.",
+                aT: "AKTIVACE", aWhy: "Nano teď není aktivované, proto aplikace neukáže režimy a světlo. Aktivaci smazala instalace nového firmwaru nebo tovární nastavení. Zapněte ji sami, zálohu k tomu nepotřebujete.",
+                aSelf: "ZAPNOUT AKTIVACI", aSet: "Zapisuji aktivaci do Nana…", aFail: "Nano aktivaci nezapsalo. Zkuste to znovu.",
                 aPick: "VYBRAT ZÁLOHU", aRun: "Hledám aktivaci v záloze: {p} %, uplynulo {t}", aSend: "Aktivace nalezena, zapisuji ji do Nana…",
                 aNone: "V tomhle souboru aktivace není. Vyberte zálohu udělanou před instalací, kdy Nano ještě fungovalo s aplikací.",
-                aBad: "Soubor se nepodařilo přečíst.", aOk: "Aktivace je zpátky. Zavřete aplikaci v telefonu a znovu ji otevřete.",
-                aNote: "Soubor zůstane ve vašem počítači. Stránka ho jen prohledá a nikam ho neposílá."},
+                aBad: "Soubor se nepodařilo přečíst.", aOk: "Aktivace je zapnutá. Zavřete aplikaci v telefonu a znovu ji otevřete.",
+                aNote: "Druhá možnost je vrátit ji ze zálohy udělané před instalací: Nano3S-puvodni.bin ve složce zaloha. Soubor zůstane ve vašem počítači, stránka ho jen prohledá a nikam ho neposílá."},
             fp: {t: "NEJDŘÍV ZMĚŇTE HESLO", why: "Nano má ještě heslo z výroby. Dokud ho nezměníte, může ho ovládat kdokoli ve vaší síti a přesměrovat těžbu na svou peněženku. Kokpit se otevře hned po změně.",
                 keep: "Heslo si zapište. Zapomenuté heslo zruší jen tovární obnova: 5 sekund držet tlačítko v dírce. Smaže i Wi-Fi a pooly.",
                 same: "Heslo z výroby nestačí, zvolte jiné."},
@@ -506,14 +507,14 @@
                 warn: "MASTER WARN – red: something serious (fuse stopped the Boost, chip at 105 °C, mining stopped, chip missing). Click for alerts.",
                 caut: "MASTER CAUT – amber: the guard took over 10 MHz, chip errors over 2.5 %, chip restart, pool or weak Wi-Fi. Click for alerts.",
                 ths: "Hashrate now in TH/s (measured by the Nano).", mhz: "Average real frequency of the 12 chips now (measured by the chips). It follows the mode, the Boost, the power guard and manual tuning.",
-                w: "Board power now. Boost with the power guard: the Boost of the search lowers from 2 W over its limit (Supply page, 138 W unless raised), a manual profile from 148.5 W; fuse 150 W. An “only 105 °C” profile has no power limit. Otherwise over 155 W a warning and a Nano restart after 30 s. Always: over 175 W (3 readings in a row) Canaan switches the chip power off.", tmax: "Hottest chip. Chip protection 105 °C.",
+                w: "Board power now. Original supply: over 140 W the Nano lowers by itself. Stronger supply: the Boost of the search keeps the limit of the Supply page, its tuned one 168 W at most, manual profiles watch only the 105 °C temperature. Without a profile over 155 W a warning and a Nano restart after 30 s. Always: over 175 W (3 readings in a row) Canaan switches the chip power off.", tmax: "Hottest chip. Chip protection 105 °C.",
                 jth: "Efficiency now: board power / hashrate, in J/TH. Lower is better.",
                 err: "Average error rate of all chips. Amber over 2.5 %. Details on the Chips page.",
                 rej: "Share of shares the pool rejected.", modes: "Mode the Nano runs in. Click to switch on the Power page.",
                 logout: "Log out of the Nano web.", lang: "Page language",
                 vykon: "Hashrate now, average since start, frequency, common chip rail voltage (mV) and J/TH efficiency. Click: modes, Boost, night mode.",
                 teploty: "Hottest chip, chip average and fan speed. Click: temperature target and fan speed.",
-                zdroj: "Dial: the adapter voltage – green 27–30 V, amber 12–27 V, red 12 V and less. Bar: the board power – green up to 138 W, amber 139–150 W, red over 150 W. Below: the guard (Boost of the search 140 and 142 W, manual profile 148.5 and 150 W) or the 155 W protection (30 s, then a Nano restart). Click: guard and fuses.",
+                zdroj: "Dial: the adapter voltage – green 27–30 V, amber 12–27 V, red 12 V and less. Bar: the board power – green up to 140 W, amber 141–150 W, red over 150 W. Below: the guard (when the Nano lowers) or the 155 W protection (30 s, then a Nano restart). Click: guard and fuses.",
                 cipy: "Temperature of each of the 12 chips; amber from 99 °C or with errors over 2.5 %. Click: per chip and manual tuning.",
                 sit: "Wi-Fi: signal strength, link quality and the Nano's IP address. Click: MAC address, Wi-Fi restart.",
                 pool: "The pool the Nano mines on: short name, share of the hashrate, best share, accepted, rejected and response time. Click: pool list and statistics.",
@@ -542,7 +543,7 @@
                 l: {pool: "The pool answers and takes work.", wifi: "Wi-Fi signal at least 30 %.", chips: "All 12 chips mine.",
                     boost: "Boost runs (stored point).", guard: "Boost power guard; the number = how many MHz lower it runs now.",
                     fan: "The fan runs on automatic (not a fixed speed).", night: "Night mode on (from–to).",
-                    chipErr: "A chip has errors over 2.5 %.", fuse: "The 150 W fuse stopped or postponed the Boost.",
+                    chipErr: "A chip has errors over 2.5 %.", fuse: "The power fuse stopped or postponed the Boost.",
                     standby: "The Nano is on standby: not mining, still online.", search: "Find Boost or Use is running.",
                     wifiReset: "The Wi-Fi adapter restarted today (Wi-Fi outage)."}
             },
@@ -567,12 +568,12 @@
             ald: {pover: "The power is over 155 W. Lower it within 30 s (Boost or profile), or the Nano restarts.",
                 plast: "The Nano restarted by itself for power over 155 W. Lower the profile or the Boost (Power or Chips page).",
                 "fuse-stop": "The hottest chip reached 105 °C three times, so the profile is not applied any more. More fan or a lower profile, then switch it on again.",
-                "fuse-wait": "The power was over 150 W, the Nano went back to the factory settings. The Boost comes back by itself 4 MHz lower.",
+                "fuse-wait": "The power was over the fuse, the Nano went back to the factory settings. The Boost comes back by itself 4 MHz lower.",
                 hot: "The hottest chip reached 105 °C, the Nano went back to the factory settings. Raise the fan or lower the frequency.",
                 stopped: "The Nano does not mine (it is not Standby). Check the pool and the Wi-Fi, or restart the Nano.",
                 chips: "A chip did not start. The chip watchdog restarts mining by itself; if that does not help, unplug the Nano for 10 s.",
                 gave: "Even 3 restarts of mining did not help. Unplug the Nano for 10 s.",
-                low: "The power guard took frequency so the power stays under 150 W. The profile's point is high for this power supply.",
+                low: "The power guard took frequency so the power stays under the limit (Supply page). The profile's point is high for this power supply.",
                 err: "The chip computes with errors. On the Chips page take 2–4 MHz from it and check the errors after 5 min.",
                 restart: "A chip stopped giving results, the watchdog restarted mining. If it repeats, lower that chip's frequency.",
                 pool: "The pool does not answer or refuses the connection. Check the pool on the Network and pool page.",
@@ -580,7 +581,7 @@
                 wifiReset: "The Wi-Fi dropped today and the Nano restarted the Wi-Fi adapter ({n}×). If it repeats, check the signal."},
             lampLit: "Light {l} is lit",
             al: {
-                fuseStop: "The profile stopped: a chip had 105 °C three times", reapply: "APPLY AGAIN", reapplied: "The profile is applied within 10 s.", fuseWait: "150 W fuse – the Boost returns in {t}",
+                fuseStop: "The profile stopped: a chip had 105 °C three times", reapply: "APPLY AGAIN", reapplied: "The profile is applied within 10 s.", fuseWait: "Power fuse – the Boost returns in {t}",
                 hot: "Chip {c} is at {t} °C (protection 105 °C)", stopped: "Mining stopped", chips: "Only {n} of 12 chips working",
                 low: "The guard took {n} MHz", chipErr: "Chip {c} has {e} % errors", chipRestart: "The watchdog restarted mining (chip {c})",
                 chipGave: "Chip {c} gives no results even after 3 restarts", pool: "The pool does not answer", wifi: "Weak Wi-Fi signal ({q} %)",
@@ -590,7 +591,7 @@
                 plastLink: "Set the power"},
             vy: {warnT: "MASTER WARN – lights red", cautT: "MASTER CAUT – lights amber", now: "LIT NOW",
                 none: "Nothing lit – all fine.", ack: "ACKNOWLEDGE", acked: "Acknowledged – the light goes out until something new happens.",
-                rulesW: ["The 150 W fuse postponed the Boost", "The profile stopped: a chip had 105 °C three times", "Power over 155 W – 30 s countdown to a restart", "The Nano restarted in the last 24 h for power over 155 W", "A chip at 105 °C or more", "Mining stopped", "Fewer than 12 chips working", "A chip gives no results even after 3 restarts"],
+                rulesW: ["The power fuse postponed the Boost", "The profile stopped: a chip had 105 °C three times", "Power over 155 W – 30 s countdown to a restart", "The Nano restarted in the last 24 h for power over 155 W", "A chip at 105 °C or more", "Mining stopped", "Fewer than 12 chips working", "A chip gives no results even after 3 restarts"],
                 rulesC: ["The power guard took more than 10 MHz", "A chip with errors over 2.5 %", "The watchdog restarted mining for a chip", "The pool does not answer", "Wi-Fi signal under 30 %"],
                 log: "EVENT LOG", logNone: "No events.", chipN: "chip {c}",
                 fewer: "fewer than 12 chips", enumN: "{n} chips found at the start", crcN: "chip {c}: {n} link errors", riN: "chip {c}: register error"},
@@ -599,13 +600,13 @@
             hd: {start: "The Nano started.", unclean: "The Nano ended without a proper shutdown (power cut, crash or update).",
                 chip: "The watchdog restarted mining because a chip gave no results.", gave: "Even 3 restarts did not help.",
                 wifi: "Wi-Fi dropped and the Nano restarted only the Wi-Fi adapter.", boot: "The Nano repaired a start error.",
-                safety: "Power over 150 W or a chip over 105 °C – back to factory settings; power over 155 W for 30 s – Nano restart."},
+                safety: "Power over the fuse or a chip over 105 °C – back to factory settings; power over 155 W for 30 s – Nano restart."},
             te: {now: "NOW", hot: "HOTTEST CHIP", avg: "CHIP AVERAGE", board: "BOARD", fan: "FAN", set: "FAN – SETTINGS",
                 target: "Temperature target", targetHint: "The fan holds the hottest chip at the target. A higher target = quieter and more heat.",
                 duty: "Speed", auto: "Automatic", fixed: "Fixed {p} %", save: "SAVE", prot: "PROTECTIONS",
                 use: "APPLY", useFor: "For the running mode ({m}) until a Nano restart or a change of profile or mode. A profile on the Chips page keeps it (Manual → Save).",
                 useNow: "Used now: {f} – set by Apply or by a profile.", useDone: "Applied for {m}.",
-                pr: [["Chip protection", "105 °C → factory settings"], ["Mining stop", "113 °C"], ["Power fuse", "150 W / 10 s"]],
+                pr: [["Chip protection", "105 °C → factory settings"], ["Mining stop", "113 °C"], ["Power fuse", "150 W / 10 s, with a limit over 140 W 172 W"]],
                 chips: "CHIP TEMPERATURES", def: "default ({t} °C)"},
             ci: {title: "Chips", sub: "Live data from the Nano, every 10 s.", auto: "Automatic", manual: "Manual",
                 total: "Total hashrate", power: "Power", eff: "Efficiency", hot: "Hottest chip", fan: "Fan",
@@ -630,7 +631,7 @@
                 pUsedOther: "Profile {n} is active for {m}; applied when that mode runs.",
                 autoT: "AUTOMATIC – BEST RESULTS OF FIND BOOST", autoName: "Automatic {n}",
                 autoNone: "No results yet – run Find Boost on the Power page.",
-                autoOld: "Tuned in an earlier search:", autoTunAfter: "comes on once you take this point with USE", autoKeep: "SAVE TO PROFILES", tAutoKeep: "Saves what runs now (the point of the search and the chip shifts) into a free place among your Boost profiles, with the power guard.", autoKept: "Automatic {n} tuned",
+                autoOld: "Tuned in an earlier search:", autoTunAfter: "comes on once you take this point with USE", autoKeep: "SAVE TO PROFILES", tAutoKeep: "Saves what runs now (the point of the search and the chip shifts) into a free place among your Boost profiles.", autoKept: "Automatic {n} tuned",
                 autoTunDone: {ton: "Tuned turned on.", toff: "Tuned turned off.", tdrop: "Tuned deleted."},
                 autoNeedHigh: "Use works only in High or Boost while the Nano mines and no search runs.",
                 runLow: "{f} MHz, {d} lower for the power", autoMhz: "chips {r} MHz (set {f})", autoNow: "Really now: chips {r} MHz, {t} TH/s, {w} W, {j} J/TH. The values above are from the search.", autoJob: "A search, Use or chip tuning runs. Its progress is in violet above this list.",
@@ -655,7 +656,7 @@
                 rampW: "The voltage is at {n} mV (target {t} mV), the power {w} W. The next step comes when the chips settle, within 1.5 minutes.",
                 rampF: "The voltage stays at {n} mV (target {t} mV), the chip frequencies are being set first.",
                 warnT: "CAUTION – ONLY THE TEMPERATURE IS WATCHED",
-                warn: "Manual tuning and manual profiles watch only the 105 °C temperature, no power limit and no restart at 155 W. They go up in steps; from 147 W each voltage step waits 1.5 minutes for the chips to settle, so the power does not jump. Over 175 W 3 times in a row Canaan switches the chip power off and only unplugging the power helps.",
+                warn: "With a stronger supply manual tuning and manual profiles watch only the 105 °C temperature, no power limit and no restart at 155 W. With the original supply the Nano lowers by itself over 140 W. They go up in steps; from 147 W each voltage step waits 1.5 minutes for the chips to settle, so the power does not jump. Over 175 W 3 times in a row Canaan switches the chip power off and only unplugging the power helps.",
                 profT: "BOOST PROFILES", empty: "empty", running: "ACTIVE", editing: "EDITING", offN: "shifts on {n} chips", offNone: "no shifts",
                 srcHead: "The test of the supply runs. No profile runs now, it comes on by itself after it, in about {t} min.", tagAfter: "AFTER THE TEST", tSrc: "Wait until the test of the supply ends.",
                 tunLater: "Saved: after the test of the supply {p} runs.", tunSaved2: "Saved for profile {n}.",
@@ -673,7 +674,7 @@
                 tTunEdit: "Loads the tuned MHz and voltage into manual tuning. Then save to the tuned one or as a new profile.",
                 tTunSave: "Saves the MHz of the chips and the voltage to the tuned one. The fan and the original profile stay.", tTunOn: "The profile runs with its tuned chips.",
                 tTunOff: "The profile runs as it was saved. The tuned one stays and can be turned on again.", tTunDrop: "Deletes only the tuned one, the original profile stays. Click twice.",
-                onlyT: "only 105 °C", withG: "with the power guard", searchBoost: "Boost from the search: {f} MHz, {v} mV, guard from {g} W.",
+                onlyT: "only 105 °C", withG: "with the power guard", withO: "140 W at most", searchBoost: "Boost from the search: {f} MHz, {v} mV, guard from {g} W.",
                 pUse: "USE", pEdit: "EDIT", pRen: "RENAME", pDrop: "DELETE", pDropSure: "REALLY DELETE", pRenOk: "SAVE NAME", cancel: "CANCEL",
                 name: "Profile name", saveNew: "SAVE AS A NEW PROFILE", saveTo: "SAVE TO PROFILE {n}", saveAsNew: "SAVE AS NEW",
                 editHead: "You are editing profile {n} – {name}. Change the voltage or shifts, Apply, then save.",
@@ -699,7 +700,7 @@
                     "The chips are in series: a chip with a higher frequency gets a few mV less, the others a little more. Board power and the neighbours' temperature rise.",
                     "A chip 15 mV or more under the average voltage is overdriven: take MHz off it and its voltage returns. The aim is even chip voltages and errors under 2.5 %.",
                     "Each chip measures its TH/s and errors in windows; the page shows the last complete window. The window in which the change came is mixed, only the next one is clean – so the first clear reaction takes 1–2 min. The countdown is above the chips.",
-                    "During manual tuning only the 105 °C temperature is watched (then factory settings and the mode's stored profile again in about 2 min); you watch the power yourself.",
+                    "During manual tuning only the 105 °C temperature is watched (then factory settings and the mode's stored profile again in about 2 min); you watch the power yourself, only with the original supply the Nano lowers the frequency by itself over 140 W.",
                     "Unsaved settings return to the mode's stored profile by themselves after 15 min. Save as a new profile (or Save to profile) keeps them.",
                     "Change by 2–4 MHz, wait 5 min after each change and check the chip errors (under 2.5 %) and power (under 175 W).",
                     "The rail voltage stays the same even when you add to all chips: a shift changes the frequency only. Adding the same to all chips leaves each chip's voltage almost unchanged.",
@@ -745,22 +746,22 @@
             zd: {now: "NOW", vin: "INPUT VOLTAGE", pw: "POWER", cur: "CURRENT", ad: "ADAPTER", guard: "POWER GUARD",
                 adSub: "W (28 V × 5 A)",
                 onNow: "Now in force", onG: "Boost guard", onT: "only 105 °C + Canaan", onOrig: "original supply, about 140 W at most",
-                grO: [["Applies to", "all profiles"], ["Goes down", "from 140 W · over 142 W at once · back under 137 W"], ["At once", "4 MHz lower after 3 s"], ["At most", "120 MHz under the point"]],
-                gr: [["Applies to", "guarded Boost"], ["Boost of the search", "from {a} W · over {b} W at once · back under {c} W"], ["Manual profile", "from 148.5 W · over 150 W at once · back under 147 W"], ["At once", "4 MHz lower after 3 s"], ["At most", "20 MHz under the point"]],
+                grO: [["Applies to", "all profiles and manual tuning"], ["Goes down", "over 140 W · over 143 W at once · back under 139 W"], ["At once", "4 MHz lower after 3 s"], ["At most", "120 MHz under the point"]],
+                gr: [["Applies to", "guarded Boost"], ["Boost of the search", "from {a} W · over {b} W at once · back under {c} W"], ["Manual profiles", "only the 105 °C temperature"], ["At once", "4 MHz lower after 3 s"], ["At most", "20 MHz under the point"]],
                 lowNow: "−{n} MHz", lowNone: "at the point", now2: "Now", fuse: "FUSES",
-                fr: [["Boost fuse", "150 W 10 s · 165 W now"], ["155 W protection (not for “only 105 °C”)", "30 s, then a Nano restart"], ["Canaan (always)", "3× over 175 W"], ["Input drop", "500 mV for 3 s"]],
+                fr: [["Boost fuse", "{f} W 10 s · {h} W now"], ["155 W protection (only without a profile and up to a limit of 140 W)", "30 s, then a Nano restart"], ["Canaan (always)", "3× over 175 W"], ["Input drop", "500 mV for 3 s"]],
                 frFree: [["Boost fuse", "150 W 10 s"], ["Factory protection", "3× over 155 W turns the chips off"], ["Input drop", "500 mV for 3 s"]],
-                su: {t: "HOW STRONG IS YOUR SUPPLY", isOrig: "Set: the original 140 W supply. Profiles and the chip tuning run at about 140 W at most.",
-                    isStrong: "Confirmed: a stronger supply than the original. The chip tuning may raise the power to 172 W, “only 105 °C” profiles have no power limit. Over 175 W the Nano cuts the chips.",
+                su: {t: "HOW STRONG IS YOUR SUPPLY", isOrig: "Set: the original 140 W supply. More than 140 W is not possible: when the power goes over, the Nano lowers the frequency by itself, with profiles and manual tuning alike.",
+                    isStrong: "Confirmed: a stronger supply than the original. The search for the Boost and the chip tuning go up to your limit at most (below on this page), “More TH/s” adds at most as much as you pick (1 to 10 W) every time you start it, manual profiles have no power limit, only the 105 °C temperature is watched. Over 175 W the Nano cuts the chips.",
                     warn: "Mind the connector: the USB-C connector and the cable are made for 5 A, 140 W at 28 V. At 175 W 6.3 A flows through them. Above 140 W they are overloaded, get hot and may be damaged or cause a fire. Check that the connector is not burning hot.",
                     sure: "Do you really have a stronger supply and take the overloaded USB-C connector on yourself? The original supply may switch off above 140 W.",
                     toStrong: "MY SUPPLY IS STRONGER THAN THE ORIGINAL", yes: "YES, I CONFIRM", no: "CANCEL", toOrig: "BACK TO THE ORIGINAL 140 W SUPPLY",
                     setStrong: "Confirmed. Profiles may go over 140 W.", setOrig: "Set to 140 W. The running profile goes down within a few minutes.",
-                    limT: "LIMIT OF THE BOOST FROM THE SEARCH", limNow: "Now in force", limNew: "New", limFree: "Over 138 W only in the paid version.",
-                    limHow: "How many watts the Boost from the search and the tuning of its chips may take. Nothing rises by itself: you move the limit by 2 W from 138 to 168 W and it holds once saved.",
-                    limUp: "A higher limit is used by a new search for the Boost. What runs now stays at its point.", limDown: "A lower limit holds at once, the running Boost goes down to it within a few minutes.",
+                    limT: "POWER LIMIT", limNow: "Now in force", limNew: "New", limFree: "Over 140 W only in the paid version.",
+                    limHow: "How many watts the search for the Boost and the chip tuning may take. It does not hold for the tuning “More TH/s” and the tuned Boost: it adds at most as much as you pick (1 to 10 W) every time you start it. Nothing rises by itself: you move the limit by 2 W from 140 to 168 W and it holds once saved.",
+                    limUp: "A higher limit is used by a new search for the Boost or chip tuning. What runs now stays at its point.", limDown: "A lower limit holds at once: the Boost of the search goes down to it within a few minutes. A profile that runs higher does not go down by itself.",
                     limTop: "No more than 168 W: after every step the power jumps by 3 to 4 W for a while and over 175 W the Nano cuts the chips.",
-                    limMinus: "− 2 W", limPlus: "+ 2 W", limSave: "SAVE THE LIMIT {w} W", limSaved: "The limit of the Boost from the search is {w} W."},
+                    limMinus: "− 2 W", limPlus: "+ 2 W", limSave: "SAVE THE LIMIT {w} W", limSaved: "The power limit is {w} W."},
                 tripsToday: "Trips today"},
             /* 0.8.18 krok 92 (ADR-0050) */
             wn: {ssid: "Network name (SSID)", pass: "Password (empty = open network)", join: "JOIN THE NEW NETWORK",
@@ -880,11 +881,12 @@
             ap: {title: "PHONE APP", on: "CONTROL ON", off: "CONTROL OFF",
                 note: "When on, the Avalon app can control the Nano: mode, light, standby and restart. It then takes these commands without a password from every device in your network, as the original firmware does. Pools, Boost and profiles are changed only here.",
                 seen: "Commands from your network refused since the Nano started: {l}.",
-                aT: "ACTIVATION", aWhy: "The Nano is not activated now, so the app does not show the modes and the light. The installation of the new firmware erased the activation. It comes back from the backup you made before the installation: the file Nano3S-puvodni.bin in the folder zaloha.",
+                aT: "ACTIVATION", aWhy: "The Nano is not activated now, so the app does not show the modes and the light. The installation of the new firmware or a factory reset erased the activation. Turn it on yourself, no backup is needed.",
+                aSelf: "TURN ON ACTIVATION", aSet: "Writing the activation to the Nano…", aFail: "The Nano did not write the activation. Try again.",
                 aPick: "CHOOSE THE BACKUP", aRun: "Looking for the activation in the backup: {p} %, {t} so far", aSend: "Activation found, writing it to the Nano…",
                 aNone: "There is no activation in this file. Choose the backup made before the installation, when the Nano still worked with the app.",
-                aBad: "The file could not be read.", aOk: "The activation is back. Close the app on the phone and open it again.",
-                aNote: "The file stays on your computer. The page only searches it and sends it nowhere."},
+                aBad: "The file could not be read.", aOk: "The activation is on. Close the app on the phone and open it again.",
+                aNote: "The other way is to bring it back from the backup made before the installation: Nano3S-puvodni.bin in the folder zaloha. The file stays on your computer, the page only searches it and sends it nowhere."},
             fp: {t: "CHANGE THE PASSWORD FIRST", why: "The Nano still has the password from the factory. Until you change it, anybody in your network can control the Nano and send the mining to their own wallet. The cockpit opens right after the change.",
                 keep: "Write the password down. Only a factory reset removes a forgotten one: hold the button in the pinhole for 5 seconds. It also erases the Wi-Fi and the pools.",
                 same: "The factory password is not enough, choose another one."},
@@ -943,7 +945,7 @@
     /* firmware times (sh_tune.h): watchdog of unsaved tuning, delay before the stored Boost */
     var MAN_REVERT_MS = 900000, BOOST_DELAY_MS = 120000, SETTLE_MS = 300000;
     var TH_MAX = 8, W_GUARD = 148.5, W_FUSE = 150, W_CANAAN = 155;
-    var W_SEARCH = 140, W_SEARCH_HOT = 142; /* ADR-0052: the guard of the Boost of the search */
+    var W_SEARCH = 141, W_SEARCH_HOT = 143; /* ADR-0052: the guard of the Boost of the search */
 
     /* ---- pure functions ---------------------------------------------------------------- */
     var C = {TXT: TXT, DETAIL: DETAIL, LANG_NAMES: LANG_NAMES, NEXT: NEXT, dec: ","};
@@ -999,7 +1001,7 @@
         return from(0);
     };
     /* 0.9.0: the version of this page = of the firmware that serves it (a test keeps it equal to VERSION) */
-    C.VERSION = "1.0.4";
+    C.VERSION = "1.0.6";
     /* krok 205 (Libor 24. 12. 19:19): the Nano comes with UTC, so the night mode and the dark light of a customer ran an
        hour or two late. The zone to set, or "" = leave it: only the one from the factory is ever replaced */
     C.zoneFor = function (nano, browser) {
@@ -1569,15 +1571,19 @@
     /* 0.8.12 (Libor 17. 12.): which power limits are in force now. The guard (148.5 W) and the
        150 W fuse watch only a running Boost whose profile is not "only 105 degC"; otherwise only
        the 155 W protection (ADR-0045: 30 s, then a Nano restart) -> {guarded, amber, red} in W */
-    C.LIM_MIN = 138; C.LIM_MAX = 168; C.LIM_STEP = 2; /* sh_tune.h SH_TUNE_LIMIT_* */
+    C.LIM_MIN = 140; C.LIM_MAX = 168; C.LIM_STEP = 2; /* sh_tune.h SH_TUNE_LIMIT_* */
     C.limOk = function (w) { return typeof w === "number" && w >= C.LIM_MIN && w <= C.LIM_MAX && (w - C.LIM_MIN) % C.LIM_STEP === 0; };
     /* the limit of the Boost of the search that holds, W */
-    C.searchLimit = function (s) { return s && s.prof && s.prof.lim || C.LIM_MIN; };
+    C.searchLimit = function (s) {
+        var u = s && s.prof && s.prof.strong === 1 && !s.prof.locked && s.prof.tuned;
+        if (u && u.set === 3 && u.slot === 0) return C.LIM_MAX; /* ADR-0095: its tuned one */
+        return s && s.prof && s.prof.lim || C.LIM_MIN;
+    };
     C.powerLimits = function (s) {
         var p = s && s.tune && s.tune.profile;
         var g = !!(s && s.power === "boost" && p && !p.unguarded);
         if (s && s.prof && s.prof.strong === 0) return {guarded: true, search: true, orig: true, amber: W_SEARCH, red: W_SEARCH_HOT}; /* ADR-0070 */
-        if (g && !p.slot) return {guarded: true, search: true, amber: C.searchLimit(s) + 2, red: C.searchLimit(s) + 4}; /* ADR-0084 */
+        if (g && !p.slot) return {guarded: true, search: true, amber: C.searchLimit(s) > C.LIM_MIN ? C.searchLimit(s) + 2 : W_SEARCH, red: C.searchLimit(s) > C.LIM_MIN ? C.searchLimit(s) + 4 : W_SEARCH_HOT}; /* ADR-0084 */
         return g ? {guarded: true, amber: W_GUARD, red: W_FUSE} : {guarded: false, amber: W_FUSE, red: W_CANAAN};
     };
     C.chipStats = function (chips) {
@@ -2025,10 +2031,10 @@
     };
     /* 0.8.20 krok 102 (Libor 19. 12. 18:45): the ZDROJ tile – the dial shows the adapter's volts,
      * 0–30 V: 27–30 green, 12–27 amber, 12 and less red; the bar beside it the watts, 0–170 W:
-     * up to 138 green, 139–150 amber, over 150 red (the whole scale coloured, the lit part bright) */
+     * up to 140 green, 141–150 amber, over 150 red (the whole scale coloured, the lit part bright) */
     C.V_MAX = 30;
     C.voltCol = function (v, lit) { return v <= 12 ? (lit ? RED : "#3a1414") : v < 27 ? (lit ? AMB : "#3a2a0a") : (lit ? G : "#12301f"); };
-    C.wattCol = function (w, lit) { return w > 150 ? (lit ? RED : "#3a1414") : w > 138 ? (lit ? AMB : "#3a2a0a") : (lit ? G : "#12301f"); };
+    C.wattCol = function (w, lit) { return w > 150 ? (lit ? RED : "#3a1414") : w > 140 ? (lit ? AMB : "#3a2a0a") : (lit ? G : "#12301f"); };
     C.voltGaugeSvg = function (v, label) {
         var frac = Math.max(0, Math.min(1, (v || 0) / C.V_MAX)), by = {}, k, out = "";
         for (k = 0; k < 45; k++) {
@@ -2872,7 +2878,7 @@
                 var k = p.off.filter(function (o) { return o; }).length;
                 if (set.active === n) tags += testing && !actTun ? "<em class=\"tg v\">" + esc(E.tagAfter) + "</em>" : actTun ? "<em class=\"tg\">" + esc(E.tunOrig) + "</em>" : "<em class=\"tg on\">" + esc(E.running) + "</em>";
                 if (set.edit === n) tags += "<em class=\"tg\">" + esc(E.editing) + "</em>";
-                var info = [p.f ? p.f + " MHz" : "", p.v ? p.v + " mV" : "", k ? fill(E.offN, {n: k}) : E.offNone, p.t ? E.onlyT : E.withG,
+                var info = [p.f ? p.f + " MHz" : "", p.v ? p.v + " mV" : "", k ? fill(E.offN, {n: k}) : E.offNone, pp.strong === 0 ? E.withO : p.t ? E.onlyT : E.withG,
                     pp.hasSets ? (p.fan ? fill(E.fanP, {f: C.fanText(p.fan, t)}) : E.fanNone) : ""].filter(Boolean).join(" · ");
                 /* 0.8.49 (Libor 23. 12. 22:58): the chosen profile cannot be used again; in manual tuning it leads back */
                 var use = set.active === n && !(here && (set.edit || st.chipMode === "manual"))
@@ -2959,12 +2965,12 @@
             if (!u) return Promise.resolve();
             if (op === "tdrop" && st.dropSure !== "a" + i) { st.dropSure = "a" + i; st.msg = ""; render(); return Promise.resolve(); }
             st.dropSure = 0;
-            if (op === "keep") { /* into a free place of the Boost, with the power guard */
+            if (op === "keep") { /* into a free place of the Boost, as every other one (ADR-0096) */
                 var to = pp.sets[3].slots.indexOf(null) + 1, k = st.s.autos.map(function (q, j) { return {d: q.v === u.v ? q.f - u.f : -1, j: j}; })
                     .filter(function (x) { return x.d >= 0 && x.d <= 20; }).sort(function (x, y) { return x.d - y.d; })[0];
                 var nm = C.profName(fill(E.autoKept, {n: k ? k.j + 1 : u.i}));
                 if (!to || nm.err) { st.msg = E.full; st.msgErr = true; render(); return Promise.resolve(); }
-                return act(write(sh, tune("slot-store-" + to + "-g-" + nm.hex).body)
+                return act(write(sh, tune("slot-store-" + to + "-t-" + nm.hex).body)
                     .then(function () { return write(sh, {command: "sh-pname", parameter: nm.long ? "set-b" + to + "-" + nm.long : "del-b" + to}); })
                     .then(function () { manualClear(); st.nameForm = null; st.profTab = -1; }), fill(E.pSaved, {n: to, m: E.mn[3]}));
             }
@@ -3153,7 +3159,7 @@
                     big(E.cur, s.amps ? "≈ " + fmt(s.amps, 2) : "–", "A") + big(E.ad, noPd ? t.src.st.nopd : "140", noPd ? "" : "W (28 V × 5 A)") + "</div>") +
                 (noPd ? srcPanel(j, t.src, t.modes) : "") + supplyPanel(s, E.su) + limitPanel(s, E.su) +
                 panel(6, E.guard, kv([[E.onNow, C.powerLimits(s).orig ? E.onOrig : C.powerLimits(s).guarded ? E.onG : E.onT, G]].concat((C.powerLimits(s).orig ? E.grO : E.gr).map(function (r) { var l = C.searchLimit(s); return [r[0], fill(r[1], {a: l + 2, b: l + 4, c: l - 1})]; })).concat([[E.now2, low && low.state === "run" && low.n ? fill(E.lowNow, {n: low.n}) : E.lowNone, G]]))) +
-                panel(6, E.fuse, kv((isLocked() ? E.frFree : E.fr).map(function (r) { return [r[0], r[1]]; }).concat([[E.tripsToday, trips ? String(trips.today) : "0", trips && trips.today ? AMB : G]])));
+                panel(6, E.fuse, kv((isLocked() ? E.frFree : E.fr).map(function (r) { var w = s.prof && s.prof.strong === 1 && C.searchLimit(s) > C.LIM_MIN; return [r[0], fill(r[1], {f: w ? 172 : 150, h: w ? 174 : 165})]; }).concat([[E.tripsToday, trips ? String(trips.today) : "0", trips && trips.today ? AMB : G]])));
         }
         /* 0.8.12 (Libor 17. 12.): pool on the left, Wi-Fi on the right with its signal, SSID, IP, MAC;
            no summary panel above (the numbers are in the two cards) */
@@ -3400,17 +3406,17 @@
             doc.body.removeChild(t);
             return Promise.resolve();
         }
-        /* ADR-0076: the activation of the original firmware back from the backup of the Nano */
+        /* ADR-0087: the owner turns the activation on himself; ADR-0076: or it comes back from the backup of the Nano */
         function actvLine() {
             var x = st.actv, E = T().ap;
             if (!x) return "";
             if (x.phase === "scan") return note(fill(E.aRun, {p: Math.floor(x.p * 100), t: C.mmss(+nowF() - x.at)}), VI);
-            return x.phase === "send" ? note(E.aSend, VI) : note(E[x.phase === "ok" ? "aOk" : x.phase === "none" ? "aNone" : "aBad"], x.phase === "ok" ? G : AMB);
+            return x.phase === "send" ? note(x.self ? E.aSet : E.aSend, VI) : note(E[{ok: "aOk", none: "aNone", fail: "aFail"}[x.phase] || "aBad"], x.phase === "ok" ? G : AMB);
         }
         function actvPart(s, E) {
             if (s.activated !== false && !st.actv) return "";
             var run = st.actv && (st.actv.phase === "scan" || st.actv.phase === "send");
-            return "<h3 class=\"sub\">" + esc(E.aT) + "</h3>" + (s.activated === false ? note(E.aWhy) + "<div class=\"bt\"><label class=\"b on\">" + esc(E.aPick) +
+            return "<h3 class=\"sub\">" + esc(E.aT) + "</h3>" + (s.activated === false ? note(E.aWhy) + "<div class=\"bt\">" + btn("act-self", E.aSelf, true, run ? " disabled" : "") + "<label class=\"b\">" + esc(E.aPick) +
                 "<input type=\"file\" id=\"shc-act\" accept=\".bin\" class=\"hid\"" + (run ? " disabled" : "") + "></label></div>" : "") +
                 "<div id=\"shc-actl\">" + actvLine() + "</div>" + (s.activated === false ? note(E.aNote) : "");
         }
@@ -3423,11 +3429,15 @@
             render();
             return C.findActivation(file, function (p) { st.actv.p = p; show(); }).then(function (yes) {
                 if (!yes) { st.actv = {phase: "none"}; return null; }
-                st.actv = {phase: "send"}; show();
-                return write("/api/v1/solarhash", {command: "sh-app", parameter: "restore-activation"}).then(function () { st.actv = {phase: "ok"}; });
-            }).catch(function (e) { st.actv = {phase: "bad"}; if (e && e.login) st.login = true; })
-                .then(function () { return K.refresh(true); });
+                return actvWrite(false);
+            }, function () { st.actv = {phase: "bad"}; }).then(function () { return K.refresh(true); });
         };
+        function actvWrite(self) {
+            st.actv = {phase: "send", self: self};
+            render();
+            return write("/api/v1/solarhash", {command: "sh-app", parameter: "restore-activation"}).then(function () { st.actv = {phase: "ok"}; },
+                function (e) { st.actv = {phase: "fail"}; if (e && e.login) st.login = true; });
+        }
         /* ADR-0076: a Nano with the factory password shows only the change of it */
         function firstPass() {
             var t = T(), E = t.sy, F = t.fp;
@@ -4010,6 +4020,7 @@
                 return act(write(sh, {command: "sh-wnet", parameter: par}), N.sent);
             }
             var som = /^so-(on|off|tone|bell|test-[a-z]+|[a-z]+-(?:on|off))$/.exec(id); /* krok 91, 100, 106 */
+            if (id === "act-self") return st.actv && /^(scan|send)$/.test(st.actv.phase) ? null : actvWrite(true).then(function () { return K.refresh(true); });
             if (id === "app-on" || id === "app-off") return act(write(sh, {command: "sh-app", parameter: id.slice(4)}));
             if (som) return act(write(sh, {command: "sh-sound", parameter: som[1]}));
             if (id === "sl-on" || id === "sl-off") /* ADR-0047 */
