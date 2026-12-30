@@ -33,6 +33,7 @@
 #include <string.h>
 #include <sys/socket.h>
 #include <unistd.h>
+#include "sh_log.h" /* krok 231: kept in the black box too */
 
 #define SH_WIFI_SECT "solarhash"
 

@@ -15,6 +15,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include "sh_log.h" /* krok 231: kept in the black box too */
 
 #ifndef SH_PSTAT_FILE
 #define SH_PSTAT_FILE "/data/userconfig/sh_pstat.json"

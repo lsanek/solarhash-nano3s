@@ -55,6 +55,7 @@ int sh_health_event(int kind, const char *detail)
     (void)detail;
     return 0;
 }
+#undef osif_log /* sh_log.h of the included source: the stub is the function */
 void osif_log(osif_loglvl_t lvl, const char *fmt, ...)
 {
     (void)lvl;

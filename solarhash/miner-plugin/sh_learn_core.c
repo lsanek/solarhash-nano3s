@@ -20,6 +20,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include "sh_log.h" /* krok 231: kept in the black box too */
 
 #ifndef SH_LEARN_FILE
 #define SH_LEARN_FILE "/data/userconfig/sh_learn.json"

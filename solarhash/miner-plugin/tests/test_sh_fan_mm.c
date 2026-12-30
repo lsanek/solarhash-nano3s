@@ -101,11 +101,21 @@ int cali_resolve(const char *p, uint16_t n, uint8_t mode, int8_t l, cali_param *
         *aged = 1;
     return 0;
 }
-void osif_log(osif_loglvl_t lvl, const char *fmt, ...)
+static char g_dropped[300];
+void        osif_log(osif_loglvl_t lvl, const char *fmt, ...)
 {
     va_list a;
     (void)lvl;
     va_start(a, fmt);
+    { /* krok 231: kept for the test (sh_log.h sends the whole text as one "%s") */
+        char    text[400];
+        va_list b;
+        va_copy(b, a);
+        vsnprintf(text, sizeof text, fmt, b);
+        va_end(b);
+        if (strstr(text, "APPLY setting"))
+            snprintf(g_dropped, sizeof g_dropped, "%.299s", text);
+    }
     printf("     log: ");
     vprintf(fmt, a);
     printf("\n");
@@ -534,6 +544,9 @@ int main(void)
                 "out of range refused");
         sh_fan_profile_set(0, 0, 0, 0);
         ticks(2);
+        CHECK(strstr(g_dropped, "your APPLY setting (automatic, target 92 degC) is dropped") !=
+                        NULL,
+                "krok 231: the dropped APPLY is said: %s", g_dropped);
     }
 
     unlink(g_path);

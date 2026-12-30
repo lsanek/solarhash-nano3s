@@ -944,53 +944,69 @@ int sh_tune_stamp_parse(const char *line, sh_tune_stamp *st)
 int sh_tune_guard_step(sh_tune_guard *g, int pout_w, int pout_limit, int low, int ramping,
         uint64_t now_ms)
 {
-    return sh_tune_guard_step_at(g, pout_w, pout_limit, low, ramping, now_ms, SH_TUNE_GUARD_W,
-            SH_TUNE_GUARD_UP_W);
+    /* whole watts: "149 and more" is over 148.4 W, "147 and less" is 147.4 W at most */
+    return sh_tune_guard_step_at(g, pout_w < 0 ? -1 : pout_w * 10,
+            pout_limit > 0 ? pout_limit * 10 + 4 : 0, low, ramping, now_ms,
+            SH_TUNE_GUARD_W * 10 - 6, SH_TUNE_GUARD_UP_W * 10 + 4);
 }
 
-int sh_tune_guard_step_at(sh_tune_guard *g, int pout_w, int pout_limit, int low, int ramping,
-        uint64_t now_ms, int hi_w, int up_w)
+/* krok 232, ADR-0099: power in 0.1 W, judged by the average of SH_TUNE_GUARD_MS */
+int sh_tune_guard_step_at(sh_tune_guard *g, int pout_x10, int limit_x10, int low, int ramping,
+        uint64_t now_ms, int over_x10, int up_x10)
 {
     uint64_t t = now_ms ? now_ms : 1;
     if (!g)
         return 0;
-    if (pout_w < 0) { /* no reading: never act on nothing */
+    int far = g->low_max;
+    if (pout_x10 < 0) { /* no reading: never act on nothing */
         memset(g, 0, sizeof *g);
+        g->low_max = far;
         return 0;
     }
-    int far = g->low_max, room = (far ? far : SH_TUNE_LOW_MAX) - low;
-    if (pout_limit > 0 && pout_w > pout_limit) {
+    int room = (far ? far : SH_TUNE_LOW_MAX) - low;
+    if (limit_x10 > 0 && pout_x10 > limit_x10) {
         if (!g->hot_ms)
             g->hot_ms = t;
         else if (t - g->hot_ms >= SH_TUNE_GUARD_HOT_MS && room > 0) {
-            memset(g, 0, sizeof *g);
+            /* the next one comes SH_TUNE_GUARD_HOT_NEXT later if it is still over */
+            g->hot_ms = t - (SH_TUNE_GUARD_HOT_MS - SH_TUNE_GUARD_HOT_NEXT);
+            g->win_ms = g->under_ms = 0;
+            g->sum_x10              = 0;
+            g->n                    = 0;
             return room < SH_TUNE_GUARD_HOT_STEP ? room : SH_TUNE_GUARD_HOT_STEP;
         }
     } else {
         g->hot_ms = 0;
     }
-    if (pout_w >= hi_w) {
+    if (!g->win_ms)
+        g->win_ms = t;
+    g->sum_x10 += pout_x10;
+    g->n++;
+    if (ramping)
         g->under_ms = 0;
-        if (!g->over_ms)
-            g->over_ms = t;
-        else if (t - g->over_ms >= SH_TUNE_GUARD_MS && room > 0) {
-            memset(g, 0, sizeof *g);
-            return room < SH_TUNE_GUARD_STEP ? room : SH_TUNE_GUARD_STEP;
-        }
+    if (t - g->win_ms < SH_TUNE_GUARD_MS)
+        return 0;
+    long     avg   = g->sum_x10 / g->n;
+    uint64_t began = g->win_ms;
+    g->win_ms      = 0;
+    g->sum_x10     = 0;
+    g->n           = 0;
+    if (avg > over_x10) {
+        g->under_ms = 0;
+        if (room <= 0)
+            return 0;
+        return room < SH_TUNE_GUARD_STEP ? room : SH_TUNE_GUARD_STEP;
+    }
+    if (avg > up_x10 || low <= 0 || ramping) {
+        g->under_ms = 0;
         return 0;
     }
-    g->over_ms = 0;
-    if (pout_w <= up_w && low > 0 && !ramping) {
-        if (!g->under_ms)
-            g->under_ms = t;
-        else if (t - g->under_ms >= SH_TUNE_GUARD_UP_MS) {
-            g->under_ms = t;
-            return -(low < SH_TUNE_GUARD_STEP ? low : SH_TUNE_GUARD_STEP);
-        }
-    } else {
-        g->under_ms = 0;
-    }
-    return 0;
+    if (!g->under_ms)
+        g->under_ms = began;
+    if (t - g->under_ms < SH_TUNE_GUARD_UP_MS)
+        return 0;
+    g->under_ms = t;
+    return -(low < SH_TUNE_GUARD_STEP ? low : SH_TUNE_GUARD_STEP);
 }
 
 int sh_tune_guard_format(int low, long long wait_unix, int st, char *buf, size_t cap)

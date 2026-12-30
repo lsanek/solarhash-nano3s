@@ -18,6 +18,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
+#include "sh_log.h" /* krok 231: kept in the black box too */
 
 static pthread_mutex_t g_pl = PTHREAD_MUTEX_INITIALIZER;
 

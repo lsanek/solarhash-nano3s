@@ -21,6 +21,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include "sh_log.h" /* krok 231: kept in the black box too */
 
 #define INA_ADDR  0x40 /* input meter, as hal/platform/linux/psu_dcdc_pd.c */
 #define INA_BUSV  0x02 /* 1.25 mV per bit */

@@ -56,7 +56,7 @@
                 warn: "VÝSTRAHA – červeně: něco vážného (pojistka vypnula Boost, čip na 105 °C, těžba stojí, chybí čip). Klikněte pro výstrahy.",
                 caut: "POZOR – oranžově: hlídání ubralo přes 10 MHz, čip s chybami nad 2,5 %, restart čipů, pool nebo slabá Wi-Fi. Klikněte pro výstrahy.",
                 ths: "Výkon těžby teď v TH/s (měření Nana).", mhz: "Průměrná skutečná frekvence 12 čipů teď (měří čipy). Mění se s režimem, Boostem, hlídáním příkonu i ručním laděním.",
-                w: "Příkon desky teď. Originální zdroj: nad 140 W Nano samo ubírá. Silnější zdroj: Boost z hledání drží strop ze stránky Zdroj, jeho Laděný nejvýš 168 W, ruční profily hlídají jen teplotu 105 °C. Bez profilu nad 155 W varování a po 30 s restart Nana. Vždy: nad 175 W (3 měření za sebou) Canaan vypne napájení čipů.", tmax: "Nejteplejší čip. Ochrana čipů 105 °C.",
+                w: "Příkon desky teď. Originální zdroj: nad 140,8 W (průměr za 15 s) Nano samo ubírá po 1 MHz. Silnější zdroj: Boost z hledání drží strop ze stránky Zdroj, jeho Laděný nejvýš 168 W, ruční profily hlídají jen teplotu 105 °C. Bez profilu nad 155 W varování a po 30 s restart Nana. Vždy: nad 175 W (3 měření za sebou) Canaan vypne napájení čipů.", tmax: "Nejteplejší čip. Ochrana čipů 105 °C.",
                 jth: "Účinnost teď: příkon desky / výkon těžby, v J/TH. Čím méně, tím lépe.",
                 err: "Průměrná chybovost všech čipů. Oranžově nad 2,5 %. Podrobnosti na stránce Čipy.",
                 rej: "Podíl výsledků, které pool odmítl.", modes: "Režim, ve kterém Nano teď jede. Klikněte pro přepnutí na stránce Výkon.",
@@ -172,7 +172,7 @@
                 fanDef: "cíl tovární", tFan: "Ventilátor režimu, který běží: pošle se tlačítkem Použít a uložený profil si ho pamatuje.",
                 mn: ["Úsporný", "Střední", "Vysoký", "Boost"],
                 profTs: ["PROFILY ÚSPORNÉHO", "PROFILY STŘEDNÍHO", "PROFILY VYSOKÉHO", "PROFILY BOOSTU"],
-                runHead: "Teď běží: {m} · {p}.", otherHead: "{m} teď neběží; až poběží, použije: {p}.",
+                runHead: "Teď běží: {m} · {p}.", runReal: "Skutečně teď: {v} mV · {f} MHz · {w} W.", runNot: "{m} · {p} teď NEBĚŽÍ: má mít {t} mV. Skutečně teď: {v} mV · {f} MHz · {w} W.", notYet: "NEBĚŽÍ", otherHead: "{m} teď neběží; až poběží, použije: {p}.",
                 tTabRun: "Režim, který teď běží: tady se ladí a ukládá.",
                 tTabOther: "Profily jiného režimu: můžete je zapnout pro ten režim, přejmenovat nebo smazat; ladit jdou, až ten režim poběží.",
                 tUseOther: "Profil bude aktivní pro režim {m}; nasadí se, až ten režim poběží.",
@@ -304,8 +304,8 @@
             zd: {now: "TEĎ", vin: "VSTUPNÍ NAPĚTÍ", pw: "PŘÍKON", cur: "PROUD", ad: "ADAPTÉR", guard: "HLÍDÁNÍ PŘÍKONU",
                 adSub: "W (28 V × 5 A)",
                 onNow: "Teď platí", onG: "hlídání Boostu", onT: "jen 105 °C + Canaan", onOrig: "originální zdroj, nejvýš asi 140 W",
-                grO: [["Platí pro", "všechny profily i ruční ladění"], ["Ubírá", "nad 140 W · nad 143 W hned · zpět pod 139 W"], ["Hned", "o 4 MHz níž po 3 s"], ["Nejvýš", "120 MHz pod bodem"]],
-                gr: [["Platí pro", "Boost s hlídáním"], ["Boost z hledání", "od {a} W · nad {b} W hned · zpět pod {c} W"], ["Ruční profily", "jen teplota 105 °C"], ["Hned", "o 4 MHz níž po 3 s"], ["Nejvýš", "20 MHz pod bodem"]],
+                grO: [["Platí pro", "všechny profily i ruční ladění"], ["Ubírá o 1 MHz", "když průměr za 15 s přejde {a} W"], ["Hned", "nad {b} W o 1 MHz po 3 s, pak každou sekundu"], ["Přidá zpět 1 MHz", "po 10 minutách na {c} W a méně"], ["Nejvýš", "120 MHz pod bodem"]],
+                gr: [["Platí pro", "Boost s hlídáním"], ["Boost z hledání ubírá o 1 MHz", "když průměr za 15 s přejde {a} W"], ["Hned", "nad {b} W o 1 MHz po 3 s, pak každou sekundu"], ["Přidá zpět 1 MHz", "po 10 minutách na {c} W a méně"], ["Ruční profily", "jen teplota 105 °C"], ["Nejvýš", "20 MHz pod bodem"]],
                 lowNow: "−{n} MHz", lowNone: "na bodu", now2: "Teď", fuse: "POJISTKY",
                 fr: [["Pojistka Boostu", "{f} W 10 s · {h} W hned"], ["Ochrana 155 W (jen bez profilu a do stropu 140 W)", "30 s, pak restart Nana"], ["Canaan (vždy)", "3× nad 175 W"], ["Pokles vstupu", "o 500 mV na 3 s"]],
                 frFree: [["Pojistka Boostu", "150 W 10 s"], ["Ochrana výrobce", "3× nad 155 W vypne čipy"], ["Pokles vstupu", "o 500 mV na 3 s"]],
@@ -457,14 +457,14 @@
             fp: {t: "NEJDŘÍV ZMĚŇTE HESLO", why: "Nano má ještě heslo z výroby. Dokud ho nezměníte, může ho ovládat kdokoli ve vaší síti a přesměrovat těžbu na svou peněženku. Kokpit se otevře hned po změně.",
                 keep: "Heslo si zapište. Zapomenuté heslo zruší jen tovární obnova: 5 sekund držet tlačítko v dírce. Smaže i Wi-Fi a pooly.",
                 same: "Heslo z výroby nestačí, zvolte jiné."},
-            sy: {bb: {t: "ČERNÁ SKŘÍŇKA", how: "Nano si každou minutu zapíše, jak běží, a každou událost s časem. Vidíte asi 30 dní zpátky, starší dny se mažou samy. Před každým samovolným vypnutím nebo restartem navíc uloží poslední 4 minuty vteřinu po vteřině.",
+            sy: {bb: {t: "ČERNÁ SKŘÍŇKA", cs: true, how: "Nano si každou minutu zapíše, jak běží, a s časem každou událost: každou hlášku SolarHash i původního programu a každou výstrahu, když přijde i když zmizí. Místo je 4,5 MB, nejstarší záznamy se mažou samy. Před každým samovolným vypnutím nebo restartem navíc uloží poslední 4 minuty vteřinu po vteřině.",
                     r1: "24 HODIN", r7: "7 DNÍ", r30: "30 DNÍ", loadN: "Načítám záznamy z Nana: {n} z {m}.", empty: "Zatím tu nic není, první řádek přibude do minuty.", since: "Nejstarší záznam: {t}", all: "STÁHNOUT VŠECHNO", allNote: "Jeden soubor pro podporu. Hesla ani adresa peněženky v něm nejsou, adresa poolu ano.",
                     evT: "CO SE DĚLO", evNone: "V tomhle období se nic nestalo.", more: "ZOBRAZIT DALŠÍ ({n})", crT: "POSLEDNÍ VTEŘINY PŘED PÁDEM", crHow: "Klepněte na záznam. Nano drží posledních 8, plánované restarty a aktualizace neukládá.",
                     ths: "Výkon", err: "Chyby čipů", q: "Signál Wi-Fi", leg: "Čára je průměr, světlý pruh nejnižší a nejvyšší hodnota, červená svislice samovolný restart.",
                     ev: {start: "Nano naběhlo", planned: {2: "Restart ze stránky", 3: "Restart z aplikace nebo ze sítě", 13: "Aktualizace firmwaru"}, bad: "Neplánovaný restart: {w}", ok: "Už je v pořádku, varování zhaslo: {w}", mode: "Režim: {w}", modes: {0: "Úsporný", 1: "Střední", 2: "Vysoký"},
                         run: {fac: "Běží tovární nastavení", prof: "Běží uložený profil", man: "Běží ruční nastavení"}, standby: {on: "Pohotovost zapnutá", off: "Pohotovost vypnutá, Nano těží"}, button: {on: "Kulaté tlačítko: pohotovost", off: "Kulaté tlačítko: zpátky k těžbě"},
                         search: {chips: "Začalo ladění čipů", boost: "Začalo hledání Boostu", end: "Ladění nebo hledání skončilo"}, block: "NALEZENÝ BLOK!", pool: "Těží na poolu {w}", set: "Změna na přání: {w}", no: "Nano odmítlo změnu: {w}",
-                        chip: "Hlídač čipů restartoval čipy", gave: "Hlídač čipů to vzdal", wifi: "Hlídač Wi-Fi budil přijímač", boot: "Hlídač Wi-Fi restartoval Nano", safety: "Zasáhla pojistka",
+                        chip: "Hlídač čipů restartoval čipy", chipNo: "čip {n} nepočítal (pokus {a} z {m})", chipFew: "bylo méně než {n} čipů (pokus {a} z {m})", full: "V této hodině už bylo příliš mnoho záznamů, další se nezapsaly", gave: "Hlídač čipů to vzdal", wifi: "Hlídač Wi-Fi budil přijímač", boot: "Hlídač Wi-Fi restartoval Nano", safety: "Zasáhla pojistka",
                         cmd: {"sh-tune": "ladění nebo profil", "sh-fan": "ventilátor", workmode: "režim", "sh-pools": "pooly", "sh-split": "rozdělení mezi pooly", "sh-wnet": "Wi-Fi", "sh-wifi": "Wi-Fi", "sh-light": "světlo", "sh-sound": "zvuky", "sh-lic": "placená verze", "sh-app": "aplikace v telefonu", "sh-power": "zdroj", password: "heslo"}},
                     al: {hot: "čip má 105 °C nebo víc", stopped: "těžba stojí", chips: "nepracují všechny čipy", gave: "hlídač čipů to vzdal", "fuse-stop": "pojistka výkon vypnula", "fuse-wait": "pojistka čeká na další pokus", plast: "restart kvůli příkonu přes 155 W", low: "pojistka ubrala frekvenci", err: "čip {n} má moc chyb (nad 2,5 %)", restart: "čipy se restartují", pool: "žádný pool neodpovídá", wifi: "slabý signál Wi-Fi"},
                     load: "Načítám záznamy z Nana.", none: "Žádný záznam. Nano se samo nevypnulo ani nerestartovalo.", fail: "Záznamy se nepodařilo načíst. Stránka to za chvíli zkusí znovu.", bad: "Záznam se nepodařilo přečíst.",
@@ -507,7 +507,7 @@
                 warn: "MASTER WARN – red: something serious (fuse stopped the Boost, chip at 105 °C, mining stopped, chip missing). Click for alerts.",
                 caut: "MASTER CAUT – amber: the guard took over 10 MHz, chip errors over 2.5 %, chip restart, pool or weak Wi-Fi. Click for alerts.",
                 ths: "Hashrate now in TH/s (measured by the Nano).", mhz: "Average real frequency of the 12 chips now (measured by the chips). It follows the mode, the Boost, the power guard and manual tuning.",
-                w: "Board power now. Original supply: over 140 W the Nano lowers by itself. Stronger supply: the Boost of the search keeps the limit of the Supply page, its tuned one 168 W at most, manual profiles watch only the 105 °C temperature. Without a profile over 155 W a warning and a Nano restart after 30 s. Always: over 175 W (3 readings in a row) Canaan switches the chip power off.", tmax: "Hottest chip. Chip protection 105 °C.",
+                w: "Board power now. Original supply: over 140.8 W (15 s average) the Nano lowers by itself in 1 MHz steps. Stronger supply: the Boost of the search keeps the limit of the Supply page, its tuned one 168 W at most, manual profiles watch only the 105 °C temperature. Without a profile over 155 W a warning and a Nano restart after 30 s. Always: over 175 W (3 readings in a row) Canaan switches the chip power off.", tmax: "Hottest chip. Chip protection 105 °C.",
                 jth: "Efficiency now: board power / hashrate, in J/TH. Lower is better.",
                 err: "Average error rate of all chips. Amber over 2.5 %. Details on the Chips page.",
                 rej: "Share of shares the pool rejected.", modes: "Mode the Nano runs in. Click to switch on the Power page.",
@@ -619,7 +619,7 @@
                 fanDef: "factory target", tFan: "The running mode's fan: sent with Apply, a stored profile keeps it.",
                 mn: ["Eco", "Mid", "High", "Boost"],
                 profTs: ["LOW PROFILES", "MID PROFILES", "HIGH PROFILES", "BOOST PROFILES"],
-                runHead: "Running now: {m} · {p}.", otherHead: "{m} is not running now; when it runs, it uses: {p}.",
+                runHead: "Running now: {m} · {p}.", runReal: "Really now: {v} mV · {f} MHz · {w} W.", runNot: "{m} · {p} is NOT running now: it should have {t} mV. Really now: {v} mV · {f} MHz · {w} W.", notYet: "NOT RUNNING", otherHead: "{m} is not running now; when it runs, it uses: {p}.",
                 tTabRun: "The mode running now: tune and save here.",
                 tTabOther: "Profiles of another mode: make one active for that mode, rename or delete; tuning is possible when that mode runs.",
                 tUseOther: "The profile becomes active for {m}; applied when that mode runs.",
@@ -746,8 +746,8 @@
             zd: {now: "NOW", vin: "INPUT VOLTAGE", pw: "POWER", cur: "CURRENT", ad: "ADAPTER", guard: "POWER GUARD",
                 adSub: "W (28 V × 5 A)",
                 onNow: "Now in force", onG: "Boost guard", onT: "only 105 °C + Canaan", onOrig: "original supply, about 140 W at most",
-                grO: [["Applies to", "all profiles and manual tuning"], ["Goes down", "over 140 W · over 143 W at once · back under 139 W"], ["At once", "4 MHz lower after 3 s"], ["At most", "120 MHz under the point"]],
-                gr: [["Applies to", "guarded Boost"], ["Boost of the search", "from {a} W · over {b} W at once · back under {c} W"], ["Manual profiles", "only the 105 °C temperature"], ["At once", "4 MHz lower after 3 s"], ["At most", "20 MHz under the point"]],
+                grO: [["Applies to", "all profiles and manual tuning"], ["Goes 1 MHz down", "when the 15 s average is over {a} W"], ["At once", "over {b} W 1 MHz after 3 s, then every second"], ["1 MHz back up", "after 10 minutes at {c} W or less"], ["At most", "120 MHz under the point"]],
+                gr: [["Applies to", "guarded Boost"], ["Boost of the search goes 1 MHz down", "when the 15 s average is over {a} W"], ["At once", "over {b} W 1 MHz after 3 s, then every second"], ["1 MHz back up", "after 10 minutes at {c} W or less"], ["Manual profiles", "only the 105 °C temperature"], ["At most", "20 MHz under the point"]],
                 lowNow: "−{n} MHz", lowNone: "at the point", now2: "Now", fuse: "FUSES",
                 fr: [["Boost fuse", "{f} W 10 s · {h} W now"], ["155 W protection (only without a profile and up to a limit of 140 W)", "30 s, then a Nano restart"], ["Canaan (always)", "3× over 175 W"], ["Input drop", "500 mV for 3 s"]],
                 frFree: [["Boost fuse", "150 W 10 s"], ["Factory protection", "3× over 155 W turns the chips off"], ["Input drop", "500 mV for 3 s"]],
@@ -890,14 +890,14 @@
             fp: {t: "CHANGE THE PASSWORD FIRST", why: "The Nano still has the password from the factory. Until you change it, anybody in your network can control the Nano and send the mining to their own wallet. The cockpit opens right after the change.",
                 keep: "Write the password down. Only a factory reset removes a forgotten one: hold the button in the pinhole for 5 seconds. It also erases the Wi-Fi and the pools.",
                 same: "The factory password is not enough, choose another one."},
-            sy: {bb: {t: "BLACK BOX", how: "Every minute the Nano writes down how it runs, and every event with its time. You see about 30 days back, older days are deleted by themselves. Before each stop or restart of its own it also keeps the last 4 minutes second by second.",
+            sy: {bb: {t: "BLACK BOX", how: "Every minute the Nano writes down how it runs, and every event with its time: every message of SolarHash and of the original programs, and every alert when it comes and when it goes. There is room for 4.5 MB, the oldest records are deleted by themselves. Before each stop or restart of its own it also keeps the last 4 minutes second by second.",
                     r1: "24 HOURS", r7: "7 DAYS", r30: "30 DAYS", loadN: "Reading the records from the Nano: {n} of {m}.", empty: "Nothing here yet, the first line comes within a minute.", since: "Oldest record: {t}", all: "DOWNLOAD EVERYTHING", allNote: "One file for the support. It holds no passwords and no wallet address, but it does hold the address of the pool.",
                     evT: "WHAT HAPPENED WHEN", evNone: "Nothing happened in this time.", more: "SHOW MORE ({n})", crT: "THE LAST SECONDS BEFORE A CRASH", crHow: "Click a record. The Nano keeps the last 8; planned restarts and updates are not kept.",
                     ths: "Hashrate", err: "Chip errors", q: "Wi-Fi signal", leg: "The line is the average, the light band the lowest and the highest value, a red upright a restart of its own.",
                     ev: {start: "The Nano started", planned: {2: "Restart from the page", 3: "Restart from the app or the network", 13: "Firmware update"}, bad: "Unplanned restart: {w}", ok: "Fine again, the warning went out: {w}", mode: "Mode: {w}", modes: {0: "Low", 1: "Mid", 2: "High"},
                         run: {fac: "Factory settings run", prof: "A stored profile runs", man: "Manual settings run"}, standby: {on: "Standby on", off: "Standby off, the Nano mines"}, button: {on: "Round button: standby", off: "Round button: back to mining"},
                         search: {chips: "Chip tuning started", boost: "Boost search started", end: "Tuning or search ended"}, block: "BLOCK FOUND!", pool: "Mines on pool {w}", set: "Changed on request: {w}", no: "The Nano refused a change: {w}",
-                        chip: "The chip watchdog restarted the chips", gave: "The chip watchdog gave up", wifi: "The Wi-Fi watchdog woke the adapter", boot: "The Wi-Fi watchdog restarted the Nano", safety: "A fuse acted",
+                        chip: "The chip watchdog restarted the chips", chipNo: "chip {n} gave no result (try {a} of {m})", chipFew: "fewer than {n} chips (try {a} of {m})", full: "Too many records in this hour, the further ones were not written", gave: "The chip watchdog gave up", wifi: "The Wi-Fi watchdog woke the adapter", boot: "The Wi-Fi watchdog restarted the Nano", safety: "A fuse acted",
                         cmd: {"sh-tune": "tuning or a profile", "sh-fan": "fan", workmode: "mode", "sh-pools": "pools", "sh-split": "split between pools", "sh-wnet": "Wi-Fi", "sh-wifi": "Wi-Fi", "sh-light": "light", "sh-sound": "sounds", "sh-lic": "paid version", "sh-app": "phone app", "sh-power": "supply", password: "password"}},
                     al: {hot: "a chip is at 105 °C or more", stopped: "mining is stopped", chips: "not all chips work", gave: "the chip watchdog gave up", "fuse-stop": "the fuse switched the power off", "fuse-wait": "the fuse waits for the next try", plast: "restart for a power over 155 W", low: "the fuse lowered the frequency", err: "chip {n} has too many errors (over 2.5 %)", restart: "the chips restart", pool: "no pool answers", wifi: "weak Wi-Fi signal"},
                     load: "Reading the records from the Nano.", none: "No record. The Nano has not stopped or restarted by itself.", fail: "The records could not be read. The page tries again in a while.", bad: "The record could not be read.",
@@ -945,7 +945,7 @@
     /* firmware times (sh_tune.h): watchdog of unsaved tuning, delay before the stored Boost */
     var MAN_REVERT_MS = 900000, BOOST_DELAY_MS = 120000, SETTLE_MS = 300000;
     var TH_MAX = 8, W_GUARD = 148.5, W_FUSE = 150, W_CANAAN = 155;
-    var W_SEARCH = 141, W_SEARCH_HOT = 143; /* ADR-0052: the guard of the Boost of the search */
+    var W_SEARCH = 142, W_SEARCH_HOT = 143; /* ADR-0052: the guard of the Boost of the search */
 
     /* ---- pure functions ---------------------------------------------------------------- */
     var C = {TXT: TXT, DETAIL: DETAIL, LANG_NAMES: LANG_NAMES, NEXT: NEXT, dec: ","};
@@ -1001,7 +1001,7 @@
         return from(0);
     };
     /* 0.9.0: the version of this page = of the firmware that serves it (a test keeps it equal to VERSION) */
-    C.VERSION = "1.0.6";
+    C.VERSION = "1.0.8";
     /* krok 205 (Libor 24. 12. 19:19): the Nano comes with UTC, so the night mode and the dark light of a customer ran an
        hour or two late. The zone to set, or "" = leave it: only the one from the factory is ever replaced */
     C.zoneFor = function (nano, browser) {
@@ -1467,6 +1467,12 @@
         var x = C.tunedOf(pp, k, u.slot); /* ADR-0064: with its own rail */
         return Object.assign({}, p, {off: u.off, v: x && x.mv || p.v}); /* ADR-0051: it runs with its tuned chips */
     };
+    /* krok 238 (Libor 29. 12. 23:34: "tady to ukazuje dobře a přitom je to špatně"): 1 the measured rail
+       is the one of the profile, 0 it is not (still on its way, or something else runs), -1 not known */
+    C.profRuns = function(s) {
+        var p = C.runProfile(s);
+        return !p || !p.v || !s.rail ? -1 : Math.abs(s.rail - p.v) <= 20 ? 1 : 0;
+    };
     /* krok 120: what decides the shifts of the running mode: the search / Použít (none), or its profile */
     C.profSig = function (s) {
         var a = s && s.tune && s.tune.auto, p = C.runProfile(s);
@@ -1722,6 +1728,837 @@
     /* krok 211 (Libor 25. 12. 8:04: "týden, jeden den? ... aby bylo opravdu vše zaznamenáno"): the diary
        (miner-plugin/sh_diary.h), its files oldest first -> {m: minutes, e: events, from}. A run starts without
        a clock: its lines get their time from the first line of the same run that has one */
+    /* krok 231 (ADR-0097): the black box keeps every message of the plugin as the log has it (kind
+     * "msg"). The Czech page says each in Czech: [the C format without "SolarHash ", the Czech text];
+     * {0} {1} … are the values in the order of the format. A test reads the C sources and fails when
+     * a message has no line here. */
+    var LOG_CS = [
+        ["%d wrong passwords on port 4028, refused there for %u s", "Port 4028: {0}× špatné heslo, {1} s se tam přihlášení odmítá"],
+        ["activation restored from the backup", "Aktivace obnovena ze zálohy"],
+        ["control from the phone app %s", "Ovládání z aplikace v telefonu: {0}"],
+        ["autotest", "Hledání Boostu"],
+        ["autotest: %s refused (%s)", "Hledání Boostu: povel {0} odmítnut ({1})"],
+        ["autotest: %s not written", "Hledání Boostu: soubor {0} se nepodařilo zapsat"],
+        ["autotest: kept search of another version – a new one", "Hledání Boostu: uložené hledání je z jiné verze, začíná nové"],
+        ["autotest: the limit is %d W now, a new search", "Hledání Boostu: strop je teď {0} W, začíná nové hledání"],
+        ["autotest: the last search was cut (restart or power) at %d MHz / %d mV, foreseen %d.%d W", "Hledání Boostu: minulé přerušil restart nebo výpadek proudu při {0} MHz / {1} mV, čekalo se {2},{3} W"],
+        ["autotest: %d MHz / %d mV / fan %d deleted from the results (%d)", "Hledání Boostu: bod {0} MHz / {1} mV / cíl {2} °C smazán z výsledků ({3})"],
+        ["autotest: mm_miner went back to factory (%s)", "Hledání Boostu: Nano se vrátilo na tovární nastavení ({0})"],
+        ["autotest: input %d mV, %d mV at the start – the adapter is at its end", "Hledání Boostu: napětí zdroje {0} mV, na začátku {1} mV – zdroj je na konci sil"],
+        ["autotest: %s – %d.%d W (limit %d.%d W), input %d mV, hottest %d degC", "Hledání Boostu: {0} – {1},{2} W (mez {3},{4} W), zdroj {5} mV, nejteplejší čip {6} °C"],
+        ["autotest: sh-tune %s refused", "Hledání Boostu: povel ladění {0} odmítnut"],
+        ["autotest: rail voltage not readable (%d mV)", "Hledání Boostu: napětí čipů nejde přečíst ({0} mV)"],
+        ["autotest: power not read – not stepping up", "Hledání Boostu: příkon nejde přečíst – nepřidává"],
+        ["autotest: power not read – frequency not raised", "Hledání Boostu: příkon nejde přečíst – frekvenci nezvyšuje"],
+        ["autotest: %d MHz over %d.%d W even at %d mV", "Hledání Boostu: {0} MHz bere přes {1},{2} W i při {3} mV"],
+        ["autotest: no answer from mm_miner", "Hledání Boostu: řízení čipů neodpovídá"],
+        ["autotest: not taken up (%s)", "Hledání Boostu: nenavázalo se ({0})"],
+        ["autotest: not started (%s)", "Hledání Boostu nezačalo ({0})"],
+        ["autotest: taken up again (%d. time) at %s %d MHz / %d mV / fan %d, %d windows and %d points kept, limit %d.%d W", "Hledání Boostu pokračuje ({0}.) u kroku {1} {2} MHz / {3} mV / cíl {4} °C, zůstává {5} měření a {6} bodů, strop {7},{8} W"],
+        ["autotest: start at the factory rail %d mV (fan targets 90/85/95/100 degC, temporary), limit %d.%d W", "Hledání Boostu začíná na továrním napětí {0} mV (cíle ventilátoru 90/85/95/100 °C jen po dobu hledání), strop {1},{2} W"],
+        ["autotest: %s %d MHz / %d mV / fan %d: %s (%d.%d W, %d degC)", "Hledání Boostu: {0} {1} MHz / {2} mV / cíl {3} °C: {4} ({5},{6} W, {7} °C)"],
+        ["autotest: %s %d MHz / %d mV: gross chip errors – window ended after %d s", "Hledání Boostu: {0} {1} MHz / {2} mV: hrubé chyby čipů – měření ukončeno po {3} s"],
+        ["autotest: %s %d MHz / %d mV: no verified nonces in the window (pool?) – once more", "Hledání Boostu: {0} {1} MHz / {2} mV: v měření nebyl žádný ověřený výsledek (pool?) – ještě jednou"],
+        ["autotest: %s %d MHz / %d mV / fan %d: %d.%d W, %d GH/s %s (useful %d, GHSspd %d, real %d MHz), hottest %d/%d degC, errors %d.%02d %% (chip %d %d.%02d %%, ignored %d %d.%02d %% %d %d.%02d %%) – %s", "Hledání Boostu: {0} {1} MHz / {2} mV / cíl {3} °C: {4},{5} W, {6} GH/s {7} (užitečných {8}, GHSspd {9}, skutečně {10} MHz), čipy {11}/{12} °C, chyby {13},{14} % (čip {15} {16},{17} %, nepočítá se {18} {19},{20} % a {21} {22},{23} %) – {24}"],
+        ["autotest: end – Boost %d MHz / %d mV, fan %d degC: %d.%d W, %d GH/s (useful %d)", "Hledání Boostu skončilo – Boost {0} MHz / {1} mV, cíl {2} °C: {3},{4} W, {5} GH/s (užitečných {6})"],
+        ["autotest: end (%s) – no Boost point, %d steps", "Hledání Boostu skončilo ({0}) – žádný bod pro Boost, kroků {1}"],
+        ["autotest: check of %d MHz / %d mV: hottest %d degC (fan target %d), %d.%d W", "Použít: kontrola {0} MHz / {1} mV: nejteplejší čip {2} °C (cíl {3} °C), {4},{5} W"],
+        ["autotest: Boost %d MHz / %d mV: %ld mW on average", "Použít: Boost {0} MHz / {1} mV bere v průměru {2} mW, to je moc"],
+        ["autotest: %d MHz / %d mV held %d s: %ld mW on average", "Použít: {0} MHz / {1} mV vydrželo {2} s, v průměru {3} mW"],
+        ["autotest: Boost %d MHz / %d mV: %s (%s)", "Použít: Boost {0} MHz / {1} mV nevyšel: {2} (fáze: {3})"],
+        ["autotest: Boost %d MHz / %d mV tried again %d MHz lower", "Použít: Boost {0} MHz / {1} mV se zkouší znovu o {2} MHz níž"],
+        ["autotest: Boost = %d MHz / %d mV, fan %d degC (saved, %d MHz under the search: more power today)", "Použít: Boost uložen {0} MHz / {1} mV, cíl {2} °C – o {3} MHz níž než při hledání, protože dnes bere víc W"],
+        ["autotest: Boost = %d MHz / %d mV, fan %d degC (saved)", "Použít: Boost uložen {0} MHz / {1} mV, cíl {2} °C"],
+        ["autotest: Boost %d MHz / %d mV not applied (%s)", "Použít: Boost {0} MHz / {1} mV nepoužit ({2})"],
+        ["black box: %s not kept", "Černá skříňka: {0} se nepodařilo uschovat"],
+        ["black box: %s not written", "Černá skříňka: {0} se nepodařilo zapsat"],
+        ["chips: asic_miner logged%s", "Hlídač čipů: program čipů zapsal{0}"],
+        ["chips: chip %d gives no valid nonce while the others do – restarting the mining (standby %d s and back), attempt %d of %d", "Hlídač čipů: čip {0} nepočítá, ostatní ano – restartuje těžbu (pohotovost {1} s a zpátky), pokus {2} z {3}"],
+        ["chips: fewer than %d chips for %d s – restarting the mining (standby %d s and back), attempt %d of %d", "Hlídač čipů: méně než {0} čipů po {1} s – restartuje těžbu (pohotovost {2} s a zpátky), pokus {3} z {4}"],
+        ["chips: standby refused by mm_miner – no restart now", "Hlídač čipů: pohotovost odmítnuta, teď nerestartuje"],
+        ["chips: mining on again – chips set up anew", "Hlídač čipů: těžba zase běží, čipy se nastavily znovu"],
+        ["chips: soft-on refused (try %d), again in 10 s", "Hlídač čipů: zapnutí těžby odmítnuto (pokus {0}), znovu za 10 s"],
+        ["chips: mining could not be switched on again – switch it on on the page", "Hlídač čipů: těžbu se nepodařilo zapnout – zapněte ji na stránce"],
+        ["chips: %ld restarts today already – no more today; unplug the Nano for 10 s, or clear the health record on the page", "Hlídač čipů: dnes už {0} restartů, další dnes nebude; odpojte Nano na 10 s, nebo na stránce smažte záznam o zdraví"],
+        ["chips: %s after %d restarts – no more restarts; unplug the Nano for 10 s", "Hlídač čipů: ani po {1} restartech to nepomohlo ({0}), další nebude; odpojte Nano na 10 s"],
+        ["chips: all %d chips work again", "Hlídač čipů: všech {0} čipů zase počítá"],
+        ["chips: watchdog not started", "Hlídač čipů se nespustil"],
+        ["chips: watchdog started (every %d s)", "Hlídač čipů běží (kontrola každých {0} s)"],
+        ["chip tuning: state not written", "Ladění po čipech: stav se nepodařilo zapsat"],
+        ["chip tuning: %d chips known from before", "Ladění po čipech: {0} čipů je známých z minula"],
+        ["chip tuning: tried %s: %d.%d W, %d GH/s, errors %d.%02d %% – %s", "Ladění po čipech: zkusilo {0}: {1},{2} W, {3} GH/s, chyby {4},{5} % – {6}"],
+        ["chip tuning: goes on after a restart", "Ladění po čipech pokračuje po restartu"],
+        ["chip tuning: started", "Ladění po čipech začalo"],
+        ["chip tuning: a safety (%s) – that change is dropped", "Ladění po čipech: zasáhla ochrana ({0}) – tahle změna se ruší"],
+        ["chip tuning: stopped", "Ladění po čipech zastaveno"],
+        ["chip tuning: done, nothing better found, all as before", "Ladění po čipech hotovo: nic lepšího nenašlo, vše jako předtím"],
+        ["chip tuning: done, no gain for 30 min, the best kept", "Ladění po čipech hotovo: 30 minut bez zisku, nechává to nejlepší"],
+        ["chip tuning: done", "Ladění po čipech hotovo"],
+        ["diary: %u messages came too fast and are lost", "Černá skříňka: {0} hlášek přišlo moc rychle a chybí"],
+        ["fan settings loaded: %s", "Ventilátor: načtené nastavení: {0}"],
+        ["fan: temporary test target expired", "Ventilátor: dočasný zkušební cíl vypršel"],
+        ["fan: temporary fixed duty expired", "Ventilátor: dočasné pevné otáčky vypršely"],
+        ["fan: own control in work mode %u – hottest chip target %d degC, fan %d..%d %% (now %d %%, hottest %d degC)%s", "Ventilátor: řídí SolarHash v režimu {0} – drží nejteplejší čip na {1} °C, otáčky {2}–{3} % (teď {4} %, čip {5} °C){6}"],
+        ["fan: factory control in work mode %u – average chip target %d degC", "Ventilátor: tovární řízení v režimu {0} – průměr čipů na {1} °C"],
+        ["night: %s not saved", "Noc: {0} se nepodařilo uložit"],
+        ["night: standby again after a restart (%d)", "Noc: po restartu znovu pohotovost ({0})"],
+        ["night: %s refused (%d) – again in 5 min", "Noc: {0} odmítnuto ({1}) – znovu za 5 minut"],
+        ["night: standby (not mining), work mode %d kept", "Noc: pohotovost (netěží), režim {0} zůstává"],
+        ["night: work mode %d -> %d (%s)", "Noc: režim {0} → {1} ({2})"],
+        ["fan: your APPLY setting (%s, %s) is dropped, a profile is applied again – now %s, %s", "Ventilátor: vaše nastavení z POUŽÍT ({0}, {1}) se zrušilo, protože se znovu použil profil – teď platí {2}, {3}"],
+        ["fan: profile's fan in work mode %u – %s, %s", "Ventilátor: z profilu v režimu {0} – {1}, {2}"],
+        ["fan: profile's fan off – the stored settings again", "Ventilátor: ventilátor z profilu vypnut, platí uložené nastavení"],
+        ["fan: used in work mode %u – %s, %s (not stored; a profile keeps it)", "Ventilátor: POUŽÍT v režimu {0} – {1}, {2} (neuloženo, platí do restartu nebo změny profilu)"],
+        ["fan: temporary fixed duty %u %% (not stored)", "Ventilátor: dočasně pevně {0} % (neuloženo)"],
+        ["fan: temporary fixed duty off", "Ventilátor: dočasné pevné otáčky vypnuty"],
+        ["fan: temporary test target %u degC (not stored)", "Ventilátor: dočasný zkušební cíl {0} °C (neuloženo)"],
+        ["fan: temporary test target off", "Ventilátor: dočasný zkušební cíl vypnut"],
+        ["fan: quiet night removed in 0.6.4 – use the night power mode", "Ventilátor: tichá noc už není, použijte noční režim"],
+        ["fan setting could not be saved — nothing changed", "Ventilátor: nastavení se nepodařilo uložit, nic se nezměnilo"],
+        ["fan: set by hand – the profile's fan ends", "Ventilátor: nastaven ručně, ventilátor z profilu končí"],
+        ["health: counts cleared from the page", "Záznam o zdraví smazán ze stránky"],
+        ["learning: %s not written", "Učení: {0} se nepodařilo zapsat"],
+        ["learning: %s unreadable, from nothing", "Učení: {0} nejde přečíst, začíná od nuly"],
+        ["learning: %d measurements of the last chip tuning taken over", "Učení: převzato {0} měření z minulého ladění čipů"],
+        ["learning: not started", "Učení se nespustilo"],
+        ["paid mode: %s cannot be written", "Placená verze: {0} nejde zapsat"],
+        ["paid mode: license received, unlocked%s", "Placená verze: licence přišla, odemčeno{0}"],
+        ["paid mode: %u sats paid, unlocked for 24 h until the license comes", "Placená verze: zaplaceno {0} sats, odemčeno na 24 h, než přijde licence"],
+        ["paid mode: no invoice (%s)", "Placená verze: fakturu se nepodařilo získat ({0})"],
+        ["sound: %s not written", "Zvuky: {0} se nepodařilo zapsat"],
+        ["BLOCK! share %.0f >= network difficulty %.0f", "BLOK! Share {0} dosáhl obtížnosti sítě {1}"],
+        ["light: %s not written", "Světlo: {0} se nepodařilo zapsat"],
+        ["light: not started", "Světlo se nespustilo"],
+        ["light: %.*s", "Světlo: {0}"],
+        ["sound: %s", "Zvuky: {0}"],
+        ["sound: test %d Hz", "Zvuky: zkušební tón {0} Hz"],
+        ["sound: test %s", "Zvuky: zkouška zvuku {0}"],
+        ["button: held 3 s, standby stays, mining cannot start now", "Tlačítko drženo 3 s: pohotovost zůstává, těžba teď nejde spustit"],
+        ["button: held 3 s, standby %s", "Tlačítko drženo 3 s: pohotovost {0}"],
+        ["names: %s unreadable, no long names", "Názvy: {0} nejde přečíst, dlouhé názvy nejsou"],
+        ["pools: %s unreadable, the list starts empty", "Pooly: {0} nejde přečíst, seznam je prázdný"],
+        ["pools: place %d %s, %d in the list", "Pooly: místo {0} {1}, v seznamu {2}"],
+        ["power: %s not written", "Příkon: {0} se nepodařilo zapsat"],
+        ["power: %d W over the %d W limit – Nano restart in %d s unless it drops", "Příkon {0} W je nad mezí {1} W – když neklesne, Nano se za {2} s restartuje"],
+        ["power: back under %d W (%d W), no restart", "Příkon je zpět pod {0} W ({1} W), restart nebude"],
+        ["power: %s", "Příkon: {0}"],
+        ["power: restart failed – next try in %d s", "Příkon: restart se nepovedl, další pokus za {0} s"],
+        ["profile values: %s not written", "Hodnoty profilů: {0} se nepodařilo zapsat"],
+        ["profile values: %s unreadable, from nothing", "Hodnoty profilů: {0} nejde přečíst, začíná od nuly"],
+        ["split: %s unreadable, no split", "Rozdělení mezi pooly: {0} nejde přečíst, nerozděluje se"],
+        ["split: %s", "Rozdělení mezi pooly: {0}"],
+        ["source: result not stored", "Zkouška zdroje: výsledek se neuložil"],
+        ["source: values not stored", "Zkouška zdroje: hodnoty se neuložily"],
+        ["source: rail %d mV refused", "Zkouška zdroje: napětí {0} mV odmítnuto"],
+        ["source: supply without PD, %d mV, %s", "Zdroj bez PD, {0} mV, {1}"],
+        ["source: step %d -> %d (%d W, %d mV)", "Zkouška zdroje: krok {0} → {1} ({2} W, {3} mV)"],
+        ["history: %s unreadable, starting empty", "Historie: {0} nejde přečíst, začíná prázdná"],
+        ["history: %d hours, %d days loaded", "Historie: načteno {0} hodin a {1} dní"],
+        ["pool stats: %s", "Statistiky poolu: {0}"],
+        ["history: %s not written", "Historie: {0} se nepodařilo zapsat"],
+        ["history: not started", "Historie se nespustila"],
+        ["sv2: %s: %.240s", "Stratum V2: {0}: {1}"],
+        ["sv2: exit %d: %s", "Stratum V2: program skončil ({0}): {1}"],
+        ["sv2: %s: %s", "Stratum V2: {0}: {1}"],
+        ["sv2: %s", "Stratum V2: {0}"],
+        ["sv2: %s:%d connected, encrypted, for core_miner at port %d", "Stratum V2: připojeno šifrovaně k {0}:{1} (pro těžbu na portu {2})"],
+        ["trace: %s not written", "Stopa běhu: {0} se nepodařilo zapsat"],
+        ["trace: %s not opened", "Stopa běhu: {0} se nepodařilo otevřít"],
+        ["trace: writer not started", "Stopa běhu se nezapisuje"],
+        ["tune: %s not written", "Ladění: {0} se nepodařilo zapsat"],
+        ["tune: %s refused – %s", "Ladění: povel {0} odmítnut – {1}"],
+        ["tune: factory behaviour back (%s)", "Ladění: zpátky tovární nastavení ({0})"],
+        ["tune: paid mode %s", "Ladění: placená verze {0}"],
+        ["tune: supply %s", "Ladění: zdroj {0}"],
+        ["tune: mode %d stored %s, slot %d", "Ladění: režim {0} má uloženo {1}, místo {2}"],
+        ["tune: stored %s, boost %s, slot %d", "Ladění: uloženo {0}, Boost {1}, místo {2}"],
+        ["tune: PLL base from %d to %d MHz in %d MHz steps", "Ladění: frekvence z {0} na {1} MHz po {2} MHz"],
+        ["tune: rail %d mV reached (%d W)", "Ladění: napětí čipů {0} mV dosaženo ({1} W)"],
+        ["tune: PLL base stops at %d MHz at the guard (%d W), %d under", "Hlídání příkonu: frekvence končí na {0} MHz ({1} W), o {2} MHz níž než v profilu"],
+        ["tune: PLL base %d MHz reached (%d W)", "Ladění: frekvence {0} MHz dosažena ({1} W)"],
+        ["tune: power %d.%d W, original supply – manual tuning %d MHz lower, now %d MHz", "Hlídání příkonu: {0},{1} W na původním zdroji – ruční ladění o {2} MHz níž, teď {3} MHz"],
+        ["tune: power %d.%d W – Boost %d MHz lower, now %d MHz (%d under the profile)", "Hlídání příkonu: {0},{1} W – Boost o {2} MHz níž, teď {3} MHz ({4} MHz pod profilem)"],
+        ["tune: power %d.%d W – Boost %d MHz up again, now %d MHz (%d under the profile)", "Hlídání příkonu: {0},{1} W – Boost o {2} MHz zpátky nahoru, teď {3} MHz ({4} MHz pod profilem)"],
+        ["tune: profile \\\"%s\\\" glides from %d mV %d MHz: down to %d MHz, rail %d mV, up to %d MHz (%d MHz steps)", "Profil „{0}“ se nasazuje plynule z {1} mV {2} MHz: dolů na {3} MHz, napětí {4} mV, nahoru na {5} MHz (po {6} MHz)"],
+        ["tune: profile \\\"%s\\\" reached in steps: %d mV, %d MHz (%d W)", "Profil „{0}“ nasazen po krocích: {1} mV, {2} MHz ({3} W)"],
+        ["tune: %s, profile \\\"%s\\\" in steps from %d mV, %d MHz", "Ladění: {0}, profil „{1}“ po krocích od {2} mV, {3} MHz"],
+        ["tune: mode %d slot %d \\\"%s\\\" saved and running %s", "Ladění: režim {0}, profil {1} „{2}“ uložen a běží: {3}"],
+        ["tune: mode %d slot %d \\\"%s\\\" is its profile", "Ladění: režim {0} má profil {1} „{2}“"],
+        ["tune: mode %d runs factory", "Ladění: režim {0} běží tovární"],
+        ["tune: mode %d slot %d \\\"%s\\\" as manual tuning, rail %d -> %d mV", "Ladění: režim {0}, profil {1} „{2}“ jako ruční ladění, napětí {3} → {4} mV"],
+        ["tune: mode %d slot %d renamed \\\"%s\\\"", "Ladění: režim {0}, profil {1} přejmenován na „{2}“"],
+        ["tune: mode %d slot %d deleted", "Ladění: režim {0}, profil {1} smazán"],
+        ["tune: manual tuning %s", "Ladění: ruční ladění {0}"],
+        ["tune: slot %d \\\"%s\\\" saved and running %s", "Ladění: profil {0} „{1}“ uložen a běží: {2}"],
+        ["tune: slot %d \\\"%s\\\" is the Boost", "Ladění: profil {0} „{1}“ je teď Boost"],
+        ["tune: slot %d \\\"%s\\\" as manual tuning, rail %d -> %d mV", "Ladění: profil {0} „{1}“ jako ruční ladění, napětí {2} → {3} mV"],
+        ["tune: slot %d renamed \\\"%s\\\"", "Ladění: profil {0} přejmenován na „{1}“"],
+        ["tune: slot %d deleted", "Ladění: profil {0} smazán"],
+        ["tune: factory of mode %d kept as slot %d (%d mV %d MHz)", "Ladění: tovární nastavení režimu {0} uloženo jako profil {1} ({2} mV, {3} MHz)"],
+        ["tune: tuned chips %d of set %d slot %d %s, not what runs", "Ladění čipů: sada {0} (režim {1}, profil {2}) {3}, na běžícím se nic nemění"],
+        ["tune: tuned chips %d of set %d slot %d kept", "Ladění čipů: sada {0} (režim {1}, profil {2}) uložena"],
+        ["tune: tuned chips %d of set %d slot %d %s", "Ladění čipů: sada {0} (režim {1}, profil {2}) {3}"],
+        ["tune: limit of the search %d W, set by the owner", "Ladění: strop hledání {0} W, nastavil majitel"],
+        ["tune: the limit not stored", "Ladění: strop se neuložil"],
+        ["tune: supply %s, confirmed by the owner", "Ladění: zdroj {0}, potvrdil majitel"],
+        ["tune: profile saved %s", "Ladění: profil uložen: {0}"],
+        ["tune: profile cleared", "Ladění: profil smazán"],
+        ["tune: boost %s", "Boost {0}"],
+        ["tune: %s%s", "Ladění: ruční nastavení: {0}{1}"],
+        ["tune: rail to %d mV in %d mV steps", "Ladění: napětí čipů na {0} mV po {1} mV"],
+        ["tune: Boost (only 105 degC) again in %d min, trip %d of %d", "Boost (hlídá jen 105 °C) se vrátí za {0} min, zásah {1} z {2}"],
+        ["tune: profile suspended after %d temperature trips until restart, save or boost-on", "Profil je po {0} teplotních zásazích vypnutý do restartu, uložení nebo zapnutí Boostu"],
+        ["tune: Boost again in %d min, %d MHz under the profile", "Boost se vrátí za {0} min, o {1} MHz níž než v profilu"],
+        ["tune: profile suspended until restart, save or boost-on", "Profil je vypnutý do restartu, uložení nebo zapnutí Boostu"],
+        ["tune: profile applied %s", "Ladění: profil použit: {0}"],
+        ["tune: profile from %d mV in %d mV steps, %d MHz (%d under it)", "Ladění: profil se nasazuje od {0} mV po {1} mV, {2} MHz (o {3} MHz níž)"],
+        ["Wi-Fi: %s not saved", "Wi-Fi: {0} se nepodařilo uložit"],
+        ["Wi-Fi: dongle power switch (GPIO %d) not usable", "Wi-Fi: vypínač napájení přijímače (GPIO {0}) nejde použít"],
+        ["Wi-Fi: %s – dongle %s:%s not on USB", "Wi-Fi: {0} – přijímač {1}:{2} není na USB"],
+        ["Wi-Fi: %s – USB %s could not be reset", "Wi-Fi: {0} – USB {1} nešlo resetovat"],
+        ["Wi-Fi: USB %s not authorized again", "Wi-Fi: USB {0} se znovu nezapnulo"],
+        ["Wi-Fi: %s – USB %s reset in software (drivers off %d ms, on), waiting for wlan0", "Wi-Fi: {0} – USB {1} resetováno (ovladače vypnuty na {2} ms), čeká na přijímač"],
+        ["Wi-Fi: the whole USB reset (%d host, power %s, %d s)%s", "Wi-Fi: celé USB resetováno ({0}×, napájení {1}, {2} s){3}"],
+        ["Wi-Fi: the USB reset before is still running", "Wi-Fi: předchozí reset USB ještě běží"],
+        ["Wi-Fi: %s", "Wi-Fi: {0}"],
+        ["Wi-Fi: %s - dongle reset %d", "Wi-Fi: {0} – reset přijímače č. {1}"],
+        ["Wi-Fi: %s (once)", "Wi-Fi: {0} (jen jednou)"],
+        ["Wi-Fi: connected again after %ld s", "Wi-Fi: po {0} s zase připojeno"],
+        ["Wi-Fi: the connection is not watched (no thread)", "Wi-Fi: spojení se nehlídá"],
+        ["Wi-Fi: %s – dongle power off for %d s (cycle %d)", "Wi-Fi: {0} – přijímač vypnut na {1} s (kolo {2})"],
+        ["Wi-Fi: dongle power on, waiting for wlan0", "Wi-Fi: přijímač zapnut, čeká na připojení"],
+        ["Wi-Fi: wlan0 back after %d power cycle(s)", "Wi-Fi: přijímač je zpět po {0} vypnutích"],
+        ["Wi-Fi: no wlan0 after %d resets of the dongle – reboot", "Wi-Fi: přijímač se nevrátil ani po {0} resetech – Nano se restartuje"],
+        ["Wi-Fi change: reconfigure refused – the saved network comes back at the next start", "Změna Wi-Fi: odmítnuta, uložená síť se vrátí při dalším startu"],
+        ["Wi-Fi change: back to the saved network (%s)", "Změna Wi-Fi: zpátky na uloženou síť ({0})"],
+        ["Wi-Fi change: the new network connected (%s), waiting 2 min for the confirmation", "Změna Wi-Fi: nová síť připojena ({0}), 2 minuty čeká na potvrzení"],
+        ["Wi-Fi change: joining a new network (%s), %d s to connect", "Změna Wi-Fi: připojuje novou síť ({0}), má {1} s"],
+        ["Wi-Fi change: the new network confirmed and saved", "Změna Wi-Fi: nová síť potvrzena a uložena"]
+    ];
+    /* values that are English words themselves (reasons, states) */
+    var LOG_W = {
+        "accepted": "přijato", "enabled": "zapnuto", "disabled": "vypnuto",
+        "on": "zapnuto", "off": "vypnuto", "default target": "výchozí cíl", "automatic": "automatika", "auto": "automaticky", "auto (0 = PID)": "automaticky", "fixed": "pevně",
+        "kept": "necháno", "not kept": "nenecháno", "keep": "necháno", "no change": "beze změny", "deleted": "smazána", "saved": "uloženo",
+        "over 140 W": "nad 140 W", "original, 140 W": "původní 140 W", "with the power guard": "s hlídáním příkonu", "only 105 degC": "hlídá jen 105 °C",
+        "edit left": "konec úprav", "profile switched": "přepnutý profil", " – night quiet": " – noční ticho", " – night cap lifted, chips too hot": " – noční strop zrušen, čipy moc horké",
+        " (NOT written to the flash)": " (NEZAPSÁNO do paměti)", " – NOT complete": " – NEÚPLNÉ", "NOT switched": "nepřepnuto",
+        "standby": "pohotovost", "work mode": "režim", "soft-on": "zapnutí těžby", "night power": "noční výkon", "morning, mining again, day mode back": "ráno, znovu těží, denní režim", "morning, day mode back": "ráno, denní režim",
+        "a chip still gives no nonce": "čip pořád nepočítá", "still fewer than 12 chips": "pořád méně než 12 čipů",
+        "runs everything (stored)": "zvládá všechny režimy", "holds Mid (stored)": "zvládá Střední", "Low only (stored)": "jen Úsporný",
+        "hottest chip at the limit": "nejteplejší čip na mezi", "power at 174 W": "příkon 174 W", "power at 165 W": "příkon 165 W", "work mode changed": "změnil se režim", "no command from the tuning script for 15 min": "15 minut nepřišel povel",
+        "aging running or rail / PLL not controllable": "napětí ani frekvenci teď nejde řídit", "factory behaviour came back just now": "právě se vrátilo tovární nastavení", "out of range for this work mode": "mimo rozsah tohoto režimu", "supply without PD: not proven strong enough": "zdroj bez PD není ověřený jako dost silný",
+        "no paid mode": "není placená verze", "profile: PLL hold refused": "profil: frekvenci nešlo nastavit", "profile: chip offsets not sent": "profil: nastavení čipů se neposlalo", "slot edit": "úprava profilu", "slot edit refused": "úprava profilu odmítnuta",
+        "another profile of this mode": "jiný profil tohoto režimu", "profile of this mode off": "profil režimu vypnut", "profile of this mode deleted": "profil režimu smazán", "another Boost profile": "jiný profil Boostu", "Boost profile deleted": "profil Boostu smazán",
+        "tuned chips: rail not controllable": "ladění čipů: napětí nejde řídit", "supply: rail not controllable": "zdroj: napětí nejde řídit", "profile cleared": "profil smazán", "boost on": "Boost zapnut", "boost off": "Boost vypnut", "sh-tune off": "ladění vypnuto",
+        "supply without PD": "zdroj bez PD", "another mode runs": "běží jiný režim", "asic_miner restarted": "restartoval se program čipů", "mm_miner start": "start řízení",
+        "the new one did not connect": "nová se nepřipojila", "not confirmed within 2 min": "do 2 minut nepotvrzeno", "by the user": "na přání",
+        "ended": "spojení skončilo", "sh-sv2 does not start": "program se nespustil", "the address or the key is not valid": "adresa nebo klíč neplatí", "name resolution": "adresa se nedá najít", "no answer": "bez odpovědi", "not Stratum V2": "tohle není Stratum V2", "the key does not fit (or the clock is wrong)": "klíč nesedí (nebo jdou špatně hodiny)", "the pool refused the worker": "pool odmítl workera", "the connection ended": "spojení skončilo", "the pool stopped answering": "pool přestal odpovídat",
+        "the buzzer plays tones (SND_TONE)": "bzučák hraje tóny", "no SND_TONE, on / off beeps only": "bzučák jen pípá", "usb-reset requested": "vyžádaný reset USB", "no wlan0": "chybí přijímač", "no message": "bez hlášky",
+        "cool": "chlazení", "ramp": "náběh", "warm": "zahřívání", "check": "kontrola",
+        "hot": "teplota", "power": "příkon", "base": "výchozí měření",
+        "connected": "připojeno", "not joined": "nepřipojeno k síti", "no address": "bez adresy", "router silent": "router neodpovídá",
+        "errors": "chyby", "reverted": "vráceno", "nodata": "bez dat", "lost": "ztráta výpočtů", "fill": "doplnění", "measure": "měření", "final": "finále", "down": "krok níž",
+        "ok": "v pořádku", "user": "na přání", "mode": "změnil se režim", "mining": "netěží", "reset": "reset čipů", "rail": "napětí čipů", "data": "chybí data", "refused": "odmítnuto", "limit": "mez", "save": "neuloženo", "none": "nic nevyhovělo",
+        "hottest chip at 103 degC": "nejteplejší čip 103 °C", "power or input over the limit": "příkon nebo zdroj nad mezí", "sh-tune: autotest or Boost change already running": "hledání nebo změna Boostu už běží",
+        "open": "zkouší", "flat": "beze změny", "span": "mimo rozsah", "cut": "ukončeno",
+        "http": "chyba serveru", "answer": "nesrozumitelná odpověď", "dna": "kód Nana se nepřečetl", "server": "server neodpověděl", "dns": "adresa se nedá najít", "socket": "chyba sítě", "connect": "nejde se připojit", "send": "nejde odeslat"
+    };
+    var logRe = null;
+    function logRules() {
+        if (logRe) return logRe;
+        logRe = LOG_CS.map(function (r) {
+            var lit = 0, re = r[0].replace(/\\"/g, "\"").split(/(%%|%(?:\.\*|\.\d+|0\d)?l?[sduf])/).map(function (part, i) {
+                if (i % 2 === 0) { lit += part.length; return part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+                if (part === "%%") { lit++; return "%"; }
+                return /d|u/.test(part) ? "(-?\\d+)" : /f/.test(part) ? "(-?\\d+(?:\\.\\d+)?)" : "(.*?)";
+            }).join("");
+            return {re: new RegExp("^" + re + "$"), cs: r[1], lit: lit};
+        }).sort(function (a, b) { return b.lit - a.lit; });
+        return logRe;
+    }
+    function logValue(v, deep) {
+        if (LOG_W.hasOwnProperty(v)) return LOG_W[v];
+        var p = /^PROFILE\[(.*)\]$/.exec(v), m;
+        m = /^fixed (\d+) %$/.exec(v);
+        if (m) return "pevně " + m[1] + " %";
+        m = /^target (\d+) degC$/.exec(v);
+        if (m) return "cíl " + m[1] + " °C";
+        if (p) {
+            if (p[1] === "off") return "žádný profil";
+            return p[1].replace(/\bmode (\d)/, "režim $1,").replace(/\bvolt (\d+)/, "$1 mV,").replace(/\bfreq (\d+)/, "$1 MHz,").replace(/\boff\b ?/, "čipy ").replace(/\bn(\d+)/, "upravených čipů $1").replace(/ t\b/, ", vlastní cíl").replace(/ s(\d+)\b/, ", profil $1");
+        }
+        m = /^over (\d+)\.(\d) W foreseen$/.exec(v);
+        if (m) return "čekalo se přes " + m[1] + "," + m[2] + " W";
+        m = /^(.*) - joining again$/.exec(v);
+        if (m) return logValue(m[1]) + " – připojuje se znovu";
+        m = /^(.*), (\d+) dongle resets - reboot$/.exec(v);
+        if (m) return logValue(m[1]) + ", " + m[2] + " resetů přijímače – Nano se restartuje";
+        m = /^(.*), (only other networks seen|our network seen|no network seen)$/.exec(v);
+        if (m) return logValue(m[1]) + ", " + {"only other networks seen": "vidí jen cizí sítě", "our network seen": "naši síť vidí", "no network seen": "nevidí žádnou síť"}[m[2]];
+        m = /^(.*) for (\d+) s(.*)$/.exec(v);
+        if (m) return logValue(m[1]) + " už " + m[2] + " s" + m[3];
+        m = /^power above (\d+) W for (\d+) s \((\d+) W\) - restart, same settings$/.exec(v);
+        if (m) return "příkon byl " + m[2] + " s nad " + m[1] + " W (" + m[3] + " W) – restart se stejným nastavením";
+        m = /^(.*?) \((-?\d+) W, (-?\d+) degC\)$/.exec(v);
+        if (m) return logValue(m[1]) + " (" + m[2] + " W, " + m[3] + " °C)";
+        return deep ? v : C.logText("SolarHash " + v, true);
+    }
+    /* one message in Czech; unknown ones stay as they are */
+    C.logText = function (msg, deep) {
+        var s = String(msg).replace(/^SolarHash /, ""), rules = logRules(), i, m;
+        for (i = 0; i < rules.length; i++) {
+            m = rules[i].re.exec(s);
+            if (m) return C.fill(rules[i].cs, m.slice(1).map(function (v) { return logValue(v, true); }));
+        }
+        return deep ? String(msg).replace(/^SolarHash /, "") : s;
+    };
+    C.LOG_CS = LOG_CS;
+    /* krok 232 (Libor 29. 12.: "černá skřínka musí ukazovat všechno"): what Canaan's own programs
+     * write into miner.log is in the black box too (kind "log"). [their C format, the Czech text] */
+    var CANAAN_CS = [
+        ["board %u: chip efuse bin is blank", "Deska {0}: tovární údaje o kvalitě čipů jsou prázdné"],
+        ["efuse record %u (board %u asic %u%s) not sent to mm_miner yet; retrying", "Údaj o čipu č. {0} (deska {1}, čip {2}{3}) se ještě nepředal řízení; zkouší se znovu"],
+        ["board %d: no valid chip count (1..%d) after %d scans; the board stays off", "Deska {0}: ani po {2} zjišťováních nevychází platný počet čipů (1–{1}); deska zůstává vypnutá"],
+        ["board %u: %u chips found, chip link running at %u baud, freq ratio %u (0x%08x)", "Deska {0}: nalezeno {1} čipů, linka k čipům běží rychlostí {2} Bd, poměr frekvence {3} (0x{4})"],
+        ["cannot create the IPC lock; asic_miner exits", "Nejde vytvořit zámek pro komunikaci; program čipů končí"],
+        ["default work build failed — board %u will not hash until a pool job arrives", "Výchozí práci pro čipy se nepodařilo sestavit – deska {0} nebude počítat, dokud nepřijde práce z poolu"],
+        ["enumerate -> %u chip(s) (try %d)", "Hledání čipů: nalezeno {0} (pokus {1})"],
+        ["job from core_miner dropped: %d bytes, expected %d (MSG_ASIC_JOB); core_miner and asic_miner may come from different builds", "Práce od těžebního programu zahozena: {0} bajtů, čekalo se {1} – programy mohou být z různých sestavení"],
+        ["no hashboard found; asic_miner exits", "Nenalezena žádná deska s čipy; program čipů končí"],
+        ["nonce buffer full: %u nonces discarded because core_miner did not collect them in time", "Zásobník výsledků je plný: {0} výsledků zahozeno, protože je těžební program včas nepřevzal"],
+        ["read nonce begin", "Začíná čtení výsledků z čipů"],
+        ["starting, version %s", "Program startuje, verze {0}"],
+        ["stopped", "Program zastaven"],
+        ["CRC m:%d a:%d fsm_to:%u di_to:%u check_fail:%u start:%u glitch:%u", "Chyby kontrolních součtů: CRC m:{0} a:{1}, stav {2}/{3}, neprošlo {4}, start {5}, rušení {6}"],
+        ["ri error m:%d a:%03d", "Chyba čtení čipu (ri) m:{0} a:{1}"],
+        ["status update dropped:%s%s%s", "Stavová hlášení čipů se ztrácejí:{0}{1}{2}"],
+        ["status update resumed", "Stavová hlášení čipů zase chodí"],
+        ["activation refused: signature check failed", "Aktivace odmítnuta: podpis nesouhlasí"],
+        ["API setting %s unavailable", "Povel {0} není k dispozici"],
+        ["ascset %s refused, raw args \"%s\"", "Povel pro čipy {0} odmítnut, parametry „{1}“"],
+        ["ascset worklevel refused, raw args \"%s\"", "Povel na úroveň výkonu odmítnut, parametry „{0}“"],
+        ["reboot request not sent: mm_miner unreachable", "Žádost o restart se neodeslala: řízení Nana neodpovídá"],
+        ["settz %s applied by mm_miner", "Řízení Nana použilo časové pásmo {0}"],
+        ["settz %s not confirmed: no answer from mm_miner", "Časové pásmo {0} nepotvrzeno: řízení Nana neodpovídá"],
+        ["settz %s not forwarded (control channel down)", "Časové pásmo {0} se nepředalo (spojení s řízením nefunguje)"],
+        ["settz %s not forwarded (invalid)", "Časové pásmo {0} se nepředalo (neplatné)"],
+        ["settz %s refused by mm_miner (result %d)", "Řízení Nana odmítlo časové pásmo {0} (výsledek {1})"],
+        ["%u wrong %s checks in %u s, %s checks refused for %u s", "{0}× špatné {1} za {2} s, další pokusy se {4} s odmítají"],
+        ["%d mining pool(s) configured", "Nastavených poolů: {0}"],
+        ["MSG_MM_PERIPH accepted again (%d bytes)", "Hlášení o stavu desky zase chodí ({0} bajtů)"],
+        ["MSG_MM_PERIPH dropped, %d bytes, %d expected", "Hlášení o stavu desky zahozeno: {0} bajtů, čekalo se {1}"],
+        ["cannot open the channel to asic_miner (%s); no work can reach the chips", "Nejde otevřít spojení s programem čipů ({0}); práce se k čipům nedostane"],
+        ["cannot open the channel to mm_miner (%s); settings changes will not be applied", "Nejde otevřít spojení s řízením Nana ({0}); změny nastavení se neprovedou"],
+        ["cannot start the pool probe (%s); a recovered pool is not switched back to automatically", "Nejde spustit hlídání poolů ({0}); na obnovený pool se samo nepřepne"],
+        ["cannot start the work thread (%s); exiting", "Nejde spustit pracovní vlákno ({0}); program končí"],
+        ["no mining pool is configured; mining waits until one is set", "Není nastaven žádný pool; těžba čeká, až ho nastavíte"],
+        ["some pool API commands are unavailable (enable/disable/add/remove/switch/priority/zero)", "Některé povely pro pooly nejsou k dispozici"],
+        ["the setpool API command is unavailable", "Povel pro nastavení poolu není k dispozici"],
+        ["MSG_ASIC_TELEM accepted again (%d bytes)", "Hlášení o čipech zase chodí ({0} bajtů)"],
+        ["MSG_ASIC_TELEM dropped, %d bytes, %d expected", "Hlášení o čipech zahozeno: {0} bajtů, čekalo se {1}"],
+        ["nonce stats: %u nonces, %u sent, %u lowdiff, %u stale, %u dup, %u hw, %u drop", "Výsledky z čipů: {0} celkem, {1} odesláno, {2} pod obtížností, {3} pozdě, {4} dvakrát, {5} chybných, {6} zahozeno"],
+        ["pool %d %s but not saved; it reverts after a restart", "Pool {0}: {1}, ale neuloženo; po restartu se změna vrátí"],
+        ["pool %d answers again; switching back if it stays up for %d s", "Pool {0} zase odpovídá; přepne se zpět, když vydrží {1} s"],
+        ["pool %d stable for %d s; switching back to it", "Pool {0} drží {1} s; přepíná se na něj zpět"],
+        ["%s refused, raw payload \"%s\"", "{0} odmítnuto, data „{1}“"],
+        ["API command %s unavailable", "Povel {0} není k dispozici"],
+        ["API request not finished after %u s", "Požadavek na rozhraní neskončil ani po {0} s"],
+        ["Lost %u shares due to stratum disconnect on pool %d (stale total %u)", "Ztraceno {0} sharů kvůli odpojení od poolu {1} (celkem pozdních {2})"],
+        ["Pool %d job %s not sent to the ASICs: %zu merkle branches (max %d), merkle list %zu chars (max %d)", "Pool {0}: práce {1} se neposlala čipům – příliš mnoho větví merkle ({2}, nejvýš {3}), {4} znaků (nejvýš {5})"],
+        ["Pool %d job %s not sent to the ASICs: coinb1 %zu hex chars (max %d)", "Pool {0}: práce {1} se neposlala čipům – coinb1 má {2} znaků (nejvýš {3})"],
+        ["Pool %d job %s not sent to the ASICs: coinbase tail %zu bytes (max %d)", "Pool {0}: práce {1} se neposlala čipům – konec coinbase má {2} bajtů (nejvýš {3})"],
+        ["Pool %d job %s not sent to the ASICs: nonce2 size %d (min %d)", "Pool {0}: práce {1} se neposlala čipům – nonce2 má velikost {2} (nejméně {3})"],
+        ["Rejected %s Diff %s/%s ASC 0 pool %d (%s), %u accepted / %u rejected so far; code=%d id=%d job=%s age=%s sub=%s dt=%s n2=%s nonce=%s roll=%s jobdiff=%s%s", "Pool {3} ODMÍTL share {0} (obtížnost {1}/{2}), důvod: {4}; přijato {5}, odmítnuto {6}; kód {7}, č. {8}, práce {9}, stáří {10}, odesláno {11}, odezva {12}, n2 {13}, nonce {14}, roll {15}, obtížnost práce {16}{17}"],
+        ["Stratum connection to pool %d interrupted: %s — reconnecting", "Spojení s poolem {0} se přerušilo: {1} – připojuje se znovu"],
+        ["cannot connect to pool %d (%s:%d): %s; retrying", "Nejde se připojit k poolu {0} ({1}:{2}): {3}; zkouší se znovu"],
+        ["cannot use pool %d (Stratum V2); retrying", "Pool {0} nejde použít (Stratum V2); zkouší se znovu"],
+        ["connected to pool %d (%s:%d)", "Připojeno k poolu {0} ({1}:{2})"],
+        ["job %s unverifiable (header would not build) — its nonces cannot be checked", "Práci {0} nejde ověřit (nejde sestavit hlavičku) – její výsledky se nedají zkontrolovat"],
+        ["logged in to pool %d, mining", "Přihlášeno k poolu {0}, těží se"],
+        ["message from pool %d: %s", "Zpráva od poolu {0}: {1}"],
+        ["pool %d asked us to reconnect elsewhere; ignored, staying on the configured pool", "Pool {0} chtěl, abychom se připojili jinam; ignorováno, zůstává nastavený pool"],
+        ["pool %d changed the version-rolling mask to %08x (rolling %s)", "Pool {0} změnil masku verze na {1} (rolování {2})"],
+        ["pool %d has an invalid URL (%s); skipping it", "Pool {0} má neplatnou adresu ({1}); přeskakuje se"],
+        ["pool %d sent a message that could not be understood; ignored (state %d)", "Pool {0} poslal zprávu, které nejde rozumět; ignorováno (stav {1})"],
+        ["pool %d sent no usable job in %d s; trying the next pool", "Pool {0} neposlal použitelnou práci {1} s; zkouší se další pool"],
+        ["pool %d took %u s to answer a share", "Pool {0} odpovídal na share {1} s"],
+        ["pool %d version-rolling %s (mask %08x)", "Pool {0}: rolování verze {1} (maska {2})"],
+        ["pool %d: new block, height %u", "Pool {0}: nový blok v síti, výška {1}"],
+        ["split: connected to pool %d (%s:%d)", "Rozdělení: připojeno k poolu {0} ({1}:{2})"],
+        ["split: no thread for pool %d", "Rozdělení: pro pool {0} nejde spustit vlákno"],
+        ["split: pool %d (%s:%d) does not answer: %s", "Rozdělení: pool {0} ({1}:{2}) neodpovídá: {3}"],
+        ["split: the session with pool %d ended: %s", "Rozdělení: spojení s poolem {0} skončilo: {1}"],
+        ["API setting wallpaper unavailable", "Povel pro tapetu není k dispozici"],
+        ["API wallpaper %s received: forwarded to mm_miner", "Tapeta {0} přijata, předána řízení Nana"],
+        ["API wallpaper clear: forwarded to mm_miner", "Smazání tapety předáno řízení Nana"],
+        ["wallpaper not cleared: mm_miner did not take the request", "Tapeta se nesmazala: řízení Nana žádost nepřevzalo"],
+        ["wallpaper not saved: cannot create the staging folder (%s)", "Tapeta se neuložila: nejde vytvořit pomocnou složku ({0})"],
+        ["wallpaper not saved: cannot open the staged file (%s)", "Tapeta se neuložila: nejde otevřít nahraný soubor ({0})"],
+        ["wallpaper not saved: cannot write the staged file (%s)", "Tapeta se neuložila: nejde zapsat nahraný soubor ({0})"],
+        ["wallpaper not shown: mm_miner did not take it", "Tapeta se nezobrazila: řízení Nana ji nepřevzalo"],
+        ["wallpaper refused: checksum mismatch", "Tapeta odmítnuta: kontrolní součet nesouhlasí"],
+        ["wallpaper reload request not sent to mm_miner", "Žádost o znovunačtení tapety se řízení Nana neodeslala"],
+        ["wallpaper upload %u abandoned: no data for %u s", "Nahrávání tapety {0} zrušeno: {1} s nepřišla data"],
+        ["BLE setup '%s' failed to start", "Nastavení přes Bluetooth „{0}“ se nespustilo"],
+        ["Bluetooth name '%s'", "Jméno pro Bluetooth „{0}“"],
+        ["Config write %s timeout (%d s) not set (%s); a stalled client can block config writes", "Zápis nastavení {0}: časový limit ({1} s) nejde nastavit ({2}); zaseknutý klient může zápisy blokovat"],
+        ["Config write connection failed (%s); retrying", "Spojení pro zápis nastavení selhalo ({0}); zkouší se znovu"],
+        ["Config write refused: incomplete request (%s)", "Zápis nastavení odmítnut: neúplný požadavek ({0})"],
+        ["Config write refused: request from an incompatible build", "Zápis nastavení odmítnut: požadavek z neslučitelného sestavení"],
+        ["Config write refused: unknown request type %u", "Zápis nastavení odmítnut: neznámý druh požadavku {0}"],
+        ["Config write result not sent back (%s)", "Výsledek zápisu nastavení se neodeslal ({0})"],
+        ["Config write service already running", "Služba pro zápis nastavení už běží"],
+        ["Config write service unavailable this boot: thread start failed", "Služba pro zápis nastavení do restartu nefunguje: nejde spustit vlákno"],
+        ["Config write service unavailable: cannot bind %s (%s)", "Služba pro zápis nastavení nefunguje: nejde navázat {0} ({1})"],
+        ["Config write service unavailable: cannot lock %s (%s)", "Služba pro zápis nastavení nefunguje: nejde zamknout {0} ({1})"],
+        ["Config write service unavailable: cannot open %s (%s)", "Služba pro zápis nastavení nefunguje: nejde otevřít {0} ({1})"],
+        ["Config write service unavailable: cannot set permissions on %s (%s)", "Služba pro zápis nastavení nefunguje: nejde nastavit práva {0} ({1})"],
+        ["Config write service unavailable: listen failed (%s)", "Služba pro zápis nastavení nefunguje: naslouchání selhalo ({0})"],
+        ["Config write service unavailable: socket failed (%s)", "Služba pro zápis nastavení nefunguje: spojení nejde vytvořit ({0})"],
+        ["Device activation not saved: writing the activation file failed", "Aktivace zařízení se neuložila: zápis selhal"],
+        ["Hardware settings not saved: writing the settings failed", "Nastavení hardwaru se neuložilo: zápis selhal"],
+        ["Old wallpaper %s not removed (%s)", "Stará tapeta {0} se nesmazala ({1})"],
+        ["Wallpaper folder not readable (%s)", "Složku s tapetami nejde přečíst ({0})"],
+        ["Wallpaper not published: cannot create the wallpaper folder (%s)", "Tapeta se nenastavila: nejde vytvořit složku ({0})"],
+        ["Wallpaper not published: copying the uploaded image failed", "Tapeta se nenastavila: kopírování obrázku selhalo"],
+        ["Wallpaper not published: renaming the new wallpaper failed (%s)", "Tapeta se nenastavila: přejmenování selhalo ({0})"],
+        ["Wallpaper not published: the uploaded image is missing", "Tapeta se nenastavila: nahraný obrázek chybí"],
+        ["Web password not saved: writing the settings failed", "Heslo k webu se neuložilo: zápis selhal"],
+        ["config write refused: factory recovery in progress", "Zápis nastavení odmítnut: probíhá obnova továrního nastavení"],
+        ["config write refused: settings store frozen", "Zápis nastavení odmítnut: nastavení je zamčené"],
+        ["device activation saved", "Aktivace zařízení uložena"],
+        ["hardware settings saved", "Nastavení hardwaru uloženo"],
+        ["no web password in the settings — web login password not set", "V nastavení není heslo k webu – přihlašovací heslo není nastaveno"],
+        ["pool settings saved", "Nastavení poolů uloženo"],
+        ["pools read refused: the request names another pools file", "Čtení poolů odmítnuto: požadavek ukazuje na jiný soubor"],
+        ["pools update refused: the request names another pools file", "Úprava poolů odmítnuta: požadavek ukazuje na jiný soubor"],
+        ["wallpaper cleared", "Tapeta smazána"],
+        ["wallpaper published", "Tapeta nastavena"],
+        ["web password saved", "Heslo k webu uloženo"],
+        ["%d child process(es) did not stop within %u ms — killing them", "{0} podřízených programů neskončilo do {1} ms – ukončují se natvrdo"],
+        ["%d child process(es) still not gone after being killed", "{0} podřízených programů běží i po ukončení natvrdo"],
+        ["Reboot in %u s ignored: an earlier reboot is already scheduled", "Restart za {0} s se ignoruje: už je naplánovaný dřívější"],
+        ["Reboot not scheduled: thread start failed", "Restart se nenaplánoval: nejde spustit vlákno"],
+        ["Reboot on request failed; request dropped", "Restart na přání selhal; žádost zrušena"],
+        ["The later reboot request it superseded is dropped as well", "Pozdější žádost o restart, kterou nahradil, se ruší také"],
+        ["control command %s (%s): %s", "Povel pro řízení Nana „{0}“ ({1}): {2}"],
+        ["reboot requested by API, rebooting in %u s (reason code 0x%02x)", "Rozhraní žádá restart, proběhne za {0} s (kód důvodu 0x{1})"],
+        ["LCD settings NOT persisted", "Nastavení displeje se NEULOŽILO"],
+        ["Chip bin: %u", "Třída čipů: {0}"],
+        ["Reading efuse data", "Čtou se tovární údaje čipů"],
+        ["Renaming %s failed (%u records); %s not generated", "Přejmenování {0} selhalo ({1} záznamů); {2} se nevytvořil"],
+        ["Writing %s failed (%u records); %s not generated", "Zápis {0} selhal ({1} záznamů); {2} se nevytvořil"],
+        ["efuse record %u arrived with no scan in progress; efuse file not generated", "Údaj o čipu {0} přišel bez probíhajícího čtení; soubor se nevytvořil"],
+        ["efuse record dropped: %d bytes, %d expected (asic_miner from another build?); efuse file not generated", "Údaj o čipu zahozen: {0} bajtů, čekalo se {1}; soubor se nevytvořil"],
+        ["efuse record out of order (got %u, expected %u), a record was lost; efuse file not generated", "Údaje o čipech přišly mimo pořadí (přišel {0}, čekal se {1}), jeden se ztratil; soubor se nevytvořil"],
+        ["efuse records not saved: cannot open the efuse file", "Údaje o čipech se neuložily: nejde otevřít soubor"],
+        ["efuse sweep found no chips; efuse file not generated", "Čtení údajů o čipech nenašlo žádný čip; soubor se nevytvořil"],
+        ["%s missing and not copied from the factory defaults", "{0} chybí a nezkopíroval se z továrních hodnot"],
+        ["%s missing — copied from %s", "{0} chyběl – zkopírován z {1}"],
+        ["%s unreadable — recreated from %s", "{0} nejde přečíst – vytvořen znovu z {1}"],
+        ["%s: %d missing setting(s) set from the factory defaults", "{0}: {1} chybějících položek doplněno z továrních hodnot"],
+        ["%s: missing settings not set from the factory defaults", "{0}: chybějící položky se nedoplnily"],
+        ["Factory reset: could not restore %s", "Tovární nastavení: {0} se nepodařilo obnovit"],
+        ["Factory reset: filter run time (%u min) not kept; it is reset to the default", "Tovární nastavení: doba provozu filtru ({0} min) se nezachovala"],
+        ["Factory reset: reboot failed; settings not reloaded and not saved until the next reboot", "Tovární nastavení: restart selhal; nastavení se do dalšího restartu nenačítá ani neukládá"],
+        ["Factory reset: reboot failed; settings reloaded, the device keeps running", "Tovární nastavení: restart selhal; nastavení znovu načteno, Nano běží dál"],
+        ["Factory reset: restoring defaults failed; rebooting WITHOUT recording a boot reason", "Tovární nastavení: obnova selhala; restartuje se BEZ zápisu důvodu"],
+        ["Factory reset: settings not saved", "Tovární nastavení: nastavení se neuložilo"],
+        ["factory reset done", "Tovární nastavení obnoveno"],
+        ["systemcfg.ini not readable — settings are not loaded or saved", "Soubor nastavení systému nejde přečíst – nastavení se nenačítá ani neukládá"],
+        ["systemcfg.ini: %d missing setting(s) set from the factory defaults", "Nastavení systému: {0} chybějících položek doplněno z továrních hodnot"],
+        ["systemcfg.ini: missing settings not set from the factory defaults", "Nastavení systému: chybějící položky se nedoplnily"],
+        ["chip temperature available again — fan back to automatic control", "Teplota čipů je zase k dispozici – ventilátor zpět na automatiku"],
+        ["fan controller available again — fan control resumed", "Ovladač ventilátoru je zase k dispozici – řízení pokračuje"],
+        ["fan controller still unavailable — retrying every 60 s", "Ovladač ventilátoru stále nedostupný – zkouší se každých 60 s"],
+        ["fan target %u degC for mode %u (%s)", "Ventilátor: cílová teplota {0} °C v režimu {1} ({2})"],
+        ["fan target stays at %u degC (set by API) in mode %u", "Ventilátor: cíl zůstává {0} °C (nastaven přes rozhraní) v režimu {1}"],
+        ["no usable chip temperature for over %u s — fan set to full speed for safety (chips reporting %s, average %d degC)", "{0} s není použitelná teplota čipů – ventilátor z bezpečnosti na plno (čipy hlásí {1}, průměr {2} °C)"],
+        ["LED effects unavailable: thread start failed, the strip keeps its current color", "Světelné efekty nefungují: nejde spustit vlákno, pásek drží barvu"],
+        ["LED mode set to %s", "Režim světla: {0}"],
+        ["LED set: effect %u, color #%06X, brightness %u, color temperature %u", "Světlo: efekt {0}, barva #{1}, jas {2}, teplota barvy {3}"],
+        ["LED setting [%s] %s = \"%s\" is not a valid number; keeping %u", "Světlo: [{0}] {1} = „{2}“ není číslo; zůstává {3}"],
+        ["LED setting \"%s\" refused: the LED is in dark mode", "Nastavení světla „{0}“ odmítnuto: světlo je v režimu tma"],
+        ["LED settings reloaded: %s mode, effect %u, color #%06X", "Nastavení světla načteno: režim {0}, efekt {1}, barva #{2}"],
+        ["LED strip update failed; retrying", "Světelný pásek se nepodařilo překreslit; zkouší se znovu"],
+        ["Night lamp off", "Noční lampička vypnuta"],
+        ["Night lamp on for %u s", "Noční lampička zapnuta na {0} s"],
+        ["light-strip settings NOT persisted; they are lost on reboot", "Nastavení světla se NEULOŽILO; po restartu se ztratí"],
+        ["%s exceeds %u MB and can be neither rotated nor truncated", "{0} přerostl {1} MB a nejde otočit ani zkrátit"],
+        ["%s not rotated: copy to .1 failed, log kept", "{0} se neotočil: kopie selhala, log zůstává"],
+        ["%s rotated in-run (over %u MB, previous content kept in .1)", "{0} otočen za běhu (přes {1} MB, starý obsah je v .1)"],
+        ["%s truncated without rotation: copy to .1 failed and the log exceeded %u MB, its contents are lost", "{0} zkrácen bez zálohy: kopie selhala a log přerostl {1} MB, obsah je ztracen"],
+        ["%s (pid %d) could not be started (program missing or not executable); retrying in %u s", "{0} (pid {1}) se nepodařilo spustit (chybí nebo nejde spustit); další pokus za {2} s"],
+        ["%s (pid %d) exited with code %d; restarting in %u s", "{0} (pid {1}) skončil s kódem {2}; restart za {3} s"],
+        ["%s (pid %d) was killed by signal %d; restarting in %u s", "{0} (pid {1}) ukončil signál {2}; restart za {3} s"],
+        ["%s stopped responding for %u s — killing and restarting it", "{0} {1} s neodpovídá – ukončuje se a spouští znovu"],
+        ["HASH FAULT: %s (pid %d) could not be started after %u retries — mining stopped, hashboard power off", "CHYBA TĚŽBY: {0} (pid {1}) se nespustil ani po {2} pokusech – těžba zastavena, napájení desky vypnuto"],
+        ["HASH FAULT: %s exited before its chips came up — mining stopped, hashboard power off", "CHYBA TĚŽBY: {0} skončil dřív, než čipy naběhly – těžba zastavena, napájení desky vypnuto"],
+        ["Mac %.2s:%.2s:%.2s:%.2s:%.2s:%.2s", "Síťová adresa MAC {0}:{1}:{2}:{3}:{4}:{5}"],
+        ["WDT thread could not start — WDT released (timeout %d s) and NOT supervising this boot", "Hlídací obvod (watchdog) se nespustil (limit {0} s) a tento běh nehlídá"],
+        ["[BOOT] Bootby:0x%02X.0x%08X (%s)", "[START] Nabootováno: 0x{0}.0x{1} ({2})"],
+        ["board model mismatch: boot environment says HW='%s' SW='%s', this firmware is for HW='%s' SW='%s'", "Model desky nesouhlasí: v zavaděči HW=„{0}“ SW=„{1}“, tento firmware je pro HW=„{2}“ SW=„{3}“"],
+        ["board model not checked: HW/SW not readable from the boot environment (HW='%s' SW='%s')", "Model desky se neověřil: v zavaděči nejde přečíst HW/SW (HW=„{0}“ SW=„{1}“)"],
+        ["configuration service failed to start — mm_miner exits", "Služba nastavení se nespustila – řízení Nana končí"],
+        ["control channel not open — API settings and device commands will not take effect", "Řídicí spojení není otevřené – nastavení a povely se neprovedou"],
+        ["hashboard power-on failed at startup (%s, code %d) — %s", "Napájení desky se při startu nepodařilo zapnout ({0}, kód {1}) – {2}"],
+        ["mm_miner %s", "Řízení Nana startuje, verze {0}"],
+        ["settings NOT persisted; they are lost on reboot", "Nastavení se NEULOŽILO; po restartu se ztratí"],
+        ["Device ID (DNA): %s", "Číslo zařízení (DNA): {0}"],
+        ["Device ID not readable (open dna device error)", "Číslo zařízení nejde přečíst (nejde otevřít)"],
+        ["Device ID not readable (read dna error)", "Číslo zařízení nejde přečíst (chyba čtení)"],
+        ["Device name taken from the %s MAC address (device ID unreadable)", "Jméno zařízení vzato z adresy MAC ({0}), číslo zařízení nejde přečíst"],
+        ["IP %s", "IP adresa: {0}"],
+        ["Wired port %s was down; brought it up", "Síťový port {0} byl vypnutý; zapnut"],
+        ["OTA: %s is not on tmpfs; after one successful upgrade every later upload is refused", "Aktualizace: {0} není v paměti; po jednom úspěšném nahrání se další odmítají"],
+        ["OTA: %s is not set in the U-Boot env; package refused", "Aktualizace: {0} není nastaveno v zavaděči; balík odmítnut"],
+        ["OTA: '%s' is unset; bin '%s' refused", "Aktualizace: „{0}“ není nastaveno; soubor „{1}“ odmítnut"],
+        ["OTA: '%s' is unset; package refused", "Aktualizace: „{0}“ není nastaveno; balík odmítnut"],
+        ["OTA: '%s' written, %lld bytes", "Aktualizace: „{0}“ zapsáno, {1} bajtů"],
+        ["OTA: MTD partitions unreadable; package refused", "Aktualizace: oddíly paměti nejde přečíst; balík odmítnut"],
+        ["OTA: UBI state unreadable under %s; package refused", "Aktualizace: stav paměti v {0} nejde přečíst; balík odmítnut"],
+        ["OTA: bin '%s' is %d bytes, only %lld bytes of RAM available to stage it; bin refused", "Aktualizace: soubor „{0}“ má {1} bajtů, v paměti je jen {2}; odmítnut"],
+        ["OTA: bin '%s' is not a partition name", "Aktualizace: „{0}“ není název oddílu"],
+        ["OTA: bin ended with no partition open", "Aktualizace: soubor skončil bez otevřeného oddílu"],
+        ["OTA: cannot create %s: %s", "Aktualizace: nejde vytvořit {0}: {1}"],
+        ["OTA: cannot create the memory stage for '%s': %s", "Aktualizace: nejde připravit „{0}“ v paměti: {1}"],
+        ["OTA: cannot listen on %s: %s", "Aktualizace: nejde naslouchat na {0}: {1}"],
+        ["OTA: cannot stage %zu bytes of '%s' in RAM", "Aktualizace: {0} bajtů „{1}“ se nevejde do paměti"],
+        ["OTA: env store failed (%d), slot switch NOT committed for %s; the running image still boots, re-run the upgrade", "Aktualizace: zápis do zavaděče selhal ({0}), přepnutí na {1} NEPOTVRZENO; běží dál starý firmware, nahrajte znovu"],
+        ["OTA: erasing '%s' failed", "Aktualizace: mazání „{0}“ selhalo"],
+        ["OTA: firmware upgrade unavailable this boot: thread start failed", "Aktualizace firmwaru do restartu nefunguje: nejde spustit vlákno"],
+        ["OTA: more than %d slot switches in one package", "Aktualizace: balík má víc než {0} přepnutí"],
+        ["OTA: package %s '%s' does not match this board's '%s'", "Aktualizace: balík {0} „{1}“ nepatří na tuto desku „{2}“"],
+        ["OTA: partition '%s' (mtd%d) is attached to UBI; package refused", "Aktualizace: oddíl „{0}“ (mtd{1}) je používán; balík odmítnut"],
+        ["OTA: partition '%s' has no usable size; bin refused", "Aktualizace: oddíl „{0}“ nemá použitelnou velikost; odmítnuto"],
+        ["OTA: partition '%s' is %lld bytes, the package declares %d; package refused", "Aktualizace: oddíl „{0}“ má {1} bajtů, balík čeká {2}; odmítnut"],
+        ["OTA: partition '%s' not found; bin refused", "Aktualizace: oddíl „{0}“ nenalezen; soubor odmítnut"],
+        ["OTA: partition '%s' not found; package refused", "Aktualizace: oddíl „{0}“ nenalezen; balík odmítnut"],
+        ["OTA: service unavailable this boot", "Služba aktualizace do restartu nefunguje"],
+        ["OTA: service unavailable this boot: out of memory", "Služba aktualizace do restartu nefunguje: málo paměti"],
+        ["OTA: slot switch committed: %s", "Aktualizace: přepnuto na nový firmware: {0}"],
+        ["OTA: status reply not delivered: %s", "Aktualizace: odpověď o stavu se neodeslala: {0}"],
+        ["OTA: upgrade failed (%d), nothing switched", "Aktualizace selhala ({0}), nic se nepřepnulo"],
+        ["OTA: upgrade succeeded", "Aktualizace proběhla úspěšně"],
+        ["OTA: upload ended incomplete at %d%%, nothing switched", "Aktualizace: nahrávání skončilo na {0} %, nic se nepřepnulo"],
+        ["OTA: upload refused, an upgrade already succeeded and waits for its reboot", "Aktualizace odmítnuta: jedna už proběhla a čeká na restart"],
+        ["OTA: writing '%s' failed at offset %lld", "Aktualizace: zápis „{0}“ selhal na pozici {1}"],
+        ["OTA: writing the last page of '%s' failed", "Aktualizace: zápis poslední stránky „{0}“ selhal"],
+        ["hashboard %d serial number could not be read", "Sériové číslo desky {0} nejde přečíst"],
+        ["hashboard serial numbers could not be read — left blank", "Sériová čísla desek nejde přečíst – zůstávají prázdná"],
+        ["no new job > 6 min, %s ip", "Přes 6 minut nepřišla nová práce, IP {0}"],
+        ["POWER FAULT: output power %d W above the %d W limit for %d checks in a row — mining stopped, hashboard power off", "PORUCHA NAPÁJENÍ: příkon {0} W nad mezí {1} W {2}× po sobě – těžba zastavena, napájení desky vypnuto"],
+        ["POWER FAULT: power supply output %d below the %d minimum for %d checks in a row (output power %d W, 12 V reading %d) — mining stopped, hashboard power off", "PORUCHA NAPÁJENÍ: výstup zdroje {0} pod minimem {1} {2}× po sobě (příkon {3} W, 12 V čte {4}) – těžba zastavena, napájení desky vypnuto"],
+        ["hashboard power on (volt %u)", "Napájení desky s čipy zapnuto (napětí {0})"],
+        ["hashboard power-on refused — reboot in progress", "Zapnutí napájení desky odmítnuto – probíhá restart"],
+        ["power adapter allows only %u W — running mode %u as mode %u (the selection is kept)", "Zdroj dovolí jen {0} W – režim {1} běží jako režim {2} (volba zůstává)"],
+        ["power supply output could not be read for %d checks in a row", "Výstup zdroje nejde přečíst {0}× po sobě"],
+        ["work mode %u could not be saved", "Režim výkonu {0} se nepodařilo uložit"],
+        ["work mode %u refused: factory recovery in progress", "Režim {0} odmítnut: probíhá obnova továrního nastavení"],
+        ["work mode %u refused: mode %u has not finished aging", "Režim {0} odmítnut: režim {1} ještě nedokončil stárnutí čipů"],
+        ["work mode button ignored: only mode %u is allowed", "Tlačítko režimu ignorováno: povolen je jen režim {0}"],
+        ["AGING FAILED: no usable frequency found — mining stopped, hashboard power off", "STÁRNUTÍ ČIPŮ SELHALO: nenašla se použitelná frekvence – těžba zastavena, napájení desky vypnuto"],
+        ["API soft-%s ignored — over-temperature cool-down in progress", "Povel soft-{0} přes rozhraní ignorován – probíhá chlazení po přehřátí"],
+        ["API soft-on refused — mining stopped by %s; a soft-off then soft-on releases it", "Zapnutí těžby přes rozhraní odmítnuto – těžbu zastavilo: {0}; uvolní ho vypnutí a zapnutí"],
+        ["API soft-on refused — over-temperature cool-down in progress", "Zapnutí těžby přes rozhraní odmítnuto – probíhá chlazení po přehřátí"],
+        ["FAN FAULT: fan mask 0x%x read below %d RPM on %d samples in a row at %d%% duty — mining stopped, hashboard power off", "PORUCHA VENTILÁTORU: ventilátor 0x{0} pod {1} ot./min {2}× po sobě při {3} % – těžba zastavena, napájení desky vypnuto"],
+        ["OVER HOT: chips above %d C%s — mining stopped for %u s to cool down", "PŘEHŘÁTÍ: čipy nad {0} °C{1} – těžba zastavena na {2} s, aby se zchladily"],
+        ["POWER FAULT: hashboard power-on failed (%s, code %d) — mining stays stopped", "PORUCHA NAPÁJENÍ: desku se nepodařilo zapnout ({0}, kód {1}) – těžba zůstává zastavená"],
+        ["all %d chips report a temperature again", "Všech {0} čipů zase hlásí teplotu"],
+        ["chips reporting — fan back to automatic control", "Čipy hlásí teplotu – ventilátor zpět na automatiku"],
+        ["cool-down finished — mining restarts", "Chlazení dokončeno – těžba se restartuje"],
+        ["cool-down finished — mining stays stopped because a fault is still latched", "Chlazení dokončeno – těžba zůstává zastavená kvůli trvající poruše"],
+        ["cool-down finished — mining stays stopped because of the API soft-off", "Chlazení dokončeno – těžba zůstává zastavená kvůli vypnutí přes rozhraní"],
+        ["hashboards starting — fan held at %d%% until the chips report", "Desky s čipy startují – ventilátor drží {0} %, než se čipy ozvou"],
+        ["mining restarted (soft-on, reason: %s)", "Těžba znovu spuštěna (zapnutí, důvod: {0})"],
+        ["mining stopped (soft-off, reason: %s)", "Těžba zastavena (vypnutí, důvod: {0})"],
+        ["only %d of %d chips report a temperature (%d silent) — the over-temperature check uses the chips that report", "Teplotu hlásí jen {0} z {1} čipů ({2} mlčí) – ochrana proti přehřátí používá ty, které hlásí"],
+        ["reboot failed — mining stays stopped", "Restart selhal – těžba zůstává zastavená"],
+        ["scheduled %s %s (time %lld)", "Naplánováno {0} {1} (čas {2})"],
+        ["scheduled %s rejected: time %lld is before now (%lld)", "Plán {0} odmítnut: čas {1} je v minulosti (teď {2})"],
+        ["scheduled %s rejected: valid %u is not 0 or 1", "Plán {0} odmítnut: platnost {1} není 0 ani 1"],
+        ["scheduled soft-%s due — applying now", "Nastal čas naplánovaného soft-{0} – provádí se"],
+        ["scheduled soft-on skipped — over-temperature cool-down in progress", "Naplánované zapnutí přeskočeno – probíhá chlazení po přehřátí"],
+        ["soft-%s requested by API, applying now", "Rozhraní žádá soft-{0}, provádí se"],
+        ["soft-off by API recorded — mining stays stopped after the over-temperature cool-down", "Vypnutí přes rozhraní zaznamenáno – těžba zůstane zastavená i po chlazení"],
+        ["soft-off by API — mining stopped, hashboard power off; pool connection and API stay up", "Těžba vypnuta přes rozhraní – napájení desky vypnuto; pool a web běží dál"],
+        ["soft-on by API — mining %s", "Těžba zapnuta přes rozhraní – {0}"],
+        ["%s (pid %d) did not stop within %u s — killing it", "{0} (pid {1}) neskončil do {2} s – ukončuje se natvrdo"],
+        ["%s (pid %d) still not gone after being killed", "{0} (pid {1}) běží i po ukončení natvrdo"],
+        ["%s could not be started — retrying in %u s", "{0} se nepodařilo spustit – další pokus za {1} s"],
+        ["%s not started — reboot in progress", "{0} se nespustil – probíhá restart"],
+        ["could not start %s (fork failed)", "{0} se nepodařilo spustit (systém nevytvořil proces)"],
+        ["shutting down — stopping child processes and hashboard power", "Vypíná se – zastavují se programy a napájení desky"],
+        ["start-up wait over — starting %s", "Čekání po startu skončilo – spouští se {0}"],
+        ["started %s (pid %d)", "Spuštěn {0} (pid {1})"],
+        ["waiting %u s after start-up before starting %s", "Po startu se čeká {0} s, pak se spustí {1}"],
+        ["[BOOT] Reboot reason 0x%02X sub 0x%08X, %s", "[START] Důvod restartu 0x{0}, podrobnost 0x{1}, {2}"],
+        ["firmware update done — rebooting into the new image in %u s", "Aktualizace firmwaru hotova – restart do nového za {0} s"],
+        ["power off failed — mining stays stopped", "Vypnutí selhalo – těžba zůstává zastavená"],
+        ["power off failed: %s", "Vypnutí selhalo: {0}"],
+        ["powering off", "Nano se vypíná"],
+        ["reboot failed — the new firmware starts at the next power cycle", "Restart selhal – nový firmware naběhne po příštím zapnutí"],
+        ["reboot failed: %s", "Restart selhal: {0}"],
+        ["reboot reason could not be saved", "Důvod restartu se nepodařilo uložit"],
+        ["asic_miner status message of wrong size (%d of %d bytes) ignored — are all miner programs from the same build?", "Hlášení programu čipů má špatnou velikost ({0} z {1} bajtů), ignorováno – jsou programy ze stejného sestavení?"],
+        ["asic_miner status messages accepted again", "Hlášení programu čipů zase chodí"],
+        ["core_miner status message of wrong size (%d of %d bytes) ignored — are all miner programs from the same build?", "Hlášení těžebního programu má špatnou velikost ({0} z {1} bajtů), ignorováno – jsou programy ze stejného sestavení?"],
+        ["core_miner status messages accepted again", "Hlášení těžebního programu zase chodí"],
+        ["hashboard %d inlet temperature not readable (outlet %d degC)", "Deska {0}: teplotu na vstupu nejde přečíst (výstup {1} °C)"],
+        ["hashboard %d temperature not readable", "Deska {0}: teplotu nejde přečíst"],
+        ["hashboard %d temperature readable again", "Deska {0}: teplota jde zase přečíst"],
+        ["settz %s applied but NOT persisted", "Časové pásmo {0} použito, ale NEULOŽENO"],
+        ["settz %s: \"%s\" — timezone unchanged", "Časové pásmo {0}: „{1}“ – pásmo se nemění"],
+        ["timezone %s: \"%s\" — staying on the image default", "Časové pásmo {0}: „{1}“ – zůstává výchozí"],
+        ["timezone -> %s (%s)", "Časové pásmo nastaveno na {0} ({1})"],
+        ["timezone restored -> %s (%s)", "Časové pásmo obnoveno na {0} ({1})"],
+        ["LCD setting [lcd] %s = \"%s\" is not a valid number; keeping the default", "Displej: [lcd] {0} = „{1}“ není číslo; zůstává výchozí"],
+        ["Button event %d: no action", "Tlačítko, událost {0}: nic nedělá"],
+        ["Button press %d ignored: too many presses queued", "Stisk tlačítka {0} ignorován: příliš mnoho stisků po sobě"],
+        ["Buttons unavailable: decode thread start failed", "Tlačítka nefungují: nejde spustit vlákno"],
+        ["Buttons unavailable: input start failed", "Tlačítka nefungují: vstup se nespustil"],
+        ["Screen unavailable: UI thread start failed", "Displej nefunguje: nejde spustit vlákno"],
+        ["TP1 button held: factory recovery", "Tlačítko TP1 podrženo: obnova továrního nastavení"],
+        ["TP1 button: starting provisioning", "Tlačítko TP1: spouští se párování"],
+        ["TP2 button double click: switching to work mode %d", "Tlačítko TP2 dvakrát: přepíná na režim {0}"],
+        ["TP2 button double click: work mode unchanged", "Tlačítko TP2 dvakrát: režim se nemění"],
+        ["TP2 button held: shutting down", "Tlačítko TP2 podrženo: vypíná se"],
+        ["TP2 button: LED woken", "Tlačítko TP2: světlo probuzeno"],
+        ["TP2 button: next screen", "Tlačítko TP2: další obrazovka"],
+        ["V/F ctrl did not start (thread creation failed)", "Řízení napětí a frekvence se nespustilo (nejde vytvořit vlákno)"],
+        ["aging %u: %.2f TH/s, %d W, pe %.2f J/TH, %u MHz, volt %d, t %d C", "Stárnutí čipů {0}: {1} TH/s, {2} W, {3} J/TH, {4} MHz, napětí {5}, {6} °C"],
+        ["aging best frequency %u MHz could not be applied — chips stay at %u MHz", "Nejlepší frekvenci ze stárnutí {0} MHz nejde nastavit – čipy zůstávají na {1} MHz"],
+        ["aging best hash: %u MHz, volt %d, %d GH/s, %d W, pe %.2f J/TH, t %d C", "Stárnutí – nejvíc výkonu: {0} MHz, napětí {1}, {2} GH/s, {3} W, {4} J/TH, {5} °C"],
+        ["aging best pe: %u MHz, volt %d, %d GH/s, %d W, pe %.2f J/TH, t %d C", "Stárnutí – nejúspornější: {0} MHz, napětí {1}, {2} GH/s, {3} W, {4} J/TH, {5} °C"],
+        ["aging best point: %u MHz, volt %d%s", "Stárnutí – nejlepší bod: {0} MHz, napětí {1}{2}"],
+        ["aging finished but the result could not be saved", "Stárnutí čipů skončilo, ale výsledek se neuložil"],
+        ["aging mode %u finished — result saved (%s)", "Stárnutí v režimu {0} skončilo – výsledek uložen ({1})"],
+        ["aging mode %u started [%u %u] MHz", "Stárnutí v režimu {0} začíná [{1} {2}] MHz"],
+        ["aging stopped: %u MHz is above the %u MHz limit — back to the work frequency", "Stárnutí zastaveno: {0} MHz je nad mezí {1} MHz – zpět na pracovní frekvenci"],
+        ["cali M:%u L:%d %s", "Kalibrace M:{0} L:{1} {2}"],
+        ["power regulation for mode %u: %u W, volt %u", "Regulace příkonu v režimu {0}: {1} W, napětí {2}"],
+        ["volt %u outside [%u %u] using %u", "Napětí {0} mimo rozsah [{1} {2}], použije se {3}"],
+        ["volt %u->%d (%u W, tgt %u W)", "Napětí {0} → {1} ({2} W, cíl {3} W)"],
+        ["volt could not be read at start", "Napětí se na začátku nepodařilo přečíst"],
+        ["work mode %u reached %u MHz", "Režim {0}: dosaženo {1} MHz"],
+        ["work mode %u: need %u->%u MHz, volt %u", "Režim {0}: ladí {1} → {2} MHz, napětí {3}"],
+        ["work mode %u: tgt %u MHz, volt %u", "Režim {0}: cíl {1} MHz, napětí {2}"],
+        ["%s spawned %u times without a live report — no more start-up grace; the WDT now allows %u s of silence instead of %u s", "{0} se spustil {1}× bez hlášení o životě – hlídací obvod teď dovolí {2} s ticha místo {3} s"],
+        ["WDT hardware deadline %u ms is longer than the %u ms supervision limit", "Lhůta hlídacího obvodu {0} ms je delší než limit dohledu {1} ms"],
+        ["WDT: V/F control has not run for %u s", "Hlídací obvod: řízení napětí a frekvence {0} s neběželo"],
+        ["WDT: no recent report from %s", "Hlídací obvod: {0} se neozývá"],
+        ["WDT timeout from %s; rebooting (0x%08x of 0x%08x)", "Hlídací obvod: {0} neodpovídá včas; restart (0x{1} z 0x{2})"],
+        ["board %u asic %u: set PLL freq %u/%u/%u/%u", "Deska {0}, čip {1}: nastavena frekvence {2}/{3}/{4}/{5} MHz"],
+        ["board %u: chip efuse not ready after 5 ms (control 0x%08x); bin grade unavailable", "Deska {0}: tovární údaje čipu nebyly do 5 ms připravené (0x{1}); třída čipu není známa"],
+        ["board %u: chip efuse read failed; bin grade unavailable", "Deska {0}: tovární údaje čipu nejde přečíst"],
+        ["board %u: chip temperature sensor read timed out", "Deska {0}: čidlo teploty čipu neodpovědělo včas"],
+        ["board %u: chip voltage sensor read timed out", "Deska {0}: čidlo napětí čipu neodpovědělo včas"],
+        ["board %d asic %d: %s did not lock (lock count 0x%08x, expected 0x%08x)", "Deska {0}, čip {1}: {2} se nezasynchronizoval (počet 0x{3}, čekalo se 0x{4})"],
+        ["board %d asic %d: 0x%x read %d word, except %d word", "Deska {0}, čip {1}: registr 0x{2} přečetl {3} slov místo {4}"],
+        ["board %d asic %d: chip link read of register 0x%x failed (%d)", "Deska {0}, čip {1}: čtení registru 0x{2} selhalo ({3})"],
+        ["board %d asic %d: corrupted reply data for register 0x%x (CRC received 0x%02x, expected 0x%02x)", "Deska {0}, čip {1}: poškozená odpověď z registru 0x{2} (součet 0x{3}, čekal se 0x{4})"],
+        ["board %d asic %d: corrupted reply header for register 0x%x (CRC received 0x%02x, expected 0x%02x)", "Deska {0}, čip {1}: poškozená hlavička odpovědi z registru 0x{2} (součet 0x{3}, čekal se 0x{4})"],
+        ["board %d asic %d: no reply to register 0x%x read (%s, %d bytes received)", "Deska {0}, čip {1}: bez odpovědi na čtení registru 0x{2} ({3}, přišlo {4} bajtů)"],
+        ["board %d asic %d: register 0x%x read timed out after %d ms (%d bytes received)", "Deska {0}, čip {1}: čtení registru 0x{2} nestihlo {3} ms (přišlo {4} bajtů)"],
+        ["board %d asic %d: reply for register 0x%x has %d words, expected at most %d", "Deska {0}, čip {1}: odpověď z registru 0x{2} má {3} slov, čekalo se nejvýš {4}"],
+        ["board %d asic %d: reply for register 0x%x too long (%d bytes, limit %d)", "Deska {0}, čip {1}: odpověď z registru 0x{2} je moc dlouhá ({3} bajtů, mez {4})"],
+        ["board %d asic %u: nonce read failed", "Deska {0}, čip {1}: výsledek nejde přečíst"],
+        ["board %d asic %u: nonce reply has an unexpected length (%u words)", "Deska {0}, čip {1}: výsledek má nečekanou délku ({2} slov)"],
+        ["board %d: chip link framing in sync again after %u resyncs (%u warning lines suppressed)", "Deska {0}: linka k čipům je zase v pořádku po {1} srovnáních ({2} varování vynecháno)"],
+        ["board %d: chip link out of sync, skipped %d stray bytes (first 0x%02x)", "Deska {0}: linka k čipům se rozhodila, přeskočeno {1} bajtů (první 0x{2})"],
+        ["board %d: chips answering again after %u silent reads (%u error lines suppressed)", "Deska {0}: čipy zase odpovídají po {1} tichých čteních ({2} chyb vynecháno)"],
+        ["board %d: nonce version mask 0x%08x matches none of the active masks 0x%08x 0x%08x 0x%08x 0x%08x 0x%08x 0x%08x 0x%08x 0x%08x; counted against mask 0", "Deska {0}: maska verze 0x{1} neodpovídá žádné platné (0x{2} 0x{3} 0x{4} 0x{5} 0x{6} 0x{7} 0x{8} 0x{9}); počítá se jako maska 0"],
+        ["board %d: nonce version masks match again (%u mismatch lines suppressed)", "Deska {0}: masky verze zase sedí ({1} hlášek vynecháno)"],
+        ["board %d: reply came from asic %u, expected asic %u", "Deska {0}: odpověděl čip {1}, čekal se čip {2}"],
+        ["board %d: reply for register 0x%08x, expected 0x%08x", "Deska {0}: odpověď z registru 0x{1}, čekal se 0x{2}"],
+        ["board %d: reply marked as a write (0x%02x), expected a read reply", "Deska {0}: odpověď označená jako zápis (0x{1}), čekalo se čtení"],
+        ["board %u: cannot open chip link %s: %s", "Deska {0}: nejde otevřít linku k čipům {1}: {2}"],
+        ["board %u: cannot set chip link to %u baud", "Deska {0}: linku k čipům nejde nastavit na {1} Bd"],
+        ["board %u: chip link %s opened at %u baud", "Deska {0}: linka k čipům {1} otevřena rychlostí {2} Bd"],
+        ["board %u: chip link not open, %u bytes not sent", "Deska {0}: linka k čipům není otevřená, {1} bajtů neodesláno"],
+        ["board %u: chip link write failed after %u of %u bytes: %s", "Deska {0}: zápis na linku k čipům selhal po {1} z {2} bajtů: {3}"],
+        ["chip link write of %u words refused: more than the transmit buffer holds (%u)", "Zápis {0} slov k čipům odmítnut: víc, než se vejde do zásobníku ({1})"],
+        ["Buzzer not found; sounds disabled", "Bzučák nenalezen; zvuky vypnuty"],
+        ["Buzzer: sound command could not be sent", "Bzučák: zvuk se nepodařilo poslat"],
+        ["Buttons: input device %s disappeared", "Tlačítka: vstupní zařízení {0} zmizelo"],
+        ["EEPROM: bus could not be opened", "Paměť EEPROM: sběrnici nejde otevřít"],
+        ["EEPROM: bus not open", "Paměť EEPROM: sběrnice není otevřená"],
+        ["EEPROM: read failed", "Paměť EEPROM: čtení selhalo"],
+        ["Fan %d: speed control PWM%u (chip %d channel %d) unavailable", "Ventilátor {0}: řízení otáček PWM{1} (čip {2}, kanál {3}) není k dispozici"],
+        ["Fans: %d/%d pwm channel(s) stop", "Ventilátory: {0}/{1} kanálů zastaveno"],
+        ["Hashboard controller bus unavailable; inlet/outlet temperatures will read as missing (%d)", "Řadič desky s čipy nedostupný; teploty vstupu a výstupu budou chybět ({0})"],
+        ["Hashboards: controller started on %d board(s)", "Řadič desek s čipy spuštěn ({0} desek)"],
+        ["mtd%d: %zu bytes at 0x%llx do not fit %lld bytes", "Paměť mtd{0}: {1} bajtů na 0x{2} se nevejde do {3} bajtů"],
+        ["mtd%d: block at 0x%llx failed and is marked bad", "Paměť mtd{0}: blok na 0x{1} selhal, označen jako vadný"],
+        ["mtd%d: cannot check a block for damage at 0x%llx: %s", "Paměť mtd{0}: blok na 0x{1} nejde zkontrolovat: {2}"],
+        ["mtd%d: cannot mark the block at 0x%llx bad: %s", "Paměť mtd{0}: blok na 0x{1} nejde označit jako vadný: {2}"],
+        ["mtd%d: cannot open for writing: %s", "Paměť mtd{0}: nejde otevřít pro zápis: {1}"],
+        ["mtd%d: cannot unlock block at 0x%x", "Paměť mtd{0}: blok na 0x{1} nejde odemknout"],
+        ["mtd%d: erase at 0x%llx failed: %s", "Paměť mtd{0}: mazání na 0x{1} selhalo: {2}"],
+        ["mtd%d: no geometry, '%s' ignored", "Paměť mtd{0}: neznámé rozměry, „{1}“ ignorováno"],
+        ["mtd%d: too many damaged blocks, the image does not fit", "Paměť mtd{0}: příliš mnoho vadných bloků, obraz se nevejde"],
+        ["mtd%d: write abandoned, %u buffered bytes dropped", "Paměť mtd{0}: zápis přerušen, {1} bajtů zahozeno"],
+        ["mtd%d: write at 0x%llx failed: %s", "Paměť mtd{0}: zápis na 0x{1} selhal: {2}"],
+        ["mtd: cannot open %s: %s", "Paměť: nejde otevřít {0}: {1}"],
+        ["Network %s: WiFi not connected after %u s", "Síť {0}: Wi-Fi nepřipojena ani po {1} s"],
+        ["Network %s: no cable link after %u s", "Síť {0}: kabel nenavázal spojení ani po {1} s"],
+        ["%s: renewing its IP address and switching DNS back to it", "{0}: obnovuje IP adresu a vrací na ni DNS"],
+        ["DNS switched back to %s static server %s", "DNS přepnuto zpět na pevný server {0}: {1}"],
+        ["Wired network %s: link down, IP address released", "Drátová síť {0}: spojení spadlo, IP adresa uvolněna"],
+        ["Wired network %s: link up, requesting an IP address", "Drátová síť {0}: spojení navázáno, žádá o IP adresu"],
+        ["Power input: %u mV, %u mA (%u W), %u W (before PD connected)", "Zdroj před PD: {0} mV, {1} mA ({2} W), k dispozici {3} W"],
+        ["Power: PD adapter provides %u W (%u mA at %u mV)", "USB-C zdroj nabízí {0} W ({1} mA při {2} mV)"],
+        ["Power: PD config failed; continuing", "Domluva se zdrojem (PD) selhala; pokračuje se"],
+        ["Power: PD voltage request failed", "Zdroj odmítl požadované napětí"],
+        ["Power: adapter offers no usable voltage", "Zdroj nenabízí žádné použitelné napětí"],
+        ["Power: cannot open the PD bus %s", "Nejde otevřít linku ke zdroji {0}"],
+        ["Power: cannot write %s", "Nejde zapsat {0}"],
+        ["Power: could not set hashboard voltage %u; powering on anyway", "Napětí čipů {0} nejde nastavit; zapíná se i tak"],
+        ["Power: could not set hashboard voltage to minimum (%d)", "Napětí čipů nejde nastavit na minimum ({0})"],
+        ["Power: hashboard power-off failed (GPIO %d); the hashboard may still be powered", "Napájení desky nejde vypnout (GPIO {0}); deska může být dál pod proudem"],
+        ["Power: hashboard power-on failed (GPIO %d); powering off again", "Napájení desky se nezapnulo (GPIO {0}); vypíná se"],
+        ["Power: input %u mV is under the 18 V minimum", "Napětí zdroje {0} mV je pod minimem 18 V"],
+        ["Power: input meter (INA226) did not accept its configuration", "Měřič příkonu (INA226) nepřijal nastavení"],
+        ["Power: input meter configuration failed; readings may be wrong", "Měřič příkonu se nepodařilo nastavit; údaje mohou být špatně"],
+        ["Power: input voltage unreadable after PD negotiation", "Po domluvě se zdrojem nejde přečíst napětí"],
+        ["Power: requested hashboard voltage %u outside %u..%u; using %u", "Požadované napětí čipů {0} mimo {1}–{2}; použije se {3}"],
+        ["Power: supply without PD at %u mV, budget %u W (Low mode until the supply test)", "Zdroj bez PD, {0} mV, rozpočet {1} W (jen Úsporný, než proběhne zkouška zdroje)"],
+        ["Power: waiting for the adapter capabilities", "Čeká se na nabídku zdroje"],
+        ["Fan %d: speed sensor %s unavailable: %s", "Ventilátor {0}: čidlo otáček {1} není k dispozici: {2}"],
+        ["ubootenv: cannot load the variable list (%d)", "Zavaděč: nejde načíst seznam proměnných ({0})"],
+        ["ubootenv: cannot read %s", "Zavaděč: nejde přečíst {0}"],
+        ["ubootenv: libubootenv initialisation failed", "Zavaděč: knihovna se nespustila"],
+        ["ubootenv: stored environment blank and %s unavailable (%d)", "Zavaděč: uložené nastavení je prázdné a {0} není k dispozici ({1})"],
+        ["ubootenv: stored environment unreadable (%d), refusing to replace it", "Zavaděč: uložené nastavení nejde přečíst ({0}), nepřepisuje se"],
+        ["ubootenv: storing the environment failed (%d)", "Zavaděč: uložení nastavení selhalo ({0})"],
+        ["WDT set %d s, actual is %d s", "Hlídací obvod nastaven na {0} s, skutečně {1} s"],
+        ["WDT started (requested %d s) but its timeout could not be read back; feeding every %d ms", "Hlídací obvod spuštěn (chtěno {0} s), lhůtu nejde přečíst; obnovuje se každých {1} ms"],
+        ["WDT: cannot open %s; running without a hardware WDT", "Hlídací obvod: nejde otevřít {0}; běží se bez něj"],
+        ["WDT: driver refused a %d s timeout; keeping the hardware default, so the timings below are the driver's", "Hlídací obvod: ovladač odmítl lhůtu {0} s; platí výchozí"],
+        ["WDT: early warning (pretimeout) not supported; no clean reboot before a WDT reset", "Hlídací obvod: předběžné varování není podporováno"],
+        ["WDT: hardware deadline is only %d s, too short for %d feeds every %d ms; the WDT can fire between two feeds", "Hlídací obvod: lhůta jen {0} s je moc krátká pro {1} obnovení po {2} ms; může zasáhnout mezi nimi"],
+        ["WDT: stop request not written; it may still reset the board", "Hlídací obvod: zastavení se nezapsalo; může ještě restartovat desku"],
+        ["WDT: the previous boot ended in %s (status 0x%x)", "Hlídací obvod: předchozí běh skončil: {0} (stav 0x{1})"],
+        ["LED strip: cannot open %s", "Světelný pásek: nejde otevřít {0}"],
+        ["API command %s %s (code %d: %s)", "Povel rozhraní {0}: {1} (kód {2}: {3})"],
+        ["API connection failed (%s); retrying", "Spojení s rozhraním selhalo ({0}); zkouší se znovu"],
+        ["API reply to %s is %zu bytes or more, at most %zu fit: not sent", "Odpověď rozhraní na {0} má {1} bajtů a víc, vejde se {2}: neodeslána"],
+        ["API request of %zu bytes or more refused", "Požadavek na rozhraní o {0} bajtech a víc odmítnut"],
+        ["API server (port %d) not started: %s", "Server rozhraní (port {0}) se nespustil: {1}"],
+        ["API server (trusted socket) not started: %s", "Server rozhraní (vnitřní) se nespustil: {0}"],
+        ["API server cannot listen on %s: %s", "Server rozhraní nemůže naslouchat na {0}: {1}"],
+        ["API server cannot listen on port %d: %s", "Server rozhraní nemůže naslouchat na portu {0}: {1}"],
+        ["API server cannot use port %d: %s", "Server rozhraní nemůže použít port {0}: {1}"],
+        ["API server listening on %s", "Server rozhraní naslouchá na {0}"],
+        ["API server listening on port %d", "Server rozhraní naslouchá na portu {0}"],
+        ["trusted API request not received within %d ms; connection closed", "Vnitřní požadavek nepřišel do {0} ms; spojení zavřeno"],
+        ["API setting %s %s (code %d: %s)", "Nastavení {0}: {1} (kód {2}: {3})"],
+        ["API setting %s (unit %d) refused: arguments longer than %zu bytes", "Nastavení {0} (jednotka {1}) odmítnuto: parametry delší než {2} bajtů"],
+        ["API setting %s is not supported on this device", "Nastavení {0} toto zařízení nepodporuje"],
+        ["API setting %s: arguments are %zu bytes, at most %zu allowed", "Nastavení {0}: parametry mají {1} bajtů, povoleno nejvýš {2}"],
+        ["API setting name is %zu bytes, at most %zu allowed", "Název nastavení má {0} bajtů, povoleno nejvýš {1}"],
+        ["API setting request refused: %s (request %zu bytes, limits: subcommand %zu, arguments %zu; starts \"%s\")", "Požadavek na nastavení odmítnut: {0} (požadavek {1} bajtů, meze: název {2}, parametry {3}; začíná „{4}“)"],
+        ["time set epoch=%lld tz=%s", "Čas nastaven: {0}, pásmo {1}"],
+        ["pool sent a message longer than %d bytes; it is skipped", "Pool poslal zprávu delší než {0} bajtů; přeskočena"],
+        ["pool sent over %d bytes without a line break; disconnecting", "Pool poslal přes {0} bajtů bez konce řádku; odpojuje se"],
+        ["Network command %s failed (exit %d): %s", "Síťový příkaz {0} selhal (kód {1}): {2}"],
+        ["IPC socket %s: could not restrict permissions (%s); left at default", "Vnitřní spojení {0}: práva nejde omezit ({1}); zůstávají výchozí"],
+        ["Cannot open the operator log (%s); operator events go to the main log only", "Nejde otevřít provozní log ({0}); události jdou jen do hlavního logu"],
+        ["%s is already running (pid %s); not started again", "{0} už běží (pid {1}); znovu se nespouští"],
+        ["program %s not found; it was not started", "Program {0} nenalezen; nespustil se"],
+        ["%s started (pid %s)", "{0} spuštěn (pid {1})"],
+        ["starting the miner", "Spouští se těžba"],
+        ["data partition not mounted; using default settings%s", "Datový oddíl nepřipojen; použito výchozí nastavení"],
+        ["application partition not mounted; the miner was not started", "Oddíl s programy nepřipojen; těžba se nespustila"],
+        ["application slot %s", "Systémový oddíl: {0}"],
+        ["WiFi driver (8723du) did not load", "Ovladač Wi-Fi (8723du) se nenačetl"],
+        ["stopping the miner", "Zastavuje se těžba"],
+        ["mm_miner did not exit within 8 s; force-killed (hashboard power may still be on)", "Řízení Nana neskončilo do 8 s; ukončeno natvrdo (deska může být dál pod proudem)"],
+        ["miner programs did not exit within 8 s; force-killed", "Těžební programy neskončily do 8 s; ukončeny natvrdo"]
+    ];
+    var PROG = {mm_miner: ["Řízení Nana", "Control"], core_miner: ["Těžba", "Mining"], asic_miner: ["Čipy", "Chips"], "avalon-miner": ["Spouštění", "Service"]};
+    var canRe = null;
+    function canRules() {
+        if (canRe) return canRe;
+        canRe = CANAAN_CS.map(function (r) {
+            var lit = 0, head = "", re = r[0].replace(/;/g, " ").split(/(%%|%(?:\.\*|\.\d+|0?\d+)?(?:ll|l|z|h)?[sduxXfg])/).map(function (part, i) {
+                if (i % 2 === 0) {
+                    lit += part.length;
+                    if (part.length > head.length) head = part;
+                    return part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+                }
+                if (part === "%%") { lit++; return "%"; }
+                return /[du]$/.test(part) ? "(-?\\d+)" : /[xX]$/.test(part) ? "([0-9a-fA-F]+)" : /[fg]$/.test(part) ? "(-?\\d+(?:\\.\\d+)?)" : "(.*?)";
+            }).join("");
+            return {re: new RegExp("^" + re + "$"), cs: r[1], lit: lit, head: head};
+        }).sort(function (a, b) { return b.lit - a.lit; });
+        return canRe;
+    }
+    /* "[OP] mm_miner: text" -> {text, col} in the language of the page */
+    C.canaan = function (line, cs) {
+        var p = /^(?:\[(\w+)\] )?([\w-]+): (.*)$/.exec(line), lvl = p && p[1] || "", prog = p && PROG[p[2]], msg = prog ? p[3] : String(line).replace(/^\[\w+\] /, "");
+        var col = lvl === "ERR" || /FAULT|OVER HOT|AGING FAILED/.test(msg) ? "bad" : lvl === "WARN" || /refused|failed|interrupted/.test(msg) ? "warn" : "";
+        var who = prog ? prog[cs ? 0 : 1] : "Nano", out = null, rules, i, m;
+        if (cs) {
+            rules = canRules();
+            for (i = 0; i < rules.length && out === null; i++) {
+                if (msg.indexOf(rules[i].head) < 0) continue;
+                m = rules[i].re.exec(msg);
+                if (m) out = C.fill(rules[i].cs, m.slice(1).map(function (v) { return logValue(v, true); }));
+            }
+        }
+        return {text: cs ? (out === null ? who + " (anglicky): " + msg : who + ": " + out) : who + ": " + msg, col: col};
+    };
+    C.CANAAN_CS = CANAAN_CS;
+    /* a change the owner made, in words: [command, arguments, Czech, English]; unknown: as sent */
+    var CMD_W = [
+        ["sh-fan", /^use-auto-def$/, "POUŽÍT automaticky, výchozí cíl", "APPLY automatic, default target"],
+        ["sh-fan", /^use-auto-(\d+)$/, "POUŽÍT automaticky, cíl {0} °C", "APPLY automatic, target {0} °C"],
+        ["sh-fan", /^use-(\d+)-def$/, "POUŽÍT pevně {0} %, výchozí cíl", "APPLY fixed {0} %, default target"],
+        ["sh-fan", /^use-(\d+)-(\d+)$/, "POUŽÍT pevně {0} %, cíl {1} °C", "APPLY fixed {0} %, target {1} °C"],
+        ["sh-fan", /^target-(\d|all)-(\d+)$/, "cíl teploty {1} °C (režim {0})", "temperature target {1} °C (mode {0})"],
+        ["sh-fan", /^fixed-auto$/, "otáčky automaticky", "fan automatic"],
+        ["sh-fan", /^fixed-(\d+)$/, "pevné otáčky {0} %", "fixed fan {0} %"],
+        ["sh-tune", /^volt-(\d+)$/, "napětí čipů {0} mV", "rail {0} mV"],
+        ["sh-tune", /^freq-(\d+)$/, "frekvence {0} MHz", "frequency {0} MHz"],
+        ["sh-tune", /^chip-all-0$/, "všechny čipy na společné frekvence", "every chip back on the common points"],
+        ["sh-tune", /^chip-(\d+)-(-?\d+)$/, "čip {0}: {1} MHz", "chip {0}: {1} MHz"],
+        ["sh-tune", /^off$/, "zpět na tovární nastavení", "back to factory"],
+        ["sh-tune", /^save$/, "uložit nastavení jako profil", "store as the profile"],
+        ["sh-tune", /^clear$/, "smazat profil", "delete the profile"],
+        ["sh-tune", /^boost-on$/, "zapnout Boost", "Boost on"],
+        ["sh-tune", /^boost-off$/, "vypnout Boost", "Boost off"],
+        ["sh-tune", /^autotest-stop$/, "zastavit hledání Boostu", "stop the Boost search"],
+        ["sh-tune", /^autotest/, "spustit hledání Boostu", "start the Boost search"],
+        ["sh-tune", /^use-(\d+)-(\d+)(?:-(\d+))?$/, "Použít bod {0} MHz / {1} mV", "Use the point {0} MHz / {1} mV"],
+        ["sh-tune", /^chiptune-stop/, "zastavit ladění po čipech", "stop the chip tuning"],
+        ["sh-tune", /^chiptune-start-more/, "ladění po čipech: víc TH/s", "chip tuning: more TH/s"],
+        ["sh-tune", /^chiptune/, "spustit ladění po čipech", "start the chip tuning"],
+        ["sh-tune", /^slot-use-(\d)$/, "použít uložený profil č. {0}", "use stored profile no. {0}"],
+        ["sh-tune", /^slot-store-(\d)/, "uložit do profilu č. {0}", "store into profile no. {0}"],
+        ["sh-tune", /^slot-edit-(\d)$/, "upravit profil č. {0}", "edit profile no. {0}"],
+        ["sh-tune", /^slot-drop-(\d)$/, "smazat profil č. {0}", "delete profile no. {0}"],
+        ["sh-tune", /^supply-orig$/, "zdroj: původní 140 W", "supply: original 140 W"],
+        ["sh-tune", /^supply-strong$/, "zdroj: silnější než 140 W", "supply: stronger than 140 W"],
+        ["sh-tune", /^guard-0$/, "ruční ladění hlídá jen 105 °C", "manual tuning watches only 105 °C"],
+        ["sh-tune", /^guard-1$/, "ruční ladění hlídá i příkon", "manual tuning watches the power too"],
+        ["sh-tune", /^tuned-drop/, "smazat vyladěné čipy", "delete the tuned chips"],
+        ["sh-tune", /^tuned-on/, "zapnout vyladěné čipy", "tuned chips on"],
+        ["sh-tune", /^tuned-off/, "vypnout vyladěné čipy", "tuned chips off"],
+        ["sh-tune", /^tuned-keep$/, "uložit vyladěné čipy", "keep the tuned chips"]
+    ];
+    C.logEn = function (msg) { /* the same line for the English page */
+        var t = String(msg).replace(/^SolarHash /, "").replace(/\bdegC\b/g, "°C");
+        return t.charAt(0).toUpperCase() + t.slice(1);
+    };
+    C.cmdWords = function (cmd, args, cs) {
+        for (var i = 0; i < CMD_W.length; i++) {
+            var m = CMD_W[i][0] === cmd && CMD_W[i][1].exec(args);
+            if (m) return C.fill(CMD_W[i][cs ? 2 : 3], m.slice(1));
+        }
+        return args;
+    };
     C.parseDiary = function (texts) {
         var runs = [], by = {}, m = [], e = [], last = 0;
         texts.forEach(function (x) {
@@ -1763,9 +2600,17 @@
             var a = al(w);
             return {text: x.kind === "ok" ? C.fill(E.ok, {w: a}) : a.charAt(0).toUpperCase() + a.slice(1), col: x.kind === "warn" ? "bad" : x.kind === "caut" ? "warn" : "good"};
         }
+        var cs = !!B.cs;
+        if (x.kind === "log") return C.canaan(w, cs);
+        if (x.kind === "msg") return {text: cs ? C.logText(w) : C.logEn(w), col: /refused|not (written|kept|saved|applied|taken|started)|dropped|safety|suspended|trip |over the|lost|unreadable|gives no|fewer than|could not|failed|cannot/.test(w) ? "warn" : ""};
         if (x.kind === "set") {
-            var c = w.split(" ");
-            return {text: C.fill(c[0] === "ok" ? E.set : E.no, {w: E.cmd[c[1]] || c[1] || ""}), col: c[0] === "ok" ? "" : "warn"};
+            var c = w.split(" "), args = c.slice(2).join(" ");
+            return {text: C.fill(c[0] === "ok" ? E.set : E.no, {w: (E.cmd[c[1]] || c[1] || "") + (args ? ": " + C.cmdWords(c[1], args, cs) : "")}), col: c[0] === "ok" ? "" : "warn"};
+        }
+        if (x.kind === "full") return {text: E.full, col: "warn"};
+        if (x.kind === "chip" || x.kind === "gave") { /* which chip, which attempt */
+            var cm = /^chip (\d+)\D+?(\d+)\/(\d+)/.exec(w), fm = /^fewer than (\d+) chips\D+?(\d+)\/(\d+)/.exec(w), head = E[x.kind];
+            return {text: head + (cm ? " – " + C.fill(E.chipNo, {n: cm[1], a: cm[2], m: cm[3]}) : fm ? " – " + C.fill(E.chipFew, {n: fm[1], a: fm[2], m: fm[3]}) : w ? ": " + (cs ? C.logText(w) : C.logEn(w)) : ""), col: x.kind === "gave" ? "bad" : "warn"};
         }
         if (x.kind === "mode") return {text: C.fill(E.mode, {w: E.modes[w] || w}), col: ""};
         if (x.kind === "pool") return {text: C.fill(E.pool, {w: w.replace(/[a-z0-9+]+:\/\//, "")}), col: ""};
@@ -2459,6 +3304,17 @@
             var pp = st.s && st.s.prof, rk = C.runSet(st.s || {});
             return pp && rk >= 0 && pp.sets[rk] && pp.sets[rk].edit && pp.sets[rk].slots[pp.sets[rk].edit - 1] ? pp.sets[rk].edit : 0;
         }
+        /* krok 238: the profile the page calls active is not what runs; a manual tuning or an edit runs its own point on purpose */
+        function notRuns()
+        {
+            return st.chipMode !== "manual" && !editing() && C.profRuns(st.s) === 0;
+        }
+        function runTag()
+        {
+            var E = T().ci, no = notRuns();
+            return "<em class=\"tg " + (no ? "v" : "on") + "\">" + esc(no ? E.notYet : E.running) +
+                    "</em>";
+        }
         /* 0.8.51 (Libor 23. 12. 23:58): what the Nano does when it switches between the tuned one and the original */
         function swStart(n, on, p, u, from, no) {
             var s = st.s || {}, mean = function (a) { return a.reduce(function (x, y) { return x + y; }, 0) / 12; };
@@ -2686,7 +3542,7 @@
                 "<div class=\"zr\"><div class=\"gw\" style=\"flex:1\">" + C.voltGaugeSvg(s.vin, D.vin) +
                 "<div class=\"gn gv\"><b style=\"color:" + C.voltCol(s.vin || 0, true) + "\">" + fmt(s.vin, 2) + "</b><i>V " + esc(D.vin) + "</i></div></div>" +
                 "<div>" + C.wattBarSvg(s.w, D.pwr) + "<b class=\"zw\" style=\"color:" + C.wattCol(s.w || 0, true) + "\">" + fmt(s.w, 0) + " W</b><i>" + D.pwr + "</i></div></div>" +
-                "<div class=\"gs1\">" + (part ? "–" : lim.search ? (lim.amber > W_SEARCH ? fill(D.guardL, {g: lim.amber, l: lim.amber - 2}) : D.guardS) : lim.guarded ? D.guard : s.power === "boost" && s.tune && s.tune.profile && s.tune.profile.unguarded ? t.ci.onlyT : isLocked() ? D.guardFree : D.guardOff) + "</div>", D.zdroj);
+                "<div class=\"gs1\">" + (part ? "–" : lim.search ? (lim.amber > W_SEARCH ? fill(D.guardL, {g: fmt(lim.amber - 0.6, 1), l: lim.amber - 2}) : D.guardS) : lim.guarded ? D.guard : s.power === "boost" && s.tune && s.tune.profile && s.tune.profile.unguarded ? t.ci.onlyT : isLocked() ? D.guardFree : D.guardOff) + "</div>", D.zdroj);
             /* 0.8.11 (Libor 12. 12.): the chips at the top, under them the errors of all, best, worst */
             var cs = C.chipStats(s.chips), pc = function (v) { return fmt(v, 2) + " %"; };
             var ci = disp("cipy", D.cipy, "<div class=\"cg\">" + (s.chips.length ? s.chips.map(function (c) {
@@ -2799,7 +3655,7 @@
             if (!st.fanForm && f) st.fanForm = u ? {target: u.target, fixed: u.fixed} : {target: f.target[wm >= 0 ? wm : 2], fixed: f.fixed};
             var ff = st.fanForm || {target: 0, fixed: 0}, opts = "", v;
             opts += "<option value=\"0\"" + (ff.target === 0 ? " selected" : "") + ">" + esc(fill(E.def, {t: s && s.tavg !== null ? 90 : 90})) + "</option>";
-            for (v = 85; v <= 100; v += 1) opts += "<option value=\"" + v + "\"" + (ff.target === v ? " selected" : "") + ">" + v + " °C</option>";
+            for (v = 70; v <= 100; v += 1) opts /* krok 231: down to 70 (SH_FAN_T_MIN) */ += "<option value=\"" + v + "\"" + (ff.target === v ? " selected" : "") + ">" + v + " °C</option>";
             var dOpts = "<option value=\"0\"" + (!ff.fixed ? " selected" : "") + ">" + esc(E.auto) + "</option>";
             /* 0.8.12 (Libor 17. 12.): fixed duty in 5 % steps (was 10 %) */
             [40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100].forEach(function (p) { dOpts += "<option value=\"" + p + "\"" + (ff.fixed === p ? " selected" : "") + ">" + esc(fill(E.fixed, {p: p})) + "</option>"; });
@@ -2827,7 +3683,7 @@
         function fanCtl(s, t, rk) {
             var E = t.ci, TE = t.te, ff = st.fanWant || fanNow(s, rk), v;
             var to = "<option value=\"0\"" + (!ff.target ? " selected" : "") + ">" + esc(E.fanDef) + "</option>";
-            for (v = 80; v <= 100; v++) to += "<option value=\"" + v + "\"" + (ff.target === v ? " selected" : "") + ">" + v + " °C</option>";
+            for (v = 70; v <= 100; v++) to += "<option value=\"" + v + "\"" + (ff.target === v ? " selected" : "") + ">" + v + " °C</option>";
             var fo = "<option value=\"0\"" + (!ff.fixed ? " selected" : "") + ">" + esc(TE.auto) + "</option>";
             [40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100].forEach(function (p) { fo += "<option value=\"" + p + "\"" + (ff.fixed === p ? " selected" : "") + ">" + esc(fill(TE.fixed, {p: p})) + "</option>"; });
             return "<div><span>" + esc(E.fanL) + "</span><div class=\"g2\"><select id=\"shc-cft\" aria-label=\"" + esc(TE.target) + "\"" + tipA(E.tFan) + ">" + to + "</select>" +
@@ -2870,13 +3726,37 @@
             /* 0.8.49 (Libor 23. 12. 22:53: "který profil teda je aktivní ?"): only what runs says it is active */
             var au = act ? tunOf(pp, tab, set.active) : null, actTun = !!(au && au.on);
             var testing = srcOn(st.raw.src);
-            var head = testing ? "<div id=\"shc-psrc\">" + note(fill(E.srcHead, {t: Math.ceil(srcLeft(st.raw.src) / 60)}), VI) + "</div>" : pp.hasSets ? note(fill(here ? E.runHead : E.otherHead, {m: E.mn[tab],
-                p: act ? set.active + " " + profName(act, set.active, tab) + (actTun ? " · " + tunName(pp, tab, set.active, au) : "") : tab === 3 && pp.boost ? E.searchName : E.factory}), here ? G : CY) : "";
+            var real    = { v : s.rail || "–", f : s.freq || "–", w : fmt(s.w, 0) };
+            var off     = here && !testing && notRuns();
+            var pName   = act ? set.active + " " + profName(act, set.active, tab) +
+                            (actTun ? " · " + tunName(pp, tab, set.active, au) : "")
+                      : tab === 3 && pp.boost ? E.searchName
+                                              : E.factory;
+            var head    = testing ? "<div id=\"shc-psrc\">" +
+                            note(fill(E.srcHead, { t : Math.ceil(srcLeft(st.raw.src) / 60) }), VI) +
+                            "</div>"
+                       : !pp.hasSets ? ""
+                       : off
+                       ? note(fill(E.runNot,
+                                      Object.assign({
+                                       m : E.mn[tab],
+                                       p : pName,
+                                       t : C.runProfile(s).v
+                                      },
+                                              real)),
+                                 AMB)
+                       : note(fill(here ? E.runHead : E.otherHead, { m : E.mn[tab], p : pName }) +
+                                         (here && s.rail ? " " + fill(E.runReal, real) : ""),
+                              here ? G : CY);
             var rows = set.slots.map(function (p, i) {
                 var n = i + 1, tags = "";
                 if (!p) return "<div class=\"pr\"><b>" + n + "</b><span class=\"pe\">" + esc(E.empty) + "</span></div>";
                 var k = p.off.filter(function (o) { return o; }).length;
-                if (set.active === n) tags += testing && !actTun ? "<em class=\"tg v\">" + esc(E.tagAfter) + "</em>" : actTun ? "<em class=\"tg\">" + esc(E.tunOrig) + "</em>" : "<em class=\"tg on\">" + esc(E.running) + "</em>";
+                if (set.active === n)
+                    tags += testing && !actTun ? "<em class=\"tg v\">" + esc(E.tagAfter) + "</em>"
+                               : actTun ? "<em class=\"tg\">" + esc(E.tunOrig) + "</em>"
+                               : off    ? "<em class=\"tg v\">" + esc(E.notYet) + "</em>"
+                                        : "<em class=\"tg on\">" + esc(E.running) + "</em>";
                 if (set.edit === n) tags += "<em class=\"tg\">" + esc(E.editing) + "</em>";
                 var info = [p.f ? p.f + " MHz" : "", p.v ? p.v + " mV" : "", k ? fill(E.offN, {n: k}) : E.offNone, pp.strong === 0 ? E.withO : p.t ? E.onlyT : E.withG,
                     pp.hasSets ? (p.fan ? fill(E.fanP, {f: C.fanText(p.fan, t)}) : E.fanNone) : ""].filter(Boolean).join(" · ");
@@ -2936,7 +3816,11 @@
             var E = T().ci, id = n + "-" + u.i, tuning = !!(st.s && st.s.tune && st.s.tune.auto && st.s.tune.auto.state === "chip");
             var d = u.off.map(function (o, i) { return o - (p.off[i] || 0); }), lo = Math.min.apply(null, d), hi = Math.max.apply(null, d), sg = function (x) { return (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x); };
             var act = set.active === n, sure = st.dropSure === "t" + id, testing = srcOn(st.raw.src), can = (here || testing) && act && !tunBusy() && !set.edit; /* 0.8.51: also during the test */
-            var tag = !u.on ? "<em class=\"tg\">" + esc(E.tunOff) + "</em>" : act && testing ? "<em class=\"tg v\">" + esc(E.tagAfter) + "</em>" : act && here && tuning ? "<em class=\"tg v\">" + esc(E.tagTun) + "</em>" : act ? "<em class=\"tg on\">" + esc(E.running) + "</em>" : "<em class=\"tg\">" + esc(E.tunWith) + "</em>";
+            var tag = !u.on                 ? "<em class=\"tg\">" + esc(E.tunOff) + "</em>"
+                    : act && testing        ? "<em class=\"tg v\">" + esc(E.tagAfter) + "</em>"
+                    : act && here && tuning ? "<em class=\"tg v\">" + esc(E.tagTun) + "</em>"
+                    : act ? here ? runTag() : "<em class=\"tg on\">" + esc(E.running) + "</em>"
+                          : "<em class=\"tg\">" + esc(E.tunWith) + "</em>";
             return "<div class=\"pr sub\"><b>↳</b><div class=\"pi\"><span><strong>" + esc(tunName(pp, tab, n, u)) + "</strong>" + tag + "</span><i>" +
                 esc((lo || hi ? fill(E.tunRange, {a: sg(lo), b: sg(hi)}) : E.tunSame) + (u.mv && u.mv !== p.v ? " · " + u.mv + " mV" : "")) + "</i>" + measRow(tab, p.f, u.mv || p.v, u.off) + "</div><div class=\"pb\">" +
                 (st.renSlot === "t" + id ? "<input id=\"shc-rn\" maxlength=\"60\" value=\"" + esc(tunName(pp, tab, n, u)) + "\" aria-label=\"" + esc(E.name) + "\">" +
@@ -2952,7 +3836,7 @@
             var E = T().ci, pp = st.s.prof, set = pp.sets[3], fits = C.autoFits(pp, u), act = fits && C.runSet(st.s) === 3 && set.active === 0;
             var sg = function (x) { return (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x); };
             var lo = Math.min.apply(null, u.off), hi = Math.max.apply(null, u.off), sure = st.dropSure === "a" + u.i, can = !tunBusy() && !st.busy && !set.edit;
-            var tag = !u.on ? "<em class=\"tg\">" + esc(E.tunOff) + "</em>" : act ? "<em class=\"tg on\">" + esc(E.running) + "</em>" : "";
+            var tag = !u.on ? "<em class=\"tg\">" + esc(E.tunOff) + "</em>" : act ? runTag() : "";
             var info = (lo || hi ? fill(E.tunRange, {a: sg(lo), b: sg(hi)}) : E.tunSame) + " · " + u.f + " MHz · " + (u.mv || u.v) + " mV" + (fits ? "" : " · " + fill(E.autoTunAfter, {f: u.f}));
             return "<div class=\"pr sub\"><b>↳</b><div class=\"pi\"><span><strong>" + esc(T().ci.tun + (pp.tauto.length > 1 ? " " + u.i : "")) + "</strong>" + tag + "</span><i>" + esc(info) + "</i></div><div class=\"pb\">" +
                 (act && can ? btn("auto-" + (u.on ? "toff-" : "ton-") + u.i, u.on ? E.tunOffB : E.tunOnB, false, tipA(u.on ? E.tTunOff : E.tTunOn)) : "") +
@@ -3158,7 +4042,7 @@
             return panel(12, E.now, "<div class=\"g4\">" + big(E.vin, fmt(s.vin, 2), "V", G) + big(E.pw, fmt(s.w, 1), "W", G) +
                     big(E.cur, s.amps ? "≈ " + fmt(s.amps, 2) : "–", "A") + big(E.ad, noPd ? t.src.st.nopd : "140", noPd ? "" : "W (28 V × 5 A)") + "</div>") +
                 (noPd ? srcPanel(j, t.src, t.modes) : "") + supplyPanel(s, E.su) + limitPanel(s, E.su) +
-                panel(6, E.guard, kv([[E.onNow, C.powerLimits(s).orig ? E.onOrig : C.powerLimits(s).guarded ? E.onG : E.onT, G]].concat((C.powerLimits(s).orig ? E.grO : E.gr).map(function (r) { var l = C.searchLimit(s); return [r[0], fill(r[1], {a: l + 2, b: l + 4, c: l - 1})]; })).concat([[E.now2, low && low.state === "run" && low.n ? fill(E.lowNow, {n: low.n}) : E.lowNone, G]]))) +
+                panel(6, E.guard, kv([[E.onNow, C.powerLimits(s).orig ? E.onOrig : C.powerLimits(s).guarded ? E.onG : E.onT, G]].concat((C.powerLimits(s).orig ? E.grO : E.gr).map(function (r) { var o = C.powerLimits(s).orig, l = o ? C.LIM_MIN : C.searchLimit(s), m = l > C.LIM_MIN ? l : C.LIM_MIN - 1; /* ADR-0100: a stronger supply keeps its marks */ return [r[0], fill(r[1], {a: C.fmt(o ? l + 0.8 : m + 1.4, 1), b: C.fmt(o ? 143 : m + 4.4, 1), c: C.fmt(o ? l - 0.1 : m - 0.6, 1)})]; })).concat([[E.now2, low && low.state === "run" && low.n ? fill(E.lowNow, {n: low.n}) : E.lowNone, G]]))) +
                 panel(6, E.fuse, kv((isLocked() ? E.frFree : E.fr).map(function (r) { var w = s.prof && s.prof.strong === 1 && C.searchLimit(s) > C.LIM_MIN; return [r[0], fill(r[1], {f: w ? 172 : 150, h: w ? 174 : 165})]; }).concat([[E.tripsToday, trips ? String(trips.today) : "0", trips && trips.today ? AMB : G]])));
         }
         /* 0.8.12 (Libor 17. 12.): pool on the left, Wi-Fi on the right with its signal, SSID, IP, MAC;
@@ -3360,7 +4244,9 @@
             return K.diaryLoad(30).then(function () { return K.crashLoad(); }).then(function () {
                 var x = st.dy, c = st.bb;
                 if (x.err || c.err) return;
-                saveText("SolarHash-cerna-skrinka-vse.csv", "SolarHash " + C.VERSION + ";" + (st.s && st.s.nanoId || "") + "\n" + Object.keys(x.f).map(Number).sort(function (a, b) { return a - b; }).map(function (k) { return x.f[k]; }).join("") +
+                /* krok 231: first every event in words, oldest first, then the records as they are */
+                var B = T().sy.bb, story = x.d ? x.d.e.slice().reverse().map(function (e) { return (e.t ? new Date(e.t * 1000).toLocaleString(st.lang === "en" ? "en-GB" : "cs-CZ") : "–") + ";" + C.diaryEvent(e, B).text; }) : [];
+                saveText("SolarHash-cerna-skrinka-vse.csv", "SolarHash " + C.VERSION + ";" + (st.s && st.s.nanoId || "") + "\n" + B.evT + "\n" + story.join("\n") + "\n\n" + Object.keys(x.f).map(Number).sort(function (a, b) { return a - b; }).map(function (k) { return x.f[k]; }).join("") +
                     (c.ids || []).map(function (id) { return "\nCRASH;" + id + "\n" + c.rec[id].text; }).join(""));
                 x.days = was; render();
             });

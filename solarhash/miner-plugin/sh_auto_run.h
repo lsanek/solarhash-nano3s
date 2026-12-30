@@ -62,8 +62,11 @@
  * 7 s after the last rail step – from the factory 133 W up 15 W in 50 s with hot chips. Over a
  * limit (or the average) it now goes SH_AUTO_USE_STEP lower and tries again, at most
  * SH_AUTO_USE_TRIES times; what holds is saved. */
-#define SH_AUTO_USE_STEP  4 /* MHz (~0.45 W on the Nano) */
-#define SH_AUTO_USE_TRIES 5 /* at most 20 MHz under the point of the search */
+/* krok 231 (Libor 29. 12.): 4 MHz of all chips at once was too much – 410 MHz ran 138 W where
+ * 140 W are allowed. 1 MHz, and again 1 MHz while it does not fit.
+ * CZ: Když bod bere víc W, jde se po 1 MHz níž, dokud se nevejde. */
+#define SH_AUTO_USE_STEP  1  /* MHz */
+#define SH_AUTO_USE_TRIES 21 /* the point and at most 20 MHz under it */
 /* 0.7.10 (ADR-0027, Libor 10. 12.): the old way set the fan target first and waited 2 min, so the
  * chips were at 100-102 degC before the power went up 15 W – the overshoot went over the limit.
  * Now: cool (fixed duty), rail with cool chips, the fan target up step by step, wait until the
@@ -80,7 +83,9 @@
 /* phases of "use" for the page (sh_auto_live.ph) */
 enum { SH_USE_NONE = 0, SH_USE_COOL, SH_USE_RAMP, SH_USE_WARM, SH_USE_CHECK };
 const char *sh_auto_use_ph_text(int ph); /* "cool", "ramp", "warm", "check", "-" */
-#define SH_AUTO_USE_OVER_X10 5           /* "use": average of the hold at most the limit + 0.5 W */
+#define SH_AUTO_USE_OVER_X10 8           /* "use": average at most the limit + 0.8 W (krok 231) */
+/* krok 233, ADR-0100: on a stronger supply "use" keeps the limit + 0.5 W */
+#define SH_AUTO_USE_OVER_STRONG_X10 5
 
 /* what the driver sees every second */
 typedef struct sh_auto_now {
@@ -126,6 +131,7 @@ typedef struct sh_auto_io {
     int (*profile)(void *ctx, sh_tune_profile *p); /* stored Boost profile; 0 read */
     int (*stop)(void *ctx);                        /* 1: stop asked */
     int (*w_max)(void *ctx);   /* ADR-0084: the limit the owner allows, 0.1 W; NULL = 138 W */
+    int (*strong)(void *ctx);  /* ADR-0100: 1 a stronger supply confirmed; NULL = original */
     void (*sleep1)(void *ctx); /* one second */
     void (*live)(void *ctx, const sh_auto_live *l); /* every second */
     /* test results: state "run" | "done" | "stopped" | "aborted" */

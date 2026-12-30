@@ -18,6 +18,7 @@
 #include <string.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include "sh_log.h" /* krok 231: kept in the black box too */
 
 #define SH_WNET_IF      "wlan0"
 #define SH_WNET_TICK_MS 1000

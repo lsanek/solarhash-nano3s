@@ -20,6 +20,7 @@
 #include <string.h>
 #include <strings.h>
 #include <unistd.h>
+#include "sh_log.h" /* krok 231: kept in the black box too */
 
 /* what canaan.io documents for the Nano 3S on 4028, and what checks its own password or proof */
 static const char *const g_ok[] = { "workmode", "worklevel", "work_mode_lvl", "ledset", "ledmode",

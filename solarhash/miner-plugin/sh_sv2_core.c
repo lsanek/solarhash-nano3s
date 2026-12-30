@@ -31,6 +31,7 @@
 #include <sys/syscall.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include "sh_log.h" /* krok 231: kept in the black box too */
 
 #ifndef SH_SV2_DIAL_MS
 #define SH_SV2_DIAL_MS  20000  /* one start of the program until the pool is connected */

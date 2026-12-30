@@ -326,9 +326,10 @@ const char *sh_tune_safety(sh_tune_state *st, int tmax, int pout_w, int pout_lim
 #define SH_TUNE_SLOW_FRAMP_MS 12000   /* ... a PLL or chip step this long */
 int sh_tune_only_temp(void);          /* mm_miner: a tuning that watches only 105 degC runs */
 #define SH_TUNE_GUARD_MS       15000  /* ... this long: SH_TUNE_GUARD_STEP lower */
-#define SH_TUNE_GUARD_STEP     2      /* MHz */
+#define SH_TUNE_GUARD_STEP     1      /* MHz (krok 232: as "use", ADR-0099) */
 #define SH_TUNE_GUARD_HOT_MS   3000   /* above the 150 W limit this long (fuse: 10 s) ... */
-#define SH_TUNE_GUARD_HOT_STEP 4      /* ... this much lower at once, MHz */
+#define SH_TUNE_GUARD_HOT_STEP 1      /* ... this much lower, MHz ... */
+#define SH_TUNE_GUARD_HOT_NEXT 1000   /* ... and again this often while still over, ms */
 #define SH_TUNE_GUARD_UP_W     147    /* at or below this ... */
 #define SH_TUNE_GUARD_UP_MS    600000 /* ... this long: SH_TUNE_GUARD_STEP back up */
 /* ADR-0070 (Libor 24. 12. 9:57): the owner confirmed a supply stronger than the original 140 W one.
@@ -340,7 +341,14 @@ int sh_tune_only_temp(void);          /* mm_miner: a tuning that watches only 10
 #endif
 /* ADR-0084 (Libor 27. 12.: "zvyšování výkonu chci po krocích ... určím si to sám"): the owner raises
  * the limit of the Boost of the search himself; only with the paid mode and a confirmed supply */
-#define SH_TUNE_ORIG_W     139 /* ADR-0092, ADR-0093: the marks at 140 W: 141 / 143 / 138 */
+/* krok 232, ADR-0099: the marks of the 140 W hold, in 0.1 W, the same tolerance as "use": down
+ * when the 15 s average is over the limit + 0.8 W, back up after 10 min under the limit */
+#define SH_TUNE_TOL_X10    8    /* = SH_AUTO_USE_OVER_X10 */
+#define SH_TUNE_UP_X10     1    /* back up at the limit - 0.1 W and under */
+#define SH_TUNE_ORIG_HOT   1430 /* original supply: over this, down at once */
+/* krok 233, ADR-0100 (Libor 29. 12.): the 0.8 W above are for the original supply only; a stronger
+ * one keeps its marks (limit + 2 / + 4 / - 1 W), at a 140 W limit 141 / 143 / 138 W */
+#define SH_TUNE_STRONG_W   139
 #define SH_TUNE_LIMIT_MIN  140 /* the original adapter, W; ADR-0093, before 138 (ADR-0052) */
 #define SH_TUNE_LIMIT_MAX  168 /* a step overshoots by 3-4 W and over 175 W the chips are cut */
 #define SH_TUNE_LIMIT_STEP 2
@@ -356,7 +364,9 @@ int sh_tune_supply_line(const char *line, int *limit_w);
 #define SH_TUNE_TRIP_STEP 4      /* a fuse trip: the profile again this much lower ... */
 #define SH_TUNE_RETRY_MS  600000 /* ... after this long */
 typedef struct sh_tune_guard {
-    uint64_t over_ms, hot_ms, under_ms; /* since when, 0 = not */
+    uint64_t win_ms, hot_ms, under_ms; /* since when, 0 = not */
+    long     sum_x10;                  /* readings of the window from win_ms, 0.1 W */
+    int      n;
     int      low_max;                   /* MHz under the point at most, 0 = SH_TUNE_LOW_MAX */
 } sh_tune_guard;
 /* one tick of the guard of a running profile: > 0 = go this many MHz lower, < 0 = this many
@@ -364,9 +374,10 @@ typedef struct sh_tune_guard {
  * rail is still being raised (no step up then); pout_w < 0 = no reading. */
 int sh_tune_guard_step(sh_tune_guard *g, int pout_w, int pout_limit, int low, int ramping,
         uint64_t now_ms);
-/* the same with its own marks: hi_w and more goes down, up_w and less back up */
-int sh_tune_guard_step_at(sh_tune_guard *g, int pout_w, int pout_limit, int low, int ramping,
-        uint64_t now_ms, int hi_w, int up_w);
+/* krok 232: the same in 0.1 W with its own marks: a SH_TUNE_GUARD_MS average over over_x10 goes
+ * down, up_x10 and less for SH_TUNE_GUARD_UP_MS back up; over limit_x10 down at once */
+int sh_tune_guard_step_at(sh_tune_guard *g, int pout_x10, int limit_x10, int low, int ramping,
+        uint64_t now_ms, int over_x10, int up_x10);
 /* 0.7.11: mm_miner tells core_miner how the Boost runs (tmpfs, one line):
  *   "low=<MHz under the profile> wait=<unix s of the next try, 0 none> st=<SH_TUNE_GST_..>" */
 enum { SH_TUNE_GST_RUN = 0, SH_TUNE_GST_STOP = 1, SH_TUNE_GST_RAMP = 2 };

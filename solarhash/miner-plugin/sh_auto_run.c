@@ -784,7 +784,10 @@ static int use_try(run *r, int f, int mv, int fan, long *avg)
     r->win_end        = 0;
     r->w_sum_on       = 0;
     *avg              = r->w_n ? r->w_sum / r->w_n : 0;
-    if (!x && *avg > (r->cap_x10 + SH_AUTO_USE_OVER_X10) * 100L) {
+    /* ADR-0100: the 0.8 W are for the original supply only */
+    int tol = r->io->strong && r->io->strong(r->io->ctx) ? SH_AUTO_USE_OVER_STRONG_X10
+                                                         : SH_AUTO_USE_OVER_X10;
+    if (!x && *avg > (r->cap_x10 + tol) * 100L) {
         say(r, 1, "SolarHash autotest: Boost %d MHz / %d mV: %ld mW on average", f, mv, *avg);
         x = 1;
     }

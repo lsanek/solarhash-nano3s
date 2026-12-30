@@ -17,6 +17,7 @@
 #include <sys/ioctl.h>
 #include <time.h>
 #include <unistd.h>
+#include "sh_log.h" /* krok 231: kept in the black box too */
 
 /* Canaan's buzzer (hal/platform/linux/beep_dev.c, mm_miner opens it); weak: core_miner and the
  * host tests link this file without it */

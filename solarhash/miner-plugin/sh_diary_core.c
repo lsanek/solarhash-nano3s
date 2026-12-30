@@ -15,12 +15,9 @@
 #include <time.h>
 #include <unistd.h>
 
-#define STEADY_MS 10000u /* the same for so long = it is so */
-
-/* a value that must stay before it is an event */
+/* a value whose every change is an event */
 typedef struct {
-    int      now, told, any;
-    uint64_t since;
+    int told, any;
 } steady;
 
 static sh_diary_acc    g_acc;
@@ -28,22 +25,17 @@ static sh_diary_alerts g_al;
 static uint64_t        g_min_ms, g_first_ms;
 static int             g_minutes, g_started, g_block;
 static steady          g_pool, g_mode, g_prof, g_stby, g_search;
-static pthread_mutex_t g_set = PTHREAD_MUTEX_INITIALIZER;
-static char            g_set_cmd[24];
-static uint64_t        g_set_ms;
 
+/* krok 232: every change at once; the first look is the state at the start, no change */
 static int changed(steady *s, int v, uint64_t now_ms)
 {
-    if (!s->any || v != s->now) {
-        s->now   = v;
-        s->since = now_ms;
-        if (!s->any) { /* the first one is the state at the start, no change */
-            s->any  = 1;
-            s->told = v;
-        }
+    (void)now_ms;
+    if (!s->any) {
+        s->any  = 1;
+        s->told = v;
         return 0;
     }
-    if (v == s->told || now_ms - s->since < STEADY_MS)
+    if (v == s->told)
         return 0;
     s->told = v;
     return 1;
@@ -121,12 +113,13 @@ void sh_diary_look(const struct sh_diary_look *l, uint64_t now_ms)
         n.fan    = t.fan;
         n.state  = t.state;
     }
+    if (l->fan > 0)
+        n.fan = l->fan; /* krok 231: the column read 0 on the Nano */
     sh_diary_add(&g_acc, &n);
 
-    /* no alerts of the start itself: the chips and the pool come up in the first minutes */
-    if (now_ms - g_first_ms > 180000u)
-        while (sh_diary_alert(&g_al, l->warn, l->caut, now_ms, &kind, key, sizeof key))
-            (void)sh_diary_event(kind, key);
+    /* krok 232: the alerts of the start too */
+    while (sh_diary_alert(&g_al, l->warn, l->caut, now_ms, &kind, key, sizeof key))
+        (void)sh_diary_event(kind, key);
     if (l->pool >= 0 && changed(&g_pool, l->pool, now_ms)) {
         snprintf(text, sizeof text, "%d %.70s", l->pool + 1, l->pool_url ? l->pool_url : "");
         (void)sh_diary_event("pool", text);
@@ -155,11 +148,10 @@ void sh_diary_look(const struct sh_diary_look *l, uint64_t now_ms)
     }
 }
 
-/* only commands without names and passwords carry their words; a slider gives one event in 10 s */
+/* only commands without names and passwords carry their words; krok 232: every one of them */
 void sh_diary_set(const char *cmd, const char *args, int ok)
 {
     static const char *const words[] = { "sh-tune", "sh-fan", "workmode", "fan-spd" };
-    struct timespec          ts;
     char                     d[64];
     int                      show = 0;
     if (!cmd)
@@ -168,17 +160,6 @@ void sh_diary_set(const char *cmd, const char *args, int ok)
         show = show || !strcmp(cmd, words[i]);
     if (args && strstr(args, "name"))
         show = 0;
-    clock_gettime(CLOCK_BOOTTIME, &ts);
-    uint64_t now = (uint64_t)ts.tv_sec * 1000u + (uint64_t)ts.tv_nsec / 1000000u + 1u;
-    pthread_mutex_lock(&g_set);
-    int again = g_set_ms && !strcmp(g_set_cmd, cmd) && now - g_set_ms < STEADY_MS;
-    if (!again) {
-        snprintf(g_set_cmd, sizeof g_set_cmd, "%s", cmd);
-        g_set_ms = now;
-    }
-    pthread_mutex_unlock(&g_set);
-    if (again)
-        return;
     snprintf(d, sizeof d, "%s %.20s", ok ? "ok" : "no", cmd);
     if (show && args) {
         size_t n = strlen(d);
@@ -196,6 +177,6 @@ void sh_diary_reset(void)
     memset(&g_prof, 0, sizeof g_prof);
     memset(&g_stby, 0, sizeof g_stby);
     memset(&g_search, 0, sizeof g_search);
-    g_min_ms = g_first_ms = g_set_ms = 0;
+    g_min_ms = g_first_ms = 0;
     g_minutes = g_started = g_block = 0;
 }

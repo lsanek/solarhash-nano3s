@@ -17,6 +17,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
+#include "sh_log.h" /* krok 231: kept in the black box too */
 
 int sh_health_reads(const char *args)
 {

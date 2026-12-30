@@ -43,6 +43,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
+#include "sh_log.h" /* krok 231: kept in the black box too */
 
 static pthread_mutex_t g_sh_lock = PTHREAD_MUTEX_INITIALIZER; /* guards everything below */
 static sh_fan_cfg      g_cfg;                                 /* stored settings, RAM copy */
@@ -337,6 +338,26 @@ static int store_locked(const sh_fan_req *r)
     return mm_cfgstore_commit(SH_FAN_SECT, keys, vals, n);
 }
 
+static int g_pf_user; /* krok 231: the override is the owner's APPLY, not a profile's */
+
+static const char *duty_text(int fixed, char *buf, size_t cap)
+{
+    if (fixed)
+        snprintf(buf, cap, "fixed %d %%", fixed);
+    else
+        snprintf(buf, cap, "automatic");
+    return buf;
+}
+
+static const char *target_text(int target, char *buf, size_t cap)
+{
+    if (target)
+        snprintf(buf, cap, "target %d degC", target);
+    else
+        snprintf(buf, cap, "default target");
+    return buf;
+}
+
 /* krok 78: the fan in force for core_miner's read (" USE[..]"), RAM; g_sh_lock held */
 static void use_write_locked(void)
 {
@@ -346,6 +367,12 @@ static void use_write_locked(void)
     fprintf(f, "on=%d mode=%d fixed=%d target=%d\n", g_pf_on, g_pf_mode, g_pf_fixed, g_pf_target);
     if (fclose(f) == 0)
         (void)rename(SH_FAN_USE_FILE ".tmp", SH_FAN_USE_FILE);
+}
+
+/* krok 231: the duty the fan has, for the records of mm_miner */
+int sh_fan_duty_pct(void)
+{
+    return (fan_dev_last_duty_x10() + 5) / 10;
 }
 
 void sh_fan_profile_get(uint8_t mode, int *fixed, int *target)
@@ -368,15 +395,29 @@ void sh_fan_profile_set(int on, uint8_t mode, int fixed, int target)
         load_locked();
     int changed = on != g_pf_on ||
             (on && (mode != g_pf_mode || fixed != g_pf_fixed || target != g_pf_target));
+    if (changed && g_pf_user && (on ? fixed != g_pf_fixed || target != g_pf_target : 1)) {
+        char was[24], is[24], wt[24], it[24];
+        osif_log(OSIF_LOG_OP,
+                "SolarHash fan: your APPLY setting (%s, %s) is dropped, a profile is applied "
+                "again – now %s, %s",
+                duty_text(g_pf_fixed, was, sizeof was), target_text(g_pf_target, wt, sizeof wt),
+                duty_text(on ? fixed : g_cfg.fixed, is, sizeof is),
+                target_text(on ? target
+                               : g_cfg.target[mode < SH_FAN_MODES ? mode : SH_FAN_MODES - 1],
+                        it, sizeof it));
+    }
+    if (changed)
+        g_pf_user = 0;
     g_pf_on     = on;
     g_pf_mode   = mode;
     g_pf_fixed  = fixed;
     g_pf_target = target;
     if (changed) {
         if (on) {
-            osif_log(OSIF_LOG_OP,
-                    "SolarHash fan: profile's fan in work mode %u – %s %d %%, target %d",
-                    (unsigned)mode, fixed ? "fixed" : "auto (0 = PID)", fixed, target);
+            char d[24], t[24];
+            osif_log(OSIF_LOG_OP, "SolarHash fan: profile's fan in work mode %u – %s, %s",
+                    (unsigned)mode, duty_text(fixed, d, sizeof d),
+                    target_text(target, t, sizeof t));
             if (fixed) { /* a fixed duty takes effect exactly, at once */
                 sh_fan_ctl_stop(&g_ctl);
                 g_restart_x10 = fixed * 10;
@@ -406,13 +447,15 @@ mc_set_result sh_fan_route(uint16_t op, const struct mc_ctrl_cmd *c)
             res = MC_SET_ERR_ARG;
         } else {
             g_pf_on     = 1;
+            g_pf_user   = 1;
             g_pf_mode   = m;
             g_pf_fixed  = d;
             g_pf_target = tg;
+            char dt[24], tt[24];
             osif_log(OSIF_LOG_OP,
-                    "SolarHash fan: used in work mode %u – %s %u %%, target %u (not stored; a "
-                    "profile keeps it)",
-                    (unsigned)m, d ? "fixed" : "auto", d, tg);
+                    "SolarHash fan: used in work mode %u – %s, %s (not stored; a profile keeps it)",
+                    (unsigned)m, duty_text((int)d, dt, sizeof dt),
+                    target_text((int)tg, tt, sizeof tt));
             if (d) {
                 sh_fan_ctl_stop(&g_ctl);
                 g_restart_x10 = d * 10;
@@ -474,7 +517,8 @@ mc_set_result sh_fan_route(uint16_t op, const struct mc_ctrl_cmd *c)
             /* ADR-0046: the user's own setting wins over a running profile's fan */
             if (g_pf_on &&
                     (c->v.sh_fan.kind == SH_FAN_FIXED || c->v.sh_fan.kind == SH_FAN_TARGET)) {
-                g_pf_on = 0;
+                g_pf_on   = 0;
+                g_pf_user = 0;
                 osif_log(OSIF_LOG_OP, "SolarHash fan: set by hand – the profile's fan ends");
                 use_write_locked();
             }

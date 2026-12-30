@@ -35,6 +35,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include "sh_log.h" /* krok 231: kept in the black box too */
 
 #ifndef SH_AUTO_SYSTEMCFG
 #define SH_AUTO_SYSTEMCFG MC_SYSTEMCFG_DEFAULT
@@ -170,6 +171,21 @@ static int io_w_max(void *ctx)
     return w * 10;
 }
 
+/* ADR-0100: has the owner confirmed a supply stronger than the original one */
+static int io_strong(void *ctx)
+{
+    char  line[24] = "";
+    int   strong   = 0;
+    FILE *f        = fopen(SH_TUNE_SUPPLY_FILE, "re");
+    (void)ctx;
+    if (f) {
+        if (fgets(line, sizeof line, f))
+            strong = sh_tune_supply_line(line, NULL);
+        fclose(f);
+    }
+    return strong;
+}
+
 static void io_sleep1(void *ctx)
 {
     (void)ctx;
@@ -263,6 +279,7 @@ static const sh_auto_io g_io = {
     .profile = io_profile,
     .stop    = io_stop,
     .w_max   = io_w_max,
+    .strong  = io_strong,
     .sleep1  = io_sleep1,
     .live    = io_live,
     .save    = io_save,

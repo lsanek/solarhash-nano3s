@@ -47,6 +47,7 @@ mc_set_result mm_apply_soft(uint16_t op, const mc_ctrl_cmd *c)
     softonoff_api_step(&g_softonoff, on);
     return MC_SET_OK;
 }
+#undef osif_log /* sh_log.h of the included source: the stub is the function */
 void osif_log(osif_loglvl_t lvl, const char *fmt, ...)
 {
     va_list ap;

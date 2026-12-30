@@ -22,6 +22,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include "sh_log.h" /* krok 231: kept in the black box too */
 
 #ifndef SH_LIGHT_WIRELESS
 #define SH_LIGHT_WIRELESS "/proc/net/wireless"
@@ -249,6 +250,7 @@ static void diary(const mc_api_stats *s, const sh_light_in *in, const sh_light_k
     l.block                = now_ms < g_block_until;
     l.ths_x100             = (int)(s->telem.ghs_spd_chip / 10.0);
     l.tboard               = s->telem.board_temp;
+    l.fan                  = s->telem.fan_pct;
     l.mode                 = s->workmode;
     l.boot_reason          = s->bootby_reason;
     l.boot_sub             = s->bootby_sub;

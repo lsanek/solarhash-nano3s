@@ -304,7 +304,7 @@ eval "cc $FLAGS -DSH_POVER_FILE='\"$B/test_sh_pout.f\"' -DSH_POVER_LAST_FILE='\"
 "$B/test_sh_pout"
 # 1.0.2 deník Nana (ADR-0079): minuty, události, střídání souborů
 DD="$(mktemp -d)/diary"
-eval "cc $FLAGS -DSH_DIARY_DIR='\"$DD\"' -DSH_DIARY_BOOT_FILE='\"$DD/boot\"' -DSH_BBOX_NOW='\"$DD/now\"' -Wall -Wextra -Werror \"$PLUGIN/tests/test_sh_diary.c\" \"$PLUGIN/sh_diary.c\" \"$PLUGIN/sh_diary_core.c\" \"$PLUGIN/sh_bbox.c\" -lpthread -o \"$B/test_sh_diary\""
+eval "cc $FLAGS -DSH_DIARY_DIR='\"$DD\"' -DSH_DIARY_BOOT_FILE='\"$DD/boot\"' -DSH_BBOX_NOW='\"$DD/now\"' -DSH_DIARY_TAIL_FILE='\"$DD/tail\"' -Wall -Wextra -Werror \"$PLUGIN/tests/test_sh_diary.c\" \"$PLUGIN/sh_diary.c\" \"$PLUGIN/sh_diary_core.c\" \"$PLUGIN/sh_bbox.c\" -lpthread -o \"$B/test_sh_diary\""
 DRC=0; "$B/test_sh_diary" || DRC=$?
 rm -rf "${DD%/diary}"
 [ "$DRC" = 0 ]

@@ -6,8 +6,10 @@
  */
 #include "sh_diary.h"
 
+#include <ctype.h>
 #include <dirent.h>
 #include <fcntl.h>
+#include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -61,52 +63,51 @@ static int has(const sh_light_keys *k, const char *key)
     return 0;
 }
 
-static void alert_seen(sh_diary_alerts *d, const char *key, uint64_t now_ms)
+static void alert_seen(sh_diary_alerts *d, const char *key)
 {
-    int n = (int)(sizeof d->a / sizeof d->a[0]), slot = -1;
-    for (int i = 0; i < n; i++) {
+    int slot = -1;
+    for (size_t i = 0; i < sizeof d->a / sizeof d->a[0]; i++) {
         if (!strcmp(d->a[i].k, key))
             return;
         if (slot < 0 && !d->a[i].k[0])
-            slot = i;
+            slot = (int)i;
     }
-    if (slot < 0)
-        return;
-    snprintf(d->a[slot].k, sizeof d->a[slot].k, "%s", key);
-    d->a[slot].since = now_ms;
-    d->a[slot].lit   = 1;
-    d->a[slot].told  = 0;
+    if (slot >= 0) /* not said yet: marked by the leading \001 */
+        snprintf(d->a[slot].k, sizeof d->a[slot].k, "\001%s", key);
 }
 
+/* krok 232: every alert when it comes and when it goes, at once */
 int sh_diary_alert(sh_diary_alerts *d, const sh_light_keys *warn, const sh_light_keys *caut,
         uint64_t now_ms, const char **kind, char *key, size_t cap)
 {
-    for (int i = 0; i < warn->n; i++)
-        alert_seen(d, warn->k[i], now_ms);
-    for (int i = 0; i < caut->n; i++)
-        alert_seen(d, caut->k[i], now_ms);
+    (void)now_ms;
+    for (int l = 0; l < 2; l++) {
+        const sh_light_keys *s = l ? caut : warn;
+        for (int i = 0; i < s->n; i++) {
+            int known = 0;
+            for (size_t a = 0; a < sizeof d->a / sizeof d->a[0] && !known; a++)
+                known = !strcmp(d->a[a].k + (d->a[a].k[0] == '\001'), s->k[i]);
+            if (!known)
+                alert_seen(d, s->k[i]);
+        }
+    }
     for (size_t i = 0; i < sizeof d->a / sizeof d->a[0]; i++) {
         if (!d->a[i].k[0])
             continue;
-        int w = has(warn, d->a[i].k), lit = w || has(caut, d->a[i].k);
-        if (lit != d->a[i].lit) {
-            d->a[i].lit   = lit;
-            d->a[i].since = now_ms;
-        }
-        int held = now_ms - d->a[i].since >= SH_DIARY_HOLD_MS;
-        if (lit && !d->a[i].told && (w || held)) { /* a red one at once */
-            d->a[i].told = 1;
-            *kind        = w ? "warn" : "caut";
-            snprintf(key, cap, "%s", d->a[i].k);
+        int         fresh = d->a[i].k[0] == '\001';
+        const char *name  = d->a[i].k + fresh;
+        int         w = has(warn, name), lit = w || has(caut, name);
+        if (fresh) {
+            snprintf(key, cap, "%s", name);
+            memmove(d->a[i].k, d->a[i].k + 1, strlen(d->a[i].k));
+            *kind = w ? "warn" : "caut";
             return 1;
         }
-        if (!lit && (held || !d->a[i].told)) {
-            int told = d->a[i].told;
-            snprintf(key, cap, "%s", d->a[i].k);
+        if (!lit) {
+            snprintf(key, cap, "%s", name);
             d->a[i].k[0] = '\0';
             *kind        = "ok";
-            if (told)
-                return 1;
+            return 1;
         }
     }
     return 0;
@@ -191,18 +192,22 @@ static const char *boot_id(void)
     return id;
 }
 
-int sh_diary_put(char kind, const char *rest)
+static int put_line(char *line, size_t cap, char kind, const char *rest)
 {
-    char            line[SH_DIARY_LINE], p[160];
     struct timespec up = { 0, 0 };
-    struct stat     st;
-    long            first, last;
-    long long       t = (long long)time(NULL);
+    long long       t  = (long long)time(NULL);
     clock_gettime(CLOCK_BOOTTIME, &up);
-    int len = snprintf(line, sizeof line, "%c;%s;%lld;%ld;%s\n", kind, boot_id(),
-            t >= CLOCK_SET ? t : 0, (long)up.tv_sec, rest);
-    if (len < 0 || (size_t)len >= sizeof line)
-        return -1;
+    int len = snprintf(line, cap, "%c;%s;%lld;%ld;%s\n", kind, boot_id(), t >= CLOCK_SET ? t : 0,
+            (long)up.tv_sec, rest);
+    return len < 0 || (size_t)len >= cap ? -1 : len;
+}
+
+/* whole lines, at most a few kB: one write, one sync */
+static int put_text(const char *text, int len)
+{
+    char        p[160];
+    struct stat st;
+    long        first, last;
     if (!sh_diary_range(&first, &last))
         last = 1;
     name_of(p, sizeof p, last);
@@ -214,7 +219,7 @@ int sh_diary_put(char kind, const char *rest)
     int fd = open(p, O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0644);
     if (fd < 0)
         return -1;
-    int ok = write(fd, line, (size_t)len) == len; /* one write: two processes do not mix lines */
+    int ok = write(fd, text, (size_t)len) == len; /* one write: two processes do not mix lines */
     ok     = fdatasync(fd) == 0 && ok;
     ok     = close(fd) == 0 && ok;
     if (fresh)
@@ -222,21 +227,267 @@ int sh_diary_put(char kind, const char *rest)
     return ok ? 0 : -1;
 }
 
+int sh_diary_put(char kind, const char *rest)
+{
+    char line[SH_DIARY_LINE];
+    int  len = put_line(line, sizeof line, kind, rest);
+    return len < 0 ? -1 : put_text(line, len);
+}
+
 int sh_diary_event(const char *kind, const char *detail)
 {
-    static time_t   hour;
-    static int      count;
-    struct timespec up;
-    char            d[128], rest[170];
-    clock_gettime(CLOCK_BOOTTIME, &up);
-    if (up.tv_sec / 3600 != hour) {
-        hour  = up.tv_sec / 3600;
-        count = 0;
-    }
-    if (count >= SH_DIARY_HOUR_MAX)
-        return -1;
-    count++;
+    char d[128], rest[170];
     sh_diary_clean(detail ? detail : "", d, sizeof d);
     snprintf(rest, sizeof rest, "%s;%s", kind, d);
     return sh_diary_put('E', rest);
+}
+
+/* a message stays readable: commas, quotes and dashes as they are, only the field and line marks
+ * out; a long run of letters and digits (a wallet address, a key) is not kept */
+static void note_clean(const char *in, char *out, size_t cap)
+{
+    size_t n = 0;
+    while (in && *in && n + 4 < cap) {
+        size_t k = 0;
+        while (isalnum((unsigned char)in[k]))
+            k++;
+        if (k >= 26) {
+            memcpy(out + n, "...", 3);
+            n += 3;
+            in += k;
+            continue;
+        }
+        if (k) {
+            if (n + k + 1 >= cap)
+                break;
+            memcpy(out + n, in, k);
+            n += k;
+            in += k;
+            continue;
+        }
+        unsigned char c = (unsigned char)*in++;
+        out[n++]        = c < 0x20 || c == ';' || c == 0x7f ? ' ' : (char)c;
+    }
+    out[n] = '\0';
+}
+
+static pthread_mutex_t g_nm   = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t  g_new  = PTHREAD_COND_INITIALIZER;
+static pthread_cond_t  g_gone = PTHREAD_COND_INITIALIZER;
+static char            g_q[SH_DIARY_NOTES][SH_DIARY_NOTE_CAP];
+static unsigned        g_head, g_tail, g_lost;
+static int             g_thread, g_writing;
+
+static int detached(void *(*run)(void *))
+{
+    pthread_t      th;
+    pthread_attr_t at;
+    pthread_attr_init(&at);
+    pthread_attr_setdetachstate(&at, PTHREAD_CREATE_DETACHED);
+    int ok = pthread_create(&th, &at, run, NULL) == 0;
+    pthread_attr_destroy(&at);
+    return ok;
+}
+
+static void write_note(const char *t)
+{
+    char rest[SH_DIARY_NOTE_CAP + 8];
+    snprintf(rest, sizeof rest, "msg;%s", t);
+    (void)sh_diary_put('E', rest);
+}
+
+static void *note_thread(void *arg)
+{
+    char t[SH_DIARY_NOTE_CAP];
+    (void)arg;
+    for (;;) {
+        pthread_mutex_lock(&g_nm);
+        g_writing = 0;
+        while (g_head == g_tail) {
+            pthread_cond_broadcast(&g_gone);
+            pthread_cond_wait(&g_new, &g_nm);
+        }
+        memcpy(t, g_q[g_tail % SH_DIARY_NOTES], sizeof t);
+        g_tail++;
+        g_writing     = 1;
+        unsigned lost = g_lost;
+        g_lost        = 0;
+        pthread_mutex_unlock(&g_nm);
+        if (lost) {
+            char m[64];
+            snprintf(m, sizeof m, "SolarHash diary: %u messages came too fast and are lost", lost);
+            write_note(m);
+        }
+        write_note(t);
+    }
+    return NULL;
+}
+
+void sh_diary_note(const char *text)
+{
+    char t[SH_DIARY_NOTE_CAP];
+    if (!text || strncmp(text, "SolarHash", 9) != 0)
+        return;
+    note_clean(text, t, sizeof t);
+    pthread_mutex_lock(&g_nm);
+    if (g_head - g_tail >= SH_DIARY_NOTES) {
+        g_lost++;
+    } else {
+        memcpy(g_q[g_head % SH_DIARY_NOTES], t, sizeof t);
+        g_head++;
+        if (!g_thread)
+            g_thread = detached(note_thread);
+        pthread_cond_signal(&g_new);
+    }
+    pthread_mutex_unlock(&g_nm);
+}
+
+void sh_diary_flush(void)
+{
+    pthread_mutex_lock(&g_nm);
+    while (g_thread && (g_head != g_tail || g_writing))
+        pthread_cond_wait(&g_gone, &g_nm);
+    pthread_mutex_unlock(&g_nm);
+}
+
+/* "[2026-12-29 10:00:00.000] [OP] mm_miner: text" -> "[OP] mm_miner: text"; 0 = not to be kept */
+static int log_line(const char *line, char *out, size_t cap)
+{
+    const char *p = line;
+    if (*p == '[' && p[1] >= '0' && p[1] <= '9') {
+        const char *e = strchr(p, ']');
+        if (e)
+            p = e[1] == ' ' ? e + 2 : e + 1;
+    }
+    const char *m = strstr(p, ": ");
+    if (!*p || (m && !strncmp(m + 2, "SolarHash", 9))) /* ours is there already */
+        return 0;
+    char        t[SH_DIARY_NOTE_CAP];
+    const char *s = strstr(p, "workerpassword is "); /* Canaan's setpool */
+    if (s)
+        snprintf(t, sizeof t, "%.*s***", (int)(s - p) + 18, p);
+    else if (strstr(p, "mining.authorize") && strchr(p, '{')) /* the request has the password */
+        return 0;
+    else
+        snprintf(t, sizeof t, "%.*s", (int)sizeof t - 1, p);
+    note_clean(t, out, cap);
+    return 1;
+}
+
+/* the lines copied in one pass go to the flash together (fewer writes of the NAND) */
+typedef struct {
+    char text[4096];
+    int  len, kept;
+} batch;
+
+static void batch_out(batch *b)
+{
+    if (b->len && put_text(b->text, b->len) != 0)
+        b->kept = 0;
+    b->len = 0;
+}
+
+/* whole lines of a log from *off on; *off moves behind the last of them */
+static void copy_from(int fd, off_t size, long *off, batch *b)
+{
+    static char buf[8192];
+    while (*off < size) {
+        ssize_t n = pread(fd, buf, sizeof buf - 1, *off);
+        if (n <= 0)
+            return;
+        buf[n]     = '\0';
+        char *line = buf, *end;
+        while ((end = strchr(line, '\n')) != NULL) {
+            char t[SH_DIARY_NOTE_CAP], rest[SH_DIARY_NOTE_CAP + 8], out[SH_DIARY_LINE];
+            *end = '\0';
+            if (log_line(line, t, sizeof t)) {
+                snprintf(rest, sizeof rest, "log;%s", t);
+                int len = put_line(out, sizeof out, 'E', rest);
+                if (len > 0) {
+                    if (b->len + len > (int)sizeof b->text)
+                        batch_out(b);
+                    memcpy(b->text + b->len, out, (size_t)len);
+                    b->len += len;
+                    b->kept++;
+                }
+            }
+            line = end + 1;
+        }
+        if (line == buf) {
+            if ((size_t)n < sizeof buf - 1)
+                return; /* the line is not finished yet */
+            line = buf + n;
+        }
+        *off += line - buf;
+    }
+}
+
+int sh_diary_tail(const char *path)
+{
+    unsigned long ino = 0;
+    long          off = 0;
+    struct stat   st;
+    FILE         *f = fopen(SH_DIARY_TAIL_FILE, "re");
+    if (f) {
+        if (fscanf(f, "%lu %ld", &ino, &off) != 2)
+            ino = 0, off = 0;
+        fclose(f);
+    }
+    int fd = open(path, O_RDONLY | O_CLOEXEC);
+    if (fd < 0)
+        return 0;
+    if (fstat(fd, &st) != 0) {
+        close(fd);
+        return 0;
+    }
+    static batch b;
+    b.len = b.kept = 0;
+    if (ino && ((unsigned long)st.st_ino != ino || st.st_size < off)) {
+        /* cut by the log rotation (copy to .1, then empty): the rest is in .1 */
+        char        old[200];
+        struct stat o;
+        snprintf(old, sizeof old, "%s.1", path);
+        int ofd = open(old, O_RDONLY | O_CLOEXEC);
+        if (ofd >= 0) {
+            if (fstat(ofd, &o) == 0)
+                copy_from(ofd, o.st_size, &off, &b);
+            close(ofd);
+        }
+        off = 0;
+    }
+    long was = off;
+    copy_from(fd, st.st_size, &off, &b);
+    batch_out(&b);
+    close(fd);
+    if (off != was || (unsigned long)st.st_ino != ino) {
+        f = fopen(SH_DIARY_TAIL_FILE, "we");
+        if (f) {
+            fprintf(f, "%lu %ld\n", (unsigned long)st.st_ino, off);
+            fclose(f);
+        }
+    }
+    return b.kept;
+}
+
+static void *tail_thread(void *arg)
+{
+    (void)arg;
+    for (;;) {
+        const char *p = SH_DIARY_MAIN_LOG;
+#ifdef SH_DIARY_MAIN_LOG2
+        struct stat st;
+        if (stat(p, &st) != 0)
+            p = SH_DIARY_MAIN_LOG2;
+#endif
+        (void)sh_diary_tail(p);
+        usleep(SH_DIARY_TAIL_MS * 1000);
+    }
+    return NULL;
+}
+
+void sh_diary_tail_start(void)
+{
+    static int on;
+    if (!on)
+        on = detached(tail_thread);
 }

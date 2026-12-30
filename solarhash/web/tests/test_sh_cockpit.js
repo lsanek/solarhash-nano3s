@@ -552,7 +552,7 @@ const ALLOWED = (/sh_ascset\[\] = \{([^}]*)\}/.exec(SHWEB)[1].match(/"sh-[a-z0-9
         assert.equal(P.parseTune(msg(TUNE)).profile.unguarded, false, "pre-0.8.5 read: guarded");
         assert.deepEqual(C.powerLimits({power: "boost", tune: tg}), {guarded: true, amber: 148.5, red: 150}, "manual place");
         assert.deepEqual(C.powerLimits({power: "boost", tune: P.parseTune(msg(TUNE))}),
-            {guarded: true, search: true, amber: 141, red: 143}, "no place: the Boost of the search (ADR-0052)");
+            {guarded: true, search: true, amber: 142, red: 143}, "no place: the Boost of the search (ADR-0052)");
         assert.deepEqual(C.powerLimits({power: "boost", tune: tu}), {guarded: false, amber: 150, red: 155});
         assert.deepEqual(C.powerLimits({power: "high", tune: tg}), {guarded: false, amber: 150, red: 155}, "factory High: no guard");
         assert.deepEqual(C.powerLimits(null), {guarded: false, amber: 150, red: 155});
@@ -1404,6 +1404,8 @@ const ALLOWED = (/sh_ascset\[\] = \{([^}]*)\}/.exec(SHWEB)[1].match(/"sh-[a-z0-9
     await check("profiles: five rows with their values, the active one marked, warning in manual", async () => {
         const p = page({}, "#/cipy");
         await p.K.refresh(true);
+        p.K.state.s.rail = C.runProfile(p.K.state.s).v;
+        p.K.render();
         let h = p.el.innerHTML;
         assert.ok(/PROFILY BOOSTU/.test(h) && /Leto/.test(h) && /426 MHz · 3730 mV · posuny 2 čipů · jen 105 °C/.test(h), "slot 1 values");
         assert.ok(/Profil 3/.test(h) && /420 MHz · 3700 mV · bez posunů · s hlídáním příkonu/.test(h), "slot 3 without a name");
@@ -1588,8 +1590,14 @@ const ALLOWED = (/sh_ascset\[\] = \{([^}]*)\}/.exec(SHWEB)[1].match(/"sh-[a-z0-9
         const s = {power: "boost", tune: {profile: {}}, prof: {strong: 1, lim: 160}}, l = C.powerLimits(s);
         assert.ok(l.search && l.amber === 162 && l.red === 164);
         assert.equal(C.powerLimits({power: "boost", tune: {profile: {}}, prof: {strong: 1, lim: 140, tuned: {set: 3, slot: 0}}}).amber, 170, "ADR-0095: its tuned one goes over the owner's limit");
-        assert.equal(C.powerLimits({power: "boost", tune: {profile: {}}, prof: {strong: 0, lim: 140, tuned: {set: 3, slot: 0}}}).amber, 141, "not on the original supply");
-        assert.equal(C.powerLimits({power: "boost", tune: {profile: {}}, prof: {strong: 1, lim: null}}).amber, 141);
+        assert.equal(C.powerLimits({power: "boost", tune: {profile: {}}, prof: {strong: 0, lim: 140, tuned: {set: 3, slot: 0}}}).amber, 142, "not on the original supply");
+        assert.equal(C.powerLimits({power: "boost", tune: {profile: {}}, prof: {strong: 1, lim: null}}).amber, 142);
+        /* ADR-0100: the 0.8 W are for the original supply only – the guard page of a stronger one */
+        for (const [lim, a, b, c] of [[150, "151,4", "154,4", "149,4"], [140, "140,4", "143,4", "138,4"]]) {
+            const g = await mk({strong: 1, lim});
+            const h = g.el.innerHTML;
+            assert.ok(h.includes("přejde " + a + " W") && h.includes("nad " + b + " W") && h.includes("na " + c + " W"), "stronger " + lim + " W: " + a + "/" + b + "/" + c);
+        }
         assert.ok(!/undefined|NaN|\{\w\}/.test(q.el.innerHTML));
         const e = await mk({strong: 1, lim: 150}); await e.K.act("lang-en"); await e.K.act("lim-up");
         assert.ok(/SAVE THE LIMIT 152 W/.test(e.el.innerHTML));
@@ -1676,6 +1684,7 @@ const ALLOWED = (/sh_ascset\[\] = \{([^}]*)\}/.exec(SHWEB)[1].match(/"sh-[a-z0-9
             const pp = p.K.state.s.prof, a = pp.sets[3].active;
             const set = () => { p.K.state.s.prof.tall = {["b" + a]: {i: 1, on: false, off: o1, mv: 3730}, ["b" + a + "-2"]: {i: 2, on: true, off: o2, mv: 3756}}; };
             set();
+            p.K.state.s.rail = C.runProfile(p.K.state.s).v;
             let h = p.K.profHtml(), rows = h.match(/<div class="pr sub">.*?<div class="pb">.*?<\/div><\/div>/g);
             assert.equal(rows.length, 2);
             assert.ok(rows[0].includes("<strong>" + N + " 1<") && rows[0].includes('prof-ton-' + a + '-1"') && rows[0].includes('prof-tdrop-' + a + '-1"') && !/tg on/.test(rows[0]), rows[0]);
@@ -1725,6 +1734,7 @@ const ALLOWED = (/sh_ascset\[\] = \{([^}]*)\}/.exec(SHWEB)[1].match(/"sh-[a-z0-9
             assert.equal(rk, 3);
             pp.tall = tall; if (more) more(pp, pp.sets[3], p);
             const n = pp.sets[3].active; pp.toff = tall["b" + n] && tall["b" + n].on ? {[n]: tall["b" + n].off} : {};
+            p.K.state.s.rail = C.runProfile(p.K.state.s).v; /* it runs what is stored */
             p.h = () => p.K.profHtml();
             return p;
         };
@@ -1832,6 +1842,7 @@ const ALLOWED = (/sh_ascset\[\] = \{([^}]*)\}/.exec(SHWEB)[1].match(/"sh-[a-z0-9
         await c.K.act("chips-manual");
         h = c.el.innerHTML;
         assert.ok(/id="shc-cft"/.test(h) && /id="shc-cfd"/.test(h), "fan in manual tuning");
+        assert.ok(/id="shc-cft"[^>]*>[^]*?<option value="70"[^>]*>70 °C/.test(h), "krok 231: the chip target goes down to 70 °C");
         c.inputs["shc-cft"] = {value: "0"}; c.inputs["shc-cfd"] = {value: "60"};
         await c.K.act("chip-2-2"); await c.K.act("chips-apply");
         assert.equal(shw(c).filter(x => /^sh-fan/.test(x))[0], "sh-fan use-60-def", shw(c).join(" | "));
@@ -1968,6 +1979,8 @@ const ALLOWED = (/sh_ascset\[\] = \{([^}]*)\}/.exec(SHWEB)[1].match(/"sh-[a-z0-9
         assert.equal(C.parseProfiles(profFix()).run, -1, "older firmware: run not said");
         const p = page({prof: profSets(0)}, "#/cipy");
         await p.K.refresh(true);
+        p.K.state.s.rail = 3320;
+        p.K.render();
         let h = p.el.innerHTML;
         assert.deepEqual(bad(h), []);
         assert.ok(/PROFILY ÚSPORNÉHO/.test(h) && !/PROFILY BOOSTU/.test(h), "the running mode's profiles");
@@ -1998,6 +2011,54 @@ const ALLOWED = (/sh_ascset\[\] = \{([^}]*)\}/.exec(SHWEB)[1].match(/"sh-[a-z0-9
         await p.K.act("prof-edit-2");
         assert.deepEqual(sent(p).slice(-1), ["sh-tune slot-edit-2"], "edit in the running mode");
     });
+    await check(
+            "krok 238: 'running now' says what really runs, not only what is stored (Libor 29. 12. 23:34)",
+            async () => {
+                const p = page({ prof : profSets(0) }, "#/cipy");
+                await p.K.refresh(true);
+                const S = p.K.state, see = (v, f, w) => {
+                    S.s.rail = v;
+                    S.s.freq = f;
+                    S.s.w    = w;
+                    p.K.render();
+                    return p.el.innerHTML;
+                };
+                const on = h => (h.match(/<em class="tg on">AKTIVNÍ/g) || []).length;
+                let   h       = see(3782, 476, 145);
+                assert.ok(
+                        /Úsporný · 2 Noc teď NEBĚŽÍ: má mít 3320 mV\. Skutečně teď: 3782 mV · 476 MHz · 145 W\./
+                                        .test(h) &&
+                                !/Teď běží:/.test(h),
+                        "the Boost's point in Low");
+                assert.ok(on(h) === 0 && /<em class="tg v">NEBĚŽÍ/.test(h),
+                        "and the profile is not marked as running");
+                assert.deepEqual(bad(h), []);
+                h = see(3340, 213, 58);
+                assert.ok(
+                        /Teď běží: Úsporný · 2 Noc\. Skutečně teď: 3340 mV · 213 MHz · 58 W\./
+                                        .test(h) &&
+                                on(h) === 1,
+                        "its own point");
+                S.lang = "en";
+                h      = see(3782, 476, 145);
+                assert.ok(
+                        /is NOT running now: it should have 3320 mV\. Really now: 3782 mV · 476 MHz · 145 W\./
+                                .test(h) &&
+                        /NOT RUNNING/.test(h));
+                S.lang = "cs";
+                h      = see(null, 476, 145);
+                assert.ok(/Teď běží: Úsporný · 2 Noc\./.test(h) &&
+                                !/NEBĚŽÍ|Skutečně/.test(h),
+                        "rail not known: nothing claimed");
+                S.chipMode = "manual";
+                h          = see(3782, 476, 145);
+                assert.ok(!/NEBĚŽÍ/.test(h), "manual tuning runs its own point on purpose");
+                S.chipMode = "auto";
+                await p.K.act("ptab-3");
+                assert.ok(!/NEBĚŽÍ/.test(p.el.innerHTML) &&
+                                /Boost teď neběží; až poběží/.test(p.el.innerHTML),
+                        "another mode's tab as before");
+            });
     await check("ADR-0046: another mode starts to run – the page follows, manual tuning starts from factory", async () => {
         const p = page({prof: profSets(0)}, "#/cipy");
         await p.K.refresh(true);
@@ -2924,6 +2985,62 @@ const ALLOWED = (/sh_ascset\[\] = \{([^}]*)\}/.exec(SHWEB)[1].match(/"sh-[a-z0-9
             assert.ok(/přijato 100</.test(g) && /odmítnuto 1</.test(g));
         }
         assert.ok(/>–</.test(C.ring("", undefined, "x", E)), "nothing yet");
+    });
+
+    await check("krok 231 (ADR-0097): every message of the plugin has its Czech text, the black box says it", () => {
+        const dir = path.join(WEB, "..", "miner-plugin");
+        const lit = /"SolarHash[^"\\]*(?:\\.[^"\\]*)*"(?:\s*"(?:\\.|[^"\\])*")*/g;
+        const spec = /%%|%(?:\.\*|\.\d+|0\d)?l?[sduf]/g;
+        const have = new Map(C.LOG_CS.map((r) => [r[0], r[1]]));
+        let n = 0;
+        for (const file of fs.readdirSync(dir).filter((x) => /^sh_.*\.c$/.test(x))) {
+            for (const m of fs.readFileSync(path.join(dir, file), "utf8").match(lit) || []) {
+                const fmt = m.match(/"(?:\\.|[^"\\])*"/g).map((x) => x.slice(1, -1)).join("");
+                if (fmt === "SolarHash" || !/^SolarHash /.test(fmt)) continue;
+                const key = fmt.slice(10);
+                assert.ok(have.has(key), file + ": no Czech text for \"" + key + "\"");
+                const args = (key.match(spec) || []).filter((x) => x !== "%%").length;
+                const used = new Set((have.get(key).match(/\{\d+\}/g) || []));
+                assert.equal(used.size, args, file + ": the values of \"" + key + "\"");
+                const en = C.diaryEvent({kind: "msg", d: fmt}, C.TXT.en.sy.bb).text;
+                assert.ok(!/[ěščřžýáíéúůďťňóĚŠČŘŽÝÁÍÉÚŮĎŤŇÓ]|degC|^SolarHash /.test(en) && en.charAt(0) === en.charAt(0).toUpperCase(), file + ": English of \"" + key + "\"");
+                n++;
+            }
+        }
+        assert.ok(n > 180, "read " + n + " messages");
+        assert.equal(C.logText("SolarHash fan: used in work mode 2 – fixed 80 %, target 91 degC (not stored; a profile keeps it)"),
+            "Ventilátor: POUŽÍT v režimu 2 – pevně 80 %, cíl 91 °C (neuloženo, platí do restartu nebo změny profilu)");
+        assert.equal(C.logText("SolarHash fan: your APPLY setting (fixed 70 %, target 91 degC) is dropped, a profile is applied again – now automatic, default target"),
+            "Ventilátor: vaše nastavení z POUŽÍT (pevně 70 %, cíl 91 °C) se zrušilo, protože se znovu použil profil – teď platí automatika, výchozí cíl");
+        assert.equal(C.logText("SolarHash tune: factory behaviour back (boost off)"), "Ladění: zpátky tovární nastavení (Boost vypnut)");
+        assert.equal(C.logText("SolarHash autotest: Boost 410 MHz / 3730 mV tried again 1 MHz lower"),
+            "Použít: Boost 410 MHz / 3730 mV se zkouší znovu o 1 MHz níž");
+        assert.equal(C.cmdWords("sh-fan", "use-80-91", true), "POUŽÍT pevně 80 %, cíl 91 °C");
+        assert.equal(C.cmdWords("sh-tune", "slot-use-2", false), "use stored profile no. 2");
+        const B = C.TXT.cs.sy.bb;
+        assert.equal(C.diaryEvent({kind: "set", d: "ok sh-fan use-70-91"}, B).text, "Změna na přání: ventilátor: POUŽÍT pevně 70 %, cíl 91 °C");
+        assert.equal(C.diaryEvent({kind: "chip", d: "chip 12 no nonce   restart 1/3"}, B).text,
+            "Hlídač čipů restartoval čipy – čip 12 nepočítal (pokus 1 z 3)");
+        assert.equal(C.diaryEvent({kind: "msg", d: "SolarHash chip tuning: started"}, B).text, "Ladění po čipech začalo");
+        assert.equal(C.diaryEvent({kind: "msg", d: "SolarHash chip tuning: started"}, C.TXT.en.sy.bb).text, "Chip tuning: started");
+    });
+
+    await check("krok 232: the messages of Canaan's programs in the black box, in both languages", () => {
+        assert.ok(C.CANAAN_CS.length > 450, "rules: " + C.CANAAN_CS.length);
+        const spec = /%%|%(?:\.\*|\.\d+|0?\d+)?(?:ll|l|z|h)?[sduxXfg]/g;
+        for (const [fmt, cz] of C.CANAAN_CS) {
+            const line = "[OP] mm_miner: " + fmt.replace(/;/g, " ").replace(spec, (x) => x === "%%" ? "%" : "7");
+            const got = C.canaan(line, true).text;
+            assert.ok(got.startsWith("Řízení Nana: ") && !/\{\d\}/.test(got), fmt + " -> " + got);
+            assert.equal(C.canaan(line, false).text, "Control: " + line.slice(15));
+        }
+        const B = C.TXT.cs.sy.bb;
+        assert.deepEqual(C.diaryEvent({kind: "log", d: "[WARN] core_miner: cannot connect to pool 0 (pool.example:3333): Connection refused  retrying"}, B),
+            {text: "Těžba: Nejde se připojit k poolu 0 (pool.example:3333): Connection refused; zkouší se znovu", col: "warn"});
+        assert.equal(C.canaan("[OP] core_miner: API setting sh-fan accepted (code 0: ok)", true).text, "Těžba: Nastavení sh-fan: přijato (kód 0: v pořádku)");
+        assert.equal(C.canaan("[INFO] asic_miner: board 0 asic 3: set PLL freq 462/462/462/462", true).text, "Čipy: Deska 0, čip 3: nastavena frekvence 462/462/462/462 MHz");
+        assert.deepEqual(C.canaan("[ERR] mm_miner: something new 5", true), {text: "Řízení Nana (anglicky): something new 5", col: "bad"});
+        assert.equal(C.canaan("=== avalon-miner start ===", true).text, "Nano (anglicky): === avalon-miner start ===");
     });
 
     console.log((fails ? "test_sh_cockpit: " + fails + " FAIL" : "test_sh_cockpit: 0 FAIL") + " (" + oks + " ok)");

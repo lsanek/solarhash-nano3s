@@ -33,6 +33,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include "sh_log.h" /* krok 231: kept in the black box too */
 
 #define POLL_FAST_MS  5000u  /* while the code is fresh */
 #define POLL_SLOW_MS  20000u /* after POLL_FAST_FOR */

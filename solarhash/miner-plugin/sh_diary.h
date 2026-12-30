@@ -10,6 +10,7 @@
  *   M;boot;t;up;W;Wmax;VINmin;rail;pll;ths;Tmax;Tboard;fan;err;wifi;pool;mode;state;light
  *   C;boot;t;up;<temp>/<err>, 12 times (every 10 minutes; err = 1/100 %)
  *   E;boot;t;up;<kind>;<detail>
+ * Kind "msg" (krok 231, ADR-0097): the whole message of the plugin as it is in the log.
  */
 #ifndef SH_DIARY_H
 #define SH_DIARY_H
@@ -32,10 +33,19 @@
 #define SH_DIARY_LOW       4
 #define SH_DIARY_MINUTE_MS 60000u
 #define SH_DIARY_CHIPS_N   10 /* the chips every so many minutes */
-#define SH_DIARY_HOLD_MS \
-    60000u                   /* an alert is an event once it lasts, and is over once it stays off */
-#define SH_DIARY_HOUR_MAX 60 /* events of one process an hour: a loop does not flood the flash */
-#define SH_DIARY_LINE     256
+#define SH_DIARY_LINE     480
+#define SH_DIARY_NOTE_CAP 400     /* one message of the plugin */
+#define SH_DIARY_NOTES     512     /* waiting for the flash */
+/* krok 232: every line of the firmware's own log (Canaan's messages; MINER_LOG_PATH and where the
+ * older SDK had it) goes into the black box as well */
+#ifndef SH_DIARY_MAIN_LOG
+#define SH_DIARY_MAIN_LOG  "/tmp/log/miner.log"
+#define SH_DIARY_MAIN_LOG2 "/data/userdata/log/miner.log"
+#endif
+#ifndef SH_DIARY_TAIL_FILE
+#define SH_DIARY_TAIL_FILE "/tmp/sh_diary_tail" /* RAM: how far the log is copied */
+#endif
+#define SH_DIARY_TAIL_MS 2000
 
 /* sums of one minute */
 typedef struct {
@@ -49,12 +59,10 @@ typedef struct {
     int ths_x100, tmax, wifi_q;           /* wifi_q -1 unknown */
 } sh_diary_now;
 
-/* alerts that last: when each came or went */
+/* alerts: which are lit and were said */
 typedef struct {
     struct {
-        char     k[SH_LIGHT_KEY_CAP];
-        uint64_t since; /* lit or dark since */
-        int      lit, told;
+        char k[SH_LIGHT_KEY_CAP + 1];
     } a[SH_LIGHT_KEYS * 2];
 } sh_diary_alerts;
 
@@ -70,7 +78,13 @@ void sh_diary_clean(const char *in, char *out, size_t cap);
 /* the files (both processes): the oldest and the newest number; returns the count */
 int sh_diary_range(long *first, long *last);
 int sh_diary_put(char kind, const char *rest); /* one line "<kind>;boot;t;up;<rest>"; 0 written */
-int sh_diary_event(const char *kind, const char *detail); /* 0 written, -1 not (or too many) */
+int sh_diary_event(const char *kind, const char *detail); /* 0 written, -1 not */
+/* a message of the plugin: queued, written by its own thread – never waits for the flash */
+void sh_diary_note(const char *text);
+void sh_diary_flush(void); /* all queued ones are on the flash (host tests) */
+/* the new lines of a log into the black box, without our own (already there); how many */
+int  sh_diary_tail(const char *path);
+void sh_diary_tail_start(void); /* mm_miner: a thread that does it every SH_DIARY_TAIL_MS */
 
 /* core_miner: from the light thread, every 2 s */
 struct sh_diary_look {
@@ -78,6 +92,7 @@ struct sh_diary_look {
     const sh_light_keys *warn, *caut;
     int                  light, search, standby, block;
     int                  ths_x100, tboard, mode, pool; /* pool: the one that mines, -1 none */
+    int                  fan;                          /* duty, %, as the page shows it */
     const char          *pool_url;
     unsigned             boot_reason, boot_sub;
     const char          *version;

@@ -25,6 +25,7 @@
 board_desc_t    g_board;
 osif_ipc_t     *g_ipc_asic_mm;
 static int      st_tune = 1, st_volt, st_volt_rc, st_mode = 2, st_tmax = 90, st_pout = 120;
+static int      st_mv, st_ma; /* krok 232: the meter in mV and mA, 0 = only whole watts */
 static int      st_pd = 140, st_hold_n, st_ipc_n;
 static uint16_t st_hold[ASIC_PLL_POINTS];
 static int16_t  st_off[MINER_MAX_CHIPS];
@@ -124,6 +125,9 @@ void       mm_vf_snapshot(mm_periph *p)
 {
     memset(p, 0, sizeof *p);
     p->rail_mv = (uint16_t)st_rail;
+    p->ps_valid   = st_mv > 0;
+    p->ps_vout_mv = (uint16_t)st_mv;
+    p->ps_iout_ma = (uint16_t)st_ma;
 }
 uint8_t mm_workmode_running(void)
 {
@@ -368,6 +372,151 @@ static void test_more_tuned(void)
     send("off");
 }
 
+/* ADR-0101 (Libor 29. 12. 23:29: Low took 145 W): Low's tuned profile ran the point of the Boost's
+ * tuned one, the two shared one copy */
+static void test_own_tuned(void)
+{
+    printf("== ADR-0101: every mode runs its own tuned profile\n");
+    supply("pd 27800");
+    paid(1);
+    st_tmax = 80;
+    st_pout = 60;
+    st_mode = 0;
+    st_rail = 3300;
+    send("off");
+    cool();
+    sh_tune_tick();
+    CHECK(send("volt-3340") == MC_SET_OK && send("freq-200") == MC_SET_OK, "manual tuning in Low");
+    run_s(30);
+    CHECK(send("slot-store-1-t-4c") == MC_SET_OK, "Low: a profile, 3340 mV 200 MHz");
+    run_s(30);
+    CHECK(send("tuned-new") == MC_SET_OK && send("chip-3-6") == MC_SET_OK &&
+                    send("tuned-keep") == MC_SET_OK && send("tuned-done") == MC_SET_OK,
+            "Low: its tuned chips");
+    st_mode = 2;
+    st_rail = 3650;
+    st_pout = 120;
+    sh_tune_tick();
+    send("boost-on");
+    cool();
+    CHECK(send("volt-3756") == MC_SET_OK && send("freq-408") == MC_SET_OK, "manual tuning, Boost");
+    run_s(300);
+    CHECK(send("slot-store-4-t-42") == MC_SET_OK, "Boost: a profile, 3756 mV 408 MHz");
+    run_s(30);
+    CHECK(send("tuned-new") == MC_SET_OK && send("chip-12-8") == MC_SET_OK &&
+                    send("tuned-keep") == MC_SET_OK && send("tuned-done") == MC_SET_OK,
+            "Boost: its tuned chips");
+    run_s(30);
+    st_mode = 0;
+    st_rail = 3300;
+    st_pout = 60;
+    CHECK(send("slot-store-2-t-58") == MC_SET_ERR_STATE,
+            "Low was just chosen, the Boost's point still runs: not stored into Low");
+    run_s(SH_TUNE_APPLY_DELAY_MS / 1000 + 900);
+    CHECK(st_volt == 3340 && st_hold[0] == 200 && st_off[2] == 6 && st_off[11] == 0,
+            "Boost -> Low: Low's own point (%d mV, %d MHz, chip 3 %+d, chip 12 %+d)", st_volt,
+            st_hold[0], st_off[2], st_off[11]);
+    st_mode = 2;
+    st_rail = 3650;
+    st_pout = 120;
+    run_s(SH_TUNE_APPLY_DELAY_MS / 1000 + 900);
+    CHECK(st_volt == 3756 && st_hold[0] == 408 && st_off[2] == 0 && st_off[11] == 8,
+            "Low -> Boost: the Boost's own point (%d mV, %d MHz, chip 3 %+d, chip 12 %+d)", st_volt,
+            st_hold[0], st_off[2], st_off[11]);
+    send("slot-l-drop-1");
+    send("slot-drop-4");
+    send("off");
+    st_rail = 3632;
+}
+
+/* ADR-0101 (Libor 30. 12.): Low, Mid, High and the Boost, each with its tuned chips on or off, every
+ * one switched to every other, also through a third one that did not get to its profile */
+static const struct {
+    int  mode, boost, volt, mhz, chip, off;
+    char letter;
+} g_mx[4] = { { 0, 1, 3340, 200, 3, 6, 'l' }, { 1, 1, 3470, 300, 5, 4, 'm' },
+    { 2, 0, 3650, 390, 7, -6, 'h' }, { 2, 1, 3756, 408, 12, 8, 'b' } };
+
+static void mx_go(int i)
+{
+    st_mode = (uint8_t)g_mx[i].mode;
+    st_rail = 3300;
+    if (g_mx[i].mode == 2)
+        send(g_mx[i].boost ? "boost-on" : "boost-off");
+    run_s(2);
+}
+
+static int mx_runs(int i, int tuned)
+{
+    int ok = st_tune == 0 && st_volt == g_mx[i].volt && st_hold[0] == g_mx[i].mhz;
+    for (int c = 0; c < SH_TUNE_CHIPS; c++)
+        ok = ok && st_off[c] == (tuned && c == g_mx[i].chip - 1 ? g_mx[i].off : 0);
+    return ok;
+}
+
+static void test_matrix(void)
+{
+    char a[48];
+    int  bad = 0, n = 0, made = 1;
+    printf("== ADR-0101: every mode to every other, tuned on and off\n");
+    supply("pd 27800");
+    paid(1);
+    st_tmax = 80;
+    st_pout = 60;
+    for (int i = 0; i < 4; i++) {
+        mx_go(i);
+        send("off");
+        cool();
+        snprintf(a, sizeof a, "volt-%d", g_mx[i].volt);
+        made = made && send(a) == MC_SET_OK;
+        snprintf(a, sizeof a, "freq-%d", g_mx[i].mhz);
+        made = made && send(a) == MC_SET_OK;
+        run_s(400);
+        made = made && send("slot-store-5-t-4d") == MC_SET_OK;
+        run_s(30);
+        snprintf(a, sizeof a, "chip-%d-%d", g_mx[i].chip, g_mx[i].off);
+        made = made && send("tuned-new") == MC_SET_OK && send(a) == MC_SET_OK &&
+                send("tuned-keep") == MC_SET_OK && send("tuned-done") == MC_SET_OK;
+    }
+    CHECK(made, "a profile and its tuned chips in Low, Mid, High and the Boost");
+    for (int mask = 0; mask < 16; mask++) {
+        for (int i = 0; i < 4; i++) {
+            mx_go(i);
+            run_s(1200);
+            snprintf(a, sizeof a, "tuned-%s-%c5-1", mask >> i & 1 ? "on" : "off", g_mx[i].letter);
+            send(a);
+            run_s(1200);
+        }
+        for (int from = 0; from < 4; from++)
+            for (int to = 0; to < 4; to++)
+                for (int via = -1; via < 4; via++) {
+                    if (from == to || via == from || via == to)
+                        continue;
+                    mx_go(from);
+                    run_s(1200);
+                    int ok = mx_runs(from, mask >> from & 1);
+                    if (via >= 0)
+                        mx_go(via);
+                    mx_go(to);
+                    run_s(1200);
+                    ok = ok && mx_runs(to, mask >> to & 1);
+                    n++;
+                    bad += !ok;
+                    if (!ok && bad < 6)
+                        printf("     tuned %x, %d -> (%d) -> %d: %d mV %d MHz\n", (unsigned)mask,
+                                from, via, to, st_volt, st_hold[0]);
+                }
+    }
+    CHECK(!bad && n == 16 * 12 * 3, "%d switches, %d ran a point of another mode", n, bad);
+    for (int i = 0; i < 4; i++) {
+        mx_go(i);
+        send("slot-drop-5");
+    }
+    send("off");
+    st_mode = 2;
+    st_rail = 3632;
+}
+
 /* 0.8.33 (Libor 22. 12.: "v neplaceném režimu může jet buď tovární nastavení nebo nějaký uložený
  * automatický boost") */
 static void test_free(void)
@@ -539,15 +688,16 @@ static void test_supply(void)
     st_pout = 140;
     run_s(120);
     CHECK(st_hold[0] == base, "ADR-0092: a manual profile may take 140 W, there it stays");
-    st_pout = 141; /* at 158 W the 150 W fuse would act too; the steps are what is measured here */
+    st_pout = 142; /* at 158 W the 150 W fuse would act too; the steps are what is measured here */
     run_s(120);
     int low = base - st_hold[0];
-    CHECK(low > 0 && st_tune == 0, "at 141 W it goes down in steps: %d MHz in 2 min", low);
+    CHECK(low > 0 && st_tune == 0, "at 142 W it goes down in steps: %d MHz in 2 min", low);
     run_s(700);
     CHECK(base - st_hold[0] > SH_TUNE_LOW_MAX, "further than the 20 MHz of the Boost guard: %d MHz",
             base - st_hold[0]);
     st_pout = 140;
-    low     = st_hold[0];
+    run_s(20); /* the average of the last 15 s still holds readings of 142 W */
+    low = st_hold[0];
     run_s(120);
     CHECK(st_hold[0] == low, "at 140 W it stays");
     st_pout = 120;
@@ -568,10 +718,18 @@ static void test_supply(void)
     st_pout = 140;
     run_s(300);
     CHECK(st_tune == 0 && st_hold[0] == base, "at 140 W it stays: %d MHz", st_hold[0]);
-    st_pout = 141;
+    st_pout = 141, st_mv = 28000, st_ma = 5029; /* krok 232: 140.8 W reads 141 */
+    run_s(300);
+    CHECK(st_tune == 0 && st_hold[0] == base, "krok 232: at 140.8 W it stays: %d MHz", st_hold[0]);
+    st_ma = 5036; /* 141.0 W */
+    run_s(17);
+    CHECK(st_hold[0] < base && st_hold[0] >= base - 2, "krok 232: at 141.0 W 1 MHz lower: %d MHz",
+            st_hold[0]);
+    st_mv   = 0;
+    st_pout = 142;
     run_s(300);
     low = base - st_hold[0];
-    CHECK(low >= 20 && st_tune == 0, "at 141 W it goes down: %d MHz in 5 min", low);
+    CHECK(low >= 20 && st_tune == 0, "at 142 W it goes down: %d MHz in 5 min", low);
     st_pout = 138;
     run_s(1300);
     CHECK(st_hold[0] > base - low && st_hold[0] <= base, "at 138 W slowly back: %d MHz", st_hold[0]);
@@ -584,8 +742,8 @@ static void test_supply(void)
     base    = st_hold[0];
     st_pout = 144;
     run_s(60);
-    CHECK(st_hold[0] < base - 20 && st_tune == 0, "manual, 144 W: 4 MHz at once, again and again: %d",
-            st_hold[0]);
+    CHECK(st_hold[0] < base - 20 && st_tune == 0,
+            "manual, 144 W: 1 MHz at once, again and again: %d", st_hold[0]);
     low     = st_hold[0];
     st_pout = 130;
     run_s(300);
@@ -652,21 +810,21 @@ static void test_limit(void)
     CHECK(send("limit-150") == MC_SET_OK && !strcmp(st_limit, "150") && core_limit() == 150 &&
                     profiles_has("\"lim\":150") && st_hold[0] == base,
             "150 W: stored, core and the page know, what runs does not jump up");
-    st_pout = 151;
+    st_pout = 151; /* krok 233, ADR-0100: the 0.8 W are for the original supply only */
     run_s(120);
-    CHECK(st_hold[0] == base && st_tune == 0, "at 151 W it runs");
-    st_pout = 153;
+    CHECK(st_hold[0] == base && st_tune == 0, "a stronger supply, 150 W: at 151 W it runs");
+    st_pout = 152;
     run_s(40);
     CHECK(st_hold[0] < base && st_tune == 0, "from 152 W it goes down");
     CHECK(send("limit-168") == MC_SET_OK, "168 W");
     st_pout = 120;
     run_s(13000);
     CHECK(st_hold[0] == base, "back at its point");
-    st_pout = 169;
+    st_pout = 168;
     run_s(300);
     CHECK(st_hold[0] == base && st_tune == 0 && sh_tune_only_temp(),
-            "at 169 W no fuse of 150 W, no 165 W and no restart over 155 W");
-    CHECK(send("limit-140") == MC_SET_OK, "lowered while it runs at 169 W");
+            "at 168 W no fuse of 150 W, no 165 W and no restart over 155 W");
+    CHECK(send("limit-140") == MC_SET_OK, "lowered while it runs at 168 W");
     run_s(60);
     CHECK(st_tune == 0 && base - st_hold[0] > SH_TUNE_LOW_MAX,
             "the guard brings it down in steps (%d MHz in a minute), no fall to the factory",
@@ -1393,11 +1551,12 @@ int main(void)
     CHECK(st_hold[0] == 422, "ADR-0093 (Libor 28. 12.): the search's Boost has 140 W, there it stays");
     st_pout = 144;
     run_s(4);
-    CHECK(st_tune == 0 && st_volt == 3756 && st_hold[0] == 418,
-            "ADR-0052: the search's Boost over 143 W: 4 MHz lower (%d MHz)", st_hold[0]);
-    st_pout = 139;
+    int hot = st_hold[0];
+    CHECK(st_tune == 0 && st_volt == 3756 && hot >= 420 && hot < 422,
+            "ADR-0099: the search's Boost over 143 W: 1 MHz lower at a time (%d MHz)", hot);
+    st_pout = 140;
     run_s(SH_TUNE_GUARD_UP_MS / 1000 + 60);
-    CHECK(st_hold[0] == 418, "139 W: stays where it is (back up only at 138 W and less)");
+    CHECK(st_hold[0] == hot, "140 W: stays where it is (back up only under 140 W)");
     st_pout = 120;
     run_s(2 * SH_TUNE_GUARD_UP_MS / 1000 + 60);
     CHECK(st_hold[0] == 422, "120 W for 10 min and more: up again (%d MHz)", st_hold[0]);
@@ -1583,6 +1742,8 @@ int main(void)
     test_free();
     test_auto_tuned();
     test_more_tuned();
+    test_own_tuned();
+    test_matrix();
     test_supply();
     test_limit();
     test_plain_supply();

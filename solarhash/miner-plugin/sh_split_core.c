@@ -14,6 +14,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
+#include "sh_log.h" /* krok 231: kept in the black box too */
 
 /* core_stratum.c: 0 not used, 1 its jobs are here, 2 connecting (a unit test has its own) */
 int core_split_state(int pool, uint32_t *ping_ms) __attribute__((weak));

@@ -575,11 +575,24 @@ int main(void)
                 "then it counts again from 0");
         memset(&g, 0, sizeof g);
         sh_tune_guard_step(&g, 149, 150, 0, 0, t);
-        CHECK(sh_tune_guard_step(&g, 148, 150, 0, 0, t + 5000) == 0 &&
-                        sh_tune_guard_step(&g, 149, 150, 0, 0, t + 6000) == 0 &&
-                        sh_tune_guard_step(&g, 149, 150, 0, 0,
-                                t + 6000 + SH_TUNE_GUARD_MS - 1000) == 0,
-                "a reading of 148 W in between starts the count again");
+        sh_tune_guard_step(&g, 147, 150, 0, 0, t + 5000);
+        CHECK(sh_tune_guard_step(&g, 148, 150, 0, 0, t + SH_TUNE_GUARD_MS) == 0,
+                "krok 232: the average decides – 149, 147, 148 W is not over");
+        /* krok 232, ADR-0099: in 0.1 W – 140.8 W stays, 140.9 W goes 1 MHz down */
+        memset(&g, 0, sizeof g);
+        sh_tune_guard_step_at(&g, 1408, 1430, 0, 0, t, 1408, 1399);
+        CHECK(sh_tune_guard_step_at(&g, 1408, 1430, 0, 0, t + SH_TUNE_GUARD_MS, 1408, 1399) == 0,
+                "140.8 W on average: nothing");
+        memset(&g, 0, sizeof g);
+        sh_tune_guard_step_at(&g, 1409, 1430, 0, 0, t, 1408, 1399);
+        CHECK(sh_tune_guard_step_at(&g, 1409, 1430, 0, 0, t + SH_TUNE_GUARD_MS, 1408, 1399) == 1,
+                "140.9 W on average: 1 MHz lower");
+        memset(&g, 0, sizeof g);
+        sh_tune_guard_step_at(&g, 1435, 1430, 0, 0, t, 1408, 1399);
+        CHECK(sh_tune_guard_step_at(&g, 1435, 1430, 0, 0, t + 3000, 1408, 1399) == 1 &&
+                        sh_tune_guard_step_at(&g, 1435, 1430, 1, 0, t + 3500, 1408, 1399) == 0 &&
+                        sh_tune_guard_step_at(&g, 1435, 1430, 1, 0, t + 4000, 1408, 1399) == 1,
+                "over 143 W: 1 MHz after 3 s and 1 MHz more every second");
         memset(&g, 0, sizeof g);
         CHECK(sh_tune_guard_step(&g, 151, 150, 0, 0, t) == 0 &&
                         sh_tune_guard_step(&g, 151, 150, 0, 0, t + 2000) == 0 &&
@@ -589,20 +602,20 @@ int main(void)
                 SH_TUNE_GUARD_HOT_MS / 1000, SH_TUNE_GUARD_HOT_STEP);
         memset(&g, 0, sizeof g);
         sh_tune_guard_step(&g, 151, 150, 18, 0, t);
-        CHECK(sh_tune_guard_step(&g, 151, 150, 18, 0, t + SH_TUNE_GUARD_HOT_MS) == 2,
+        CHECK(sh_tune_guard_step(&g, 151, 150, 18, 0, t + SH_TUNE_GUARD_HOT_MS) == 1,
                 "never more than %d MHz under the point (18 -> 20)", SH_TUNE_LOW_MAX);
         memset(&g, 0, sizeof g);
         sh_tune_guard_step(&g, 151, 150, SH_TUNE_LOW_MAX, 0, t);
         CHECK(sh_tune_guard_step(&g, 151, 150, SH_TUNE_LOW_MAX, 0, t + 60000) == 0,
                 "at %d MHz under: nothing more (the 150 W fuse stays)", SH_TUNE_LOW_MAX);
         memset(&g, 0, sizeof g);
-        CHECK(sh_tune_guard_step(&g, 147, 150, 6, 0, t) == 0 &&
-                        sh_tune_guard_step(&g, 147, 150, 6, 0, t + SH_TUNE_GUARD_UP_MS - 1000) ==
-                                0 &&
-                        sh_tune_guard_step(&g, 147, 150, 6, 0, t + SH_TUNE_GUARD_UP_MS) ==
-                                -SH_TUNE_GUARD_STEP,
-                "147 W for %d min, 6 MHz under: %d MHz back up", SH_TUNE_GUARD_UP_MS / 60000,
-                SH_TUNE_GUARD_STEP);
+        int up_s = -1;
+        for (int k = 0; k <= SH_TUNE_GUARD_UP_MS / 1000 + 20 && up_s < 0; k++)
+            if (sh_tune_guard_step(&g, 147, 150, 6, 0, t + k * 1000ULL) == -SH_TUNE_GUARD_STEP)
+                up_s = k;
+        CHECK(up_s >= SH_TUNE_GUARD_UP_MS / 1000 && up_s <= SH_TUNE_GUARD_UP_MS / 1000 + 16,
+                "147 W for %d min, 6 MHz under: %d MHz back up (after %d s)",
+                SH_TUNE_GUARD_UP_MS / 60000, SH_TUNE_GUARD_STEP, up_s);
         memset(&g, 0, sizeof g);
         sh_tune_guard_step(&g, 148, 150, 6, 0, t);
         CHECK(sh_tune_guard_step(&g, 148, 150, 6, 0, t + 2 * SH_TUNE_GUARD_UP_MS) == 0,

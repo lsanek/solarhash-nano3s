@@ -1,1 +1,1 @@
-bd08c0cb4e434a9115a0961c5b44d070c5d27dce1bd7eb92842cf6f6dbc6f273  SolarHash-Nano3S-1.0.6.zip
+a361a8c9da32c96a95423f5ca2cd77ae6b2e41fe29cca1d19f4f45a8b56bf53d  SolarHash-Nano3S-1.0.8.zip

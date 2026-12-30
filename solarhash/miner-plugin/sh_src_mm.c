@@ -16,6 +16,7 @@
 #include "osif.h"
 #include "sh_src.h"
 #include "sh_tune.h"
+#include "sh_log.h" /* krok 231: kept in the black box too */
 
 #define SH_SRC_SECT "solarhash"
 

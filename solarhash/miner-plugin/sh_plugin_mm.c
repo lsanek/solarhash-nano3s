@@ -15,9 +15,14 @@
 #include "sh_health.h"
 #include "sh_src.h"
 #include "sh_trace.h"
+#include "sh_log.h" /* krok 231: kept in the black box too */
+
+void sh_diary_tail_start(void) __attribute__((weak)); /* sh_diary.c */
 
 void sh_plugin_tick(void)
 {
+    if (sh_diary_tail_start)
+        sh_diary_tail_start();                    /* krok 232: Canaan's log into the black box */
     sh_trace_tick(g_bootby_reason, g_bootby_sub); /* ADR-0057: starts its writer once */
     sh_fan_tick();
     sh_src_boot(g_bootby_reason);

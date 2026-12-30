@@ -122,6 +122,11 @@ int main(void)
     CHECK(count(t, "M;") == 1 && strstr(t, ";165;27900;3840;504;7.22;91;45;40;100;34;0;2;prof;0\n"),
             "one line a minute");
     CHECK(count(t, "C;") == 1 && strstr(t, ";80/100;81/100;"), "the chips");
+    g_l.fan = 57; /* krok 231: what the page shows, not the 0 of the crash record */
+    now_file(165, SH_BBOX_PROF);
+    looks(62);
+    t = file(1);
+    CHECK(strstr(t, ";91;45;57;"), "krok 231: the fan duty of core_miner in the line");
     sh_diary_reset();
     looks(10);
     CHECK(count(file(1), ";start;") == 1, "core_miner started again in the same run: no new start");
@@ -132,14 +137,16 @@ int main(void)
         key(&g_c, i % 2 ? "wifi" : NULL);
         looks(6);
     }
-    CHECK(!count(file(1), ";caut;"), "an alert that only flickers is no event");
-    key(&g_c, "wifi");
-    looks(70);
+    CHECK(count(file(1), ";caut;wifi") == 20 && count(file(1), ";ok;wifi") == 19,
+            "krok 232: every coming and going, however short");
     key(&g_c, NULL);
-    looks(30);
-    CHECK(count(file(1), ";caut;wifi") == 1 && !count(file(1), ";ok;"), "it lasts: one event");
-    looks(40);
-    CHECK(count(file(1), ";ok;wifi") == 1, "and its end");
+    looks(2);
+    CHECK(count(file(1), ";ok;wifi") == 20, "it goes: there at once");
+    key(&g_c, "wifi");
+    looks(2);
+    CHECK(count(file(1), ";caut;wifi") == 21, "and it comes");
+    key(&g_c, NULL);
+    looks(2);
     key(&g_w, "hot");
     looks(2);
     CHECK(count(file(1), ";warn;hot") == 1, "a red one at once");
@@ -153,10 +160,10 @@ int main(void)
     looks(6);
     g_l.pool = 0;
     looks(12);
-    CHECK(!count(file(1), ";pool;"), "a pool for 6 s: nothing");
+    CHECK(count(file(1), ";pool;") == 2, "krok 232: a pool for 6 s is there too, and back");
     g_l.pool = 1;
     looks(14);
-    CHECK(count(file(1), ";pool;2 stratum+tcp://b.example x  3333\n") == 1,
+    CHECK(count(file(1), ";pool;2 stratum+tcp://b.example x  3333\n") == 2,
             "the other pool, cleaned");
     g_l.mode    = 0;
     g_l.standby = 1;
@@ -172,18 +179,34 @@ int main(void)
 
     printf("== commands of the user\n");
     sh_diary_set("sh-tune", "slot-use-2", 1);
+    sh_diary_set("sh-tune", "slot-use-2", 1);
     sh_diary_set("sh-tune", "slot-use-3", 1);
     sh_diary_set("sh-wnet", "join-44c5af6d-74616a6e65", 1);
     sh_diary_set("sh-pools", "set-1-secret", 0);
     sh_diary_set("sh-tune", "slot-name-1-4c69626f72", 1);
     t = file(1);
-    CHECK(count(t, ";set;ok sh-tune slot-use-2\n") == 1 && !count(t, "slot-use-3"),
-            "a command with its words, a burst once");
+    CHECK(count(t, ";set;ok sh-tune slot-use-2\n") == 2 &&
+                    count(t, ";set;ok sh-tune slot-use-3\n") == 1,
+            "krok 232: every command with its words");
     CHECK(count(t, ";set;ok sh-wnet\n") == 1 && count(t, ";set;no sh-pools\n") == 1 &&
                     !count(t, "join") && !count(t, "secret") && !count(t, "4c69"),
             "no password, pool or name");
     sh_diary_clean("a;b\n\"c\"|\xc3\xa1", out, sizeof out);
     CHECK(!strcmp(out, "a b  c    "), "clean: [%s]", out);
+
+    printf("== messages of the plugin (krok 231)\n");
+    sh_diary_note("SolarHash fan: hottest chip 91 degC; now 80 %, target 70 – \"APPLY\"");
+    sh_diary_note("SolarHash fan: hottest chip 91 degC; now 80 %, target 70 – \"APPLY\"");
+    sh_diary_note("not one of ours");
+    sh_diary_note(
+            "SolarHash pool: payout bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh.nano2 refused");
+    sh_diary_flush();
+    t = file(1);
+    CHECK(count(t, ";msg;SolarHash fan: hottest chip 91 degC  now 80 %, target 70 – \"APPLY\"\n") ==
+                    2,
+            "krok 232: the whole message every time it comes, no field mark inside");
+    CHECK(!count(t, "not one of ours"), "only messages of the plugin");
+    CHECK(count(t, "payout ....nano2 refused") == 1 && !count(t, "bc1q"), "no wallet address");
 
     printf("== files\n");
     unlink(SH_BBOX_NOW);
@@ -207,11 +230,56 @@ int main(void)
     n = sh_diary_range(&first, &last);
     CHECK(n == SH_DIARY_KEEP && last - first == n - 1 && first > 1, "%d kept, the oldest go", n);
 
-    printf("== a loop of events\n");
+    printf("== everything is written (krok 232)\n");
     int took = 0;
     for (int i = 0; i < 500; i++)
         took += sh_diary_event("wifi", "x") == 0;
-    CHECK(took <= SH_DIARY_HOUR_MAX, "%d of 500 written", took);
+    CHECK(took == 500, "%d of 500 written", took);
+
+    printf("== the log of the firmware (krok 232)\n");
+    char log[256], want[64];
+    snprintf(log, sizeof log, "%s/test_miner.log", SH_DIARY_DIR);
+    unlink(SH_DIARY_TAIL_FILE);
+    FILE *l = fopen(log, "w");
+    fputs("[2026-12-29 10:00:00.000] [OP] mm_miner: IP 10.0.0.5\n"
+          "[2026-12-29 10:00:01.000] [OP] mm_miner: SolarHash fan: ours is there already\n"
+          "[2026-12-29 10:00:02.000] [OP] core_miner: setpool workerpassword is tajne123\n"
+          "[2026-12-29 10:00:03.000] [WARN] core_miner: half a li",
+            l);
+    fclose(l);
+    int kept = sh_diary_tail(log);
+    (void)sh_diary_range(&first, &last);
+    snprintf(want, sizeof want, ";log;[OP] mm_miner: IP 10.0.0.5\n");
+    CHECK(kept == 2 && count(file(last), want) == 1, "%d lines: the message of the firmware", kept);
+    CHECK(!count(file(last), "ours is there") && !count(file(last), "tajne123") &&
+                    count(file(last), "workerpassword is ***") == 1 && !count(file(last), "half a"),
+            "not ours again, no password, not a half line");
+    l = fopen(log, "a");
+    fputs("ne\n", l);
+    fclose(l);
+    kept = sh_diary_tail(log);
+    (void)sh_diary_range(&first, &last);
+    CHECK(kept == 1 && count(file(last), "half a line\n") == 1 && sh_diary_tail(log) == 0,
+            "only what is new");
+    l = fopen(log, "w"); /* a new log */
+    fputs("[2026-12-29 11:00:00.000] [OP] mm_miner: new log\n", l);
+    fclose(l);
+    CHECK(sh_diary_tail(log) == 1, "a cut log is read from its start");
+    l = fopen(log, "a");
+    fputs("[2026-12-29 11:00:01.000] [OP] mm_miner: just before the rotation\n", l);
+    fclose(l);
+    char cmd[900];
+    snprintf(cmd, sizeof cmd, "cp '%s' '%s.1' && : > '%s'", log, log, log);
+    CHECK(system(cmd) == 0, "rotated as mm_logrot does it");
+    kept = sh_diary_tail(log);
+    (void)sh_diary_range(&first, &last);
+    CHECK(kept == 1 && count(file(last), "just before the rotation") == 1,
+            "nothing lost at the rotation: %d", kept);
+    snprintf(cmd, sizeof cmd, "%s.1", log);
+    unlink(cmd);
+    unlink(log);
+    unlink(SH_DIARY_TAIL_FILE);
+
     printf("test_sh_diary: %d FAIL\n", g_fail);
     return g_fail != 0;
 }

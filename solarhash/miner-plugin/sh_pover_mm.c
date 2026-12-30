@@ -26,6 +26,7 @@
 #include <stdio.h>
 #include <time.h>
 #include <unistd.h>
+#include "sh_log.h" /* krok 231: kept in the black box too */
 
 #define SH_POVER_BOOT_SUB 0x155u /* MC_BOOTBY_SYS sub-reason in Canaan's log */
 

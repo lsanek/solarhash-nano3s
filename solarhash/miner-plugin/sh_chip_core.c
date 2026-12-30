@@ -26,6 +26,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
+#include "sh_log.h" /* krok 231: kept in the black box too */
 
 static pthread_mutex_t g_cl = PTHREAD_MUTEX_INITIALIZER; /* guards g_st */
 static sh_chip_st      g_st;
@@ -51,7 +52,7 @@ __attribute__((weak)) int sh_chip_soft(uint16_t op)
 /* the restart: soft-off, wait, soft-on; soft-on is repeated until mm takes it (a Nano left
  * off by the watchdog would be worse than one chip missing) */
 #ifndef SH_CHIP_MINER_LOG
-#define SH_CHIP_MINER_LOG "/data/userdata/log/miner.log" /* osif_logpath.h MINER_LOG_PATH */
+#define SH_CHIP_MINER_LOG "/tmp/log/miner.log" /* osif_logpath.h MINER_LOG_PATH (ADR-0020) */
 #endif
 #define SH_CHIP_LOG_TAIL 65536
 

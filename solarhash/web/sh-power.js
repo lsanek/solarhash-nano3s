@@ -37,7 +37,7 @@
  * lower after the adapter switched the Nano off: "cut"); a search that was cut (restart, power,
  * stop, night mode: "go" 1) goes on with "Pokračovat" (autotest-start) or starts over with
  * "Začít od nuly" (autotest-new, two clicks).
- * 0.7.9 (ADR-0026): Použít goes 4 MHz lower (at most 20) when the point takes more power than in
+ * 0.7.9 (ADR-0026): Použít goes lower by 1 MHz steps (krok 231, at most 20) when the point takes more power than in
  * the search; the page says "teď Boost o N MHz níž".
  * 0.7.11 (ADR-0028): the power guard of the running Boost (LOW[..] of the sh-tune read) said in words.
  * 0.7.10 (ADR-0027, Libor 10. 12.): Použít shows its step (1/4 cool .. 4/4 check) and the time
@@ -224,7 +224,7 @@
                       "Na konci porovná 3 nejlepší nastavení střídavě po 15 min a vybere to, které reálně dá poolu nejvíc (ověřené TH/s).",
                       "Trvá asi 5,5 h. Když se přeruší (restart, výpadek, Zastavit, noční režim), Pokračovat naváže, kde skončilo.",
                       "Použít: 1. ventilátor 50 % na 1 min schladí čipy, 2. napětí nahoru po 26 mV každých 10 s, 3. cíl ventilátoru postupně na cíl bodu, 4. minuta kontroly, pak uloží jako Boost.",
-                      "Když bod ten den bere víc W, Použít ho uloží o 4 MHz níž (nejvýš o 20 MHz). Použít jde u výsledku i u každého měření, které prošlo (Podrobnosti hledání).",
+                      "Když bod ten den bere víc W, Použít zkouší po 1 MHz níž, dokud se nevejde (nejvýš o 20 MHz; každý pokus trvá několik minut). Použít jde u výsledku i u každého měření, které prošlo (Podrobnosti hledání).",
                       "MHz je základ, čipy jedou na 4 bodech nad ním – „MHz skut.“ je jejich průměr. Vaše nastavení ventilátoru se při hledání nemění."],
             }
         },
@@ -403,7 +403,7 @@
                       "At the end it compares the best 3 settings alternately for 15 min each and picks the one that really gives the pool the most (verified TH/s).",
                       "It takes about 5.5 h. When it is cut (restart, power cut, Stop, night mode), Go on continues where it ended.",
                       "Use: 1. fan at 50 % for 1 min cools the chips, 2. voltage up in 26 mV steps every 10 s, 3. fan target step by step to that of the point, 4. one minute of checking, then saved as Boost.",
-                      "When the point takes more W that day, Use saves it 4 MHz lower (at most 20 MHz). Use is offered at the result and at every measurement that passed (Details of the search).",
+                      "When the point takes more W that day, Use tries 1 MHz lower at a time until it fits (at most 20 MHz; each try takes a few minutes). Use is offered at the result and at every measurement that passed (Details of the search).",
                       "MHz is the base, the chips run on 4 points above it – \"MHz real\" is their average. Your fan settings do not change during the search."],
             }
         }

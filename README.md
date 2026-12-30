@@ -4,9 +4,9 @@
 
 ## Download
 
-**[SolarHash 1.0.6 – ZIP (83 MB)](https://github.com/lsanek/solarhash-nano3s/raw/main/download/SolarHash-Nano3S-1.0.6.zip)**
+**[SolarHash 1.0.8 – ZIP (84 MB)](https://github.com/lsanek/solarhash-nano3s/raw/main/download/SolarHash-Nano3S-1.0.8.zip)**
 
-SHA-256: `bd08c0cb4e434a9115a0961c5b44d070c5d27dce1bd7eb92842cf6f6dbc6f273`
+SHA-256: `a361a8c9da32c96a95423f5ca2cd77ae6b2e41fe29cca1d19f4f45a8b56bf53d`
 
 In the package: `MANUAL-EN.html` (read it first), `1-INSTALL-EN.bat`, `2-RESTORE-EN.bat` (back to the original firmware).
 
@@ -22,7 +22,7 @@ Web: [solarhash.cz](https://solarhash.cz/firmware-nano3s-en)
 | Stratum V2, multiple pools and load splitting | |
 | fan, light, sounds, stats | |
 
-**Version 1.0.6.** Install at your own risk. Avalon Nano 3S only.
+**Version 1.0.8.** Install at your own risk. Avalon Nano 3S only.
 
 ## Source code
 
@@ -72,7 +72,7 @@ Tests on a PC: `solarhash/run_tests.sh`.
 
 ## Česky
 
-**[Stáhnout SolarHash 1.0.6 – ZIP](https://github.com/lsanek/solarhash-nano3s/raw/main/download/SolarHash-Nano3S-1.0.6.zip)** (SHA-256 výše)
+**[Stáhnout SolarHash 1.0.8 – ZIP](https://github.com/lsanek/solarhash-nano3s/raw/main/download/SolarHash-Nano3S-1.0.8.zip)** (SHA-256 výše)
 
 V balíčku: `NAVOD.html` (přečtěte nejdřív), `1-INSTALACE.bat`, `2-NAVRAT-K-PUVODNIMU.bat`.
 
