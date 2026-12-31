@@ -38,6 +38,10 @@ if [ -n "$_ossl" ] && [ -f "$_ossl/include/openssl/opensslv.h" ] &&
 fi
 
 echo "== 0/5 pravidla kódu: hlavičky (licence, copyright, CZ souhrn) a formát C (clang-format)"
+# krok 248: GNU rozšíření knihovna v sestavení (glibc 2.35) bez _GNU_SOURCE nezná, novější ano – chytit to hned tady
+_gnu="$(grep -lE '\b(strcasestr|memmem|mempcpy|strchrnul|asprintf|vasprintf|pipe2|accept4|gettid)[[:space:]]*\(' "$HERE"/miner-plugin/*.c "$HERE"/web-plugin/*.c 2>/dev/null |
+    xargs -r grep -L 'define _GNU_SOURCE' || true)"
+[ -z "$_gnu" ] || { echo "GNU funkce bez _GNU_SOURCE: $_gnu"; exit 1; }
 CFILES=$(cd "$HERE" && ls miner-plugin/*.c miner-plugin/*.h miner-plugin/tests/*.c web-plugin/*.c \
     web-plugin/tests/*.c web/tests/*.c)
 if command -v clang-format >/dev/null; then
@@ -93,6 +97,13 @@ eval "cc $FLAGS -Wall -Wextra -Werror \"$PLUGIN/tests/test_sh_fan.c\" \"$PLUGIN/
 "$B/test_sh_fan"
 eval "cc $FLAGS -Wall -Wextra -Werror \"$PLUGIN/tests/test_sh_net.c\" \"$PLUGIN/sh_net.c\" -o \"$B/test_sh_net\""
 "$B/test_sh_net"
+rm -rf "$B/test_sh_flash.d"
+eval "cc $FLAGS -DSH_FLASH_SYS='\"$B/test_sh_flash.d\"' -Wall -Wextra -Werror \"$PLUGIN/tests/test_sh_flash.c\" \"$PLUGIN/sh_flash.c\" -o \"$B/test_sh_flash\""
+"$B/test_sh_flash" # krok 240 (ADR-0102)
+# krok 242 (ADR-0103): zprávy na Signal
+rm -rf "$B/test_sh_signal.d"; mkdir -p "$B/test_sh_signal.d"
+eval "cc $FLAGS -DSH_SIGNAL_THREAD=0 -DSH_SIGNAL_FILE='\"$B/test_sh_signal.d/cfg\"' -DSH_SIGNAL_BOOT_FILE='\"$B/test_sh_signal.d/boot\"' -Wall -Wextra -Werror \"$PLUGIN/tests/test_sh_signal.c\" \"$PLUGIN/sh_signal.c\" \"$PLUGIN/sh_signal_core.c\" \"$PLUGIN/sh_light.c\" \"$B/libmc_common.a\" -lpthread -o \"$B/test_sh_signal\""
+"$B/test_sh_signal"
 # regulátor ventilátoru 0.4.0 proti tepelnému modelu Nana (ADR-0008)
 eval "cc $FLAGS -Wall -Wextra -Werror \"$PLUGIN/tests/test_sh_fan_sim.c\" \"$PLUGIN/sh_fan.c\" -lm -o \"$B/test_sh_fan_sim\""
 "$B/test_sh_fan_sim"

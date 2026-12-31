@@ -88,6 +88,8 @@ static int add_roots(SSL_CTX *ctx, const char *pem)
     return n;
 }
 
+__thread int sh_tls_wait_s;
+
 static int dial(const char *host, int port, const char **err)
 {
     struct addrinfo hints, *ai = NULL;
@@ -106,7 +108,7 @@ static int dial(const char *host, int port, const char **err)
         *err = "connect";
         return -1;
     }
-    struct timeval tv = { 10, 0 };
+    struct timeval tv = { sh_tls_wait_s > 0 ? sh_tls_wait_s : 10, 0 };
     setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
     setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof tv);
     int c = connect(fd, ai->ai_addr, ai->ai_addrlen);
@@ -126,7 +128,7 @@ int sh_tls_get(const char *host, int port, const char *path, const char *extra_p
     SSL     *ssl = NULL;
     int      fd = -1, rc = -1;
     size_t   n = 0;
-    char     req[384];
+    char     req[3072]; /* a message to Signal is in the path */
     *len = 0;
     if (!host || !path || !resp || cap < 2) {
         *err = "tls";

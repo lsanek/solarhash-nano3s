@@ -64,10 +64,11 @@ int main(void)
                     !strcmp(t[0].ascset[11], "sh-wnet") && t[0].ascset[12] &&
                     !strcmp(t[0].ascset[12], "sh-lic") && t[0].ascset[13] &&
                     !strcmp(t[0].ascset[13], "sh-app") && !strcmp(t[0].ascset[14], "sh-split") &&
-                    !strcmp(t[0].ascset[15], "sh-sv2") && t[0].ascset[16] == NULL,
+                    !strcmp(t[0].ascset[15], "sh-sv2") && !strcmp(t[0].ascset[16], "sh-flash") &&
+                    !strcmp(t[0].ascset[17], "sh-signal") && t[0].ascset[18] == NULL,
             "one resource: solarhash, ascset sh-power, sh-fan, sh-tune, sh-wifi, sh-health, "
             "sh-net, sh-pools, sh-light, sh-pname, sh-bbox, sh-sound, sh-wnet, sh-lic, sh-app, "
-            "sh-split and sh-sv2 only");
+            "sh-split, sh-sv2, sh-flash and sh-signal only");
 
     g_core_reply = "{\"STATUS\":[{\"STATUS\":\"I\",\"Code\":119,"
                    "\"Msg\":\"PMW[133750] VIN[27440] GHSspd[6553.00] JTH[20.411]\"}],\"id\":1}";

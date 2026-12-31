@@ -70,6 +70,14 @@ int main(int argc, char **argv)
     r = sh_tls_get("localhost", port, "/users/bc1qtest", ca, resp, 64, &len, &err);
     CHECK(r == 0 && len == 63 && resp[63] == '\0',
             "a long answer is cut at the buffer, never past it");
+    char longp[2100];
+    snprintf(longp, sizeof longp, "/%02000d", 7); /* krok 242: a message to Signal is in the path */
+    r = sh_tls_get("localhost", port, longp, ca, resp, sizeof resp, &len, &err);
+    CHECK(r == 0 && len > 0, "a path of 2000 characters is sent whole (%s)", err);
+    char toolong[4000];
+    snprintf(toolong, sizeof toolong, "/%03900d", 7);
+    r = sh_tls_get("localhost", port, toolong, ca, resp, sizeof resp, &len, &err);
+    CHECK(r == -1 && !strcmp(err, "send"), "a longer one is refused, not cut (%s)", err);
     printf("test_sh_tls: %d FAIL\n", g_fail);
     return g_fail ? 1 : 0;
 }

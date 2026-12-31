@@ -265,6 +265,27 @@ int main(void)
     fputs("[2026-12-29 11:00:00.000] [OP] mm_miner: new log\n", l);
     fclose(l);
     CHECK(sh_diary_tail(log) == 1, "a cut log is read from its start");
+    l = fopen(log, "a"); /* krok 241 */
+    fputs("[2026-12-30 21:59:00.000] [INFO] miner_web: REST sh-tune requested from "
+          "/api/v1/solarhash\n"
+          "[2026-12-30 21:59:00.000] [OP] miner_web: file sh-pool.json downloaded from the web "
+          "page\n",
+            l);
+    fclose(l);
+    (void)sh_diary_range(&first, &last);
+    long before = (long)strlen(file(last));
+    kept        = sh_diary_tail(log);
+    CHECK(kept == 0 && (long)strlen(file(last)) == before,
+            "the reads of an open page: not kept, nothing written to the flash");
+    l = fopen(log, "a");
+    fputs("[2026-12-30 21:59:01.000] [INFO] miner_web: REST workmode requested from /api/v1/mode\n"
+          "[2026-12-30 21:59:01.000] [WARN] miner_web: REST /api/v1/solarhash refused: not logged "
+          "in\n"
+          "[2026-12-30 21:59:01.000] [INFO] miner_web: reboot requested from the web page\n"
+          "[2026-12-30 21:59:01.000] [OP] miner_web: file miner.log downloaded from the web page\n",
+            l);
+    fclose(l);
+    CHECK(sh_diary_tail(log) == 4, "changes, refusals, a restart and a saved log stay");
     l = fopen(log, "a");
     fputs("[2026-12-29 11:00:01.000] [OP] mm_miner: just before the rotation\n", l);
     fclose(l);

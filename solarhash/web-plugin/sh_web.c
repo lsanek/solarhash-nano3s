@@ -31,7 +31,7 @@
  * 0.8.16: sh-bbox (the black box, krok 84); 0.8.18: sh-sound (krok 91), sh-wnet (krok 92) */
 static const char *const sh_ascset[] = { "sh-power", "sh-fan", "sh-tune", "sh-wifi", "sh-health",
     "sh-net", "sh-pools", "sh-light", "sh-pname", "sh-bbox", "sh-sound", "sh-wnet", "sh-lic",
-    "sh-app", "sh-split", "sh-sv2", NULL };
+    "sh-app", "sh-split", "sh-sv2", "sh-flash", "sh-signal", NULL };
 
 static const web_rest_resource sh_rest[] = {
     { "solarhash", NULL, sh_ascset },

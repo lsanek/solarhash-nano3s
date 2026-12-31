@@ -8,7 +8,7 @@
  * One page (sh-cockpit.html), the detail pages are views of it (#/vykon, #/cipy ...).
  * It only reads what the firmware already serves and only sends commands that exist:
  *   reads  GET  /api/v1/estats?parameter=all, /api/v1/dashboard
- *          POST /api/v1/solarhash sh-power, sh-tune, sh-fan, sh-health, sh-net
+ *          POST /api/v1/solarhash sh-power, sh-tune, sh-fan, sh-health, sh-net, sh-flash
  *          POST /runlog "sh-profiles.json" (0.8.5, the five Boost profiles)
  *          POST /runlog "sh-hist.json", "sh-pool.json" (0.8.7, hours and the pool's web, ADR-0035)
  *          POST /runlog "sh-pools.json" (0.8.9, the pool list, ADR-0036); writes sh-pools set/del
@@ -101,7 +101,8 @@
                 avg: "průměr", target: "cíl", max: "MAX", mean: "PRŮMĚR", vent: "VENT.", vin: "VSTUP", pwr: "PŘÍKON",
                 guard: "hlídání 148,5 · pojistka 150", guardS: "hlídání 140 · adaptér 140 W", guardL: "hlídání {g} · strop {l} W", guardOff: "ochrana 155 W · 30 s", guardFree: "nad 155 W vypne", protect: "cíl {t} °C · ochrana 105 °C", fanRpm: "{r} ot./min",
                 adapter: "USB-C {w} W · ≈ {a} A", wifi: "WI-FI", pool: "POOL", acc: "PŘIJATO", rej: "ODMÍTNUTO",
-                ping: "ODEZVA", night: "NOC {m} {f}–{t}", nightOff: "NOČNÍ REŽIM VYPNUTÝ", now: "TEĎ", health0: "0 ZÁSAHŮ POJISTKY",
+                ping: "ODEZVA", night: "NOC {m} {f}–{t}", nightOff: "NOČNÍ REŽIM VYPNUTÝ", now: "TEĎ", health0: "0 ZÁSAHŮ POJISTKY", wear: "OPOTŘEBENÍ PAMĚTI", wearRo: "NEZAPISUJE",
+                wearTip: "Opotřebení paměti Nana: {p} %. Nejpoužívanější blok byl smazán {n}×, počítáme s životností {l} smazání. Vadných bloků: {b} (několik od výroby je normální). Počítá se od instalace firmwaru přes USB.", wearRoTip: "Nano po chybě paměti přestalo zapisovat. Nastavení se teď neuloží. Restartujte Nano; když se to vrátí, paměť je vadná.",
                 healthN: "{n}× ZÁSAH POJISTKY", chipsOk: "{n}/12 v práci",
                 /* 0.8.11 (Libor 12. 12.): errors of all chips, the best and the worst chip */
                 errAvg: "CHYBY Ø", best: "NEJLEPŠÍ", worst: "NEJHORŠÍ", chipShort: "č. {c}"},
@@ -146,6 +147,24 @@
                 rulesC: ["Hlídání příkonu ubralo víc než 10 MHz", "Čip s chybami nad 2,5 %", "Hlídač restartoval těžbu kvůli čipu", "Pool neodpovídá", "Signál Wi-Fi pod 30 %"],
                 log: "ZÁZNAM UDÁLOSTÍ", logNone: "Žádné události.", chipN: "čip {c}",
                 fewer: "méně než 12 čipů", enumN: "při startu nalezeno {n} čipů", crcN: "čip {c}: {n}× chyba spojení", riN: "čip {c}: chyba registru"},
+            /* krok 242 (ADR-0103, Libor 30. 12.) */
+            sg: {title: "ZPRÁVY NA SIGNAL", intro: "Nano vám napíše na telefon, když se něco stane. Nastavení zabere asi 2 minuty.",
+                s1: "1. Naskenujte kód telefonem", s1t: "V Signalu se otevře robot CallMeBot ({n}). Když máte tuto stránku otevřenou v telefonu, stačí tlačítko.", open: "OTEVŘÍT V SIGNALU",
+                s2: "2. Pošlete mu tuto zprávu", s2t: "Musí být přesně takto, anglicky.", hide: "Číslo nechte v Signalu skryté (nastavení soukromí, od začátku skryté je). Robot vám pak místo čísla dá kód a vaše číslo nebude znát robot ani Nano.", copy: "KOPÍROVAT", copied: "ZKOPÍROVÁNO",
+                s3: "3. Vložte jeho odpověď", s3t: "Do pár minut vám robot pošle klíč (apikey). Vložte sem celou jeho odpověď, stránka si klíč najde sama.",
+                key: "Odpověď robota nebo klíč", to: "Vaše číslo s předvolbou – jen když v odpovědi není kód", name: "Jméno Nana ve zprávě (nemusí být)", save: "ULOŽIT A POSLAT ZKOUŠKU",
+                badKey: "V odpovědi robota není klíč. Hledejte slovo apikey a za ním číslo.", badTo: "V odpovědi není kód účtu. Napište číslo i s předvolbou, třeba +420 777 123 456.",
+                help: "Robot neodpovídá? Číslo se občas mění, platné je vždy na", web: "stránce CallMeBot",
+                row: "Zprávy na Signal", state: "Stav", none: "NENASTAVENO", fail: "NEODCHÁZEJÍ", set: "NASTAVIT",
+                on: "ZAPNUTO", off: "VYPNUTO", offNote: "Zprávy jsou vypnuté.", to3: "Chodí na účet v Signalu", ends: "končí na {n}",
+                pick: "CO MÁ CHODIT", pickHide: "SKRÝT VÝBĚR", yes: "ANO", no: "NE", test: "POSLAT ZKOUŠKU", change: "ZMĚNIT ČÍSLO NEBO KLÍČ", back: "ZPĚT", del: "SMAZAT", sure: "Opravdu smazat účet i klíč z Nana? Klikněte znovu.",
+                kinds: {heat: "Přehřátí: čip má 105 °C nebo víc", stop: "Těžba stojí déle než 2 minuty", chips: "Nepracují všechny čipy (10 minut)", pool: "Pool neodpovídá (3 minuty)",
+                    guard: "Zásah ochrany: Boost vypnutý nebo restart kvůli příkonu", boot: "Nano znovu běží po výpadku proudu nebo pádu", block: "Nalezený blok", err: "Čip má moc chyb (10 minut)"},
+                end: "Napsat i to, že je problém pryč", keepNote: "Co necháte prázdné, zůstane uložené.",
+                last: {"-": "Zatím se nic neposílalo.", ok: "Poslední zpráva odešla v {t}.", refused: "CallMeBot zprávu odmítl ({t}). Zkontrolujte číslo a klíč.", busy: "CallMeBot je přetížený ({t}), Nano to zkusí znovu.",
+                    "no answer": "CallMeBot neodpověděl ({t}). Zpráva mohla přijít, podívejte se do Signalu.", net: "Nano se nedostalo na internet ({t}), zkusí to znovu.", tls: "Zabezpečené spojení s CallMeBot se nepovedlo ({t}), Nano to zkusí znovu."},
+                wait: "Posílám zprávu na Signal, nejdéle {t}", waitLong: "Zpráva čeká na odeslání.",
+                note: "Zprávy posílá služba CallMeBot. Je zdarma, není naše, vidí text zpráv (a číslo, když ho v Signalu nemáte skryté) a může mít výpadek. Když robota v Signalu zablokujete, uložený klíč už nikomu nebude k ničemu. Bez proudu nebo Wi-Fi Nano psát nemůže, ozve se, až zase poběží."},
             hk: {start: "Start Nana", unclean: "Konec bez vypnutí", chip: "Restart čipů", gave: "Čip vzdán", wifi: "Restart Wi-Fi adaptéru",
                 boot: "Oprava startu", safety: "Zásah pojistky"},
             hd: {start: "Nano naběhlo.", unclean: "Nano skončilo bez řádného vypnutí (výpadek proudu, pád nebo aktualizace).",
@@ -272,7 +291,7 @@
                 tAuto: "Automatika: frekvenci a napětí řídí profil režimu, který běží (bez profilu tovární nastavení).", tManual: "Ruční ladění: napětí větve a posun frekvence jednotlivých čipů. Neuložené nastavení se po 15 min vrátí.",
                 tMinus: "Ubrat tomuto čipu 2 MHz; ostatní čipy se nemění. Do Nana se pošle tlačítkem Použít.",
                 tPlus: "Přidat tomuto čipu 2 MHz; ostatní čipy se nemění. Do Nana se pošle tlačítkem Použít.",
-                tApply: "Pošle napětí a posuny do Nana (hlídá se jen 105 °C). Pak počkejte 5 min na ustálení.",
+                tApply: "Pošle napětí, posuny a ventilátor do Nana (hlídá se jen 105 °C). Pak počkejte 5 min na ustálení.",
                 tReset: "Nastaví posuny všech čipů na 0; do Nana se pošlou tlačítkem Použít.",
                 tExtend: "Řekne Nanu, že ladíte dál: posuny vydrží dalších 15 min.",
                 /* krok 77 (Libor 18. 12. 20:02–20:03): editing never runs out, discard at once, a live countdown for every action */
@@ -465,7 +484,7 @@
                         run: {fac: "Běží tovární nastavení", prof: "Běží uložený profil", man: "Běží ruční nastavení"}, standby: {on: "Pohotovost zapnutá", off: "Pohotovost vypnutá, Nano těží"}, button: {on: "Kulaté tlačítko: pohotovost", off: "Kulaté tlačítko: zpátky k těžbě"},
                         search: {chips: "Začalo ladění čipů", boost: "Začalo hledání Boostu", end: "Ladění nebo hledání skončilo"}, block: "NALEZENÝ BLOK!", pool: "Těží na poolu {w}", set: "Změna na přání: {w}", no: "Nano odmítlo změnu: {w}",
                         chip: "Hlídač čipů restartoval čipy", chipNo: "čip {n} nepočítal (pokus {a} z {m})", chipFew: "bylo méně než {n} čipů (pokus {a} z {m})", full: "V této hodině už bylo příliš mnoho záznamů, další se nezapsaly", gave: "Hlídač čipů to vzdal", wifi: "Hlídač Wi-Fi budil přijímač", boot: "Hlídač Wi-Fi restartoval Nano", safety: "Zasáhla pojistka",
-                        cmd: {"sh-tune": "ladění nebo profil", "sh-fan": "ventilátor", workmode: "režim", "sh-pools": "pooly", "sh-split": "rozdělení mezi pooly", "sh-wnet": "Wi-Fi", "sh-wifi": "Wi-Fi", "sh-light": "světlo", "sh-sound": "zvuky", "sh-lic": "placená verze", "sh-app": "aplikace v telefonu", "sh-power": "zdroj", password: "heslo"}},
+                        cmd: {"sh-tune": "ladění nebo profil", "sh-fan": "ventilátor", workmode: "režim", "sh-pools": "pooly", "sh-split": "rozdělení mezi pooly", "sh-wnet": "Wi-Fi", "sh-wifi": "Wi-Fi", "sh-light": "světlo", "sh-signal": "zprávy na Signal", "sh-sound": "zvuky", "sh-lic": "placená verze", "sh-app": "aplikace v telefonu", "sh-power": "zdroj", password: "heslo"}},
                     al: {hot: "čip má 105 °C nebo víc", stopped: "těžba stojí", chips: "nepracují všechny čipy", gave: "hlídač čipů to vzdal", "fuse-stop": "pojistka výkon vypnula", "fuse-wait": "pojistka čeká na další pokus", plast: "restart kvůli příkonu přes 155 W", low: "pojistka ubrala frekvenci", err: "čip {n} má moc chyb (nad 2,5 %)", restart: "čipy se restartují", pool: "žádný pool neodpovídá", wifi: "slabý signál Wi-Fi"},
                     load: "Načítám záznamy z Nana.", none: "Žádný záznam. Nano se samo nevypnulo ani nerestartovalo.", fail: "Záznamy se nepodařilo načíst. Stránka to za chvíli zkusí znovu.", bad: "Záznam se nepodařilo přečíst.",
                     noTime: "čas neznámý (Nano nebylo na síti)", upAgain: "přesný čas neznámý (Nano nebylo na síti), znovu naběhlo {t}", ran: "běželo {t}", what: "CO SE STALO", get: "STÁHNOUT ZÁZNAM", send: "Když si nevíte rady, stáhněte záznam a pošlete ho na {m}. Hesla v něm nejsou.",
@@ -552,7 +571,8 @@
                 avg: "average", target: "target", max: "MAX", mean: "AVERAGE", vent: "FAN", vin: "INPUT", pwr: "POWER",
                 guard: "guard 148.5 · fuse 150", guardS: "guard 140 · 140 W adapter", guardL: "guard {g} · limit {l} W", guardOff: "protection 155 W · 30 s", guardFree: "off over 155 W", protect: "target {t} °C · protection 105 °C", fanRpm: "{r} rpm",
                 adapter: "USB-C {w} W · ≈ {a} A", wifi: "WI-FI", pool: "POOL", acc: "ACCEPTED", rej: "REJECTED",
-                ping: "PING", night: "NIGHT {m} {f}–{t}", nightOff: "NIGHT MODE OFF", now: "NOW", health0: "0 FUSE TRIPS",
+                ping: "PING", night: "NIGHT {m} {f}–{t}", nightOff: "NIGHT MODE OFF", now: "NOW", health0: "0 FUSE TRIPS", wear: "MEMORY WEAR", wearRo: "NOT WRITING",
+                wearTip: "Wear of the Nano's memory: {p} %. The most used block was erased {n}×, we count with a life of {l} erases. Bad blocks: {b} (a few from the factory are normal). Counted since the firmware was installed over USB.", wearRoTip: "After a memory error the Nano stopped writing. Settings are not saved now. Restart the Nano; if it comes back, the memory is faulty.",
                 healthN: "{n}× FUSE TRIP", chipsOk: "{n}/12 working",
                 errAvg: "ERRORS Ø", best: "BEST", worst: "WORST", chipShort: "ch. {c}"},
             ped: {lamps: "LIGHTS", hist: "HASHRATE TODAY · TH/s", stat: "STATISTICS", sys: "SYSTEM", log: "LOG",
@@ -595,6 +615,23 @@
                 rulesC: ["The power guard took more than 10 MHz", "A chip with errors over 2.5 %", "The watchdog restarted mining for a chip", "The pool does not answer", "Wi-Fi signal under 30 %"],
                 log: "EVENT LOG", logNone: "No events.", chipN: "chip {c}",
                 fewer: "fewer than 12 chips", enumN: "{n} chips found at the start", crcN: "chip {c}: {n} link errors", riN: "chip {c}: register error"},
+            sg: {title: "MESSAGES TO SIGNAL", intro: "The Nano writes to your phone when something happens. The setup takes about 2 minutes.",
+                s1: "1. Scan the code with the phone", s1t: "Signal opens the CallMeBot bot ({n}). If this page is open on the phone, just use the button.", open: "OPEN IN SIGNAL",
+                s2: "2. Send it this message", s2t: "It has to be exactly like this.", hide: "Keep your number hidden in Signal (privacy settings, hidden by default). The bot then gives you a code instead of the number, and neither the bot nor the Nano knows your number.", copy: "COPY", copied: "COPIED",
+                s3: "3. Paste its answer", s3t: "Within a few minutes the bot sends you a key (apikey). Paste its whole answer here, the page finds the key.",
+                key: "The answer of the bot or the key", to: "Your number with the country code – only if the answer has no code", name: "Name of the Nano in the message (optional)", save: "SAVE AND SEND A TEST",
+                badKey: "There is no key in the answer of the bot. Look for the word apikey and the number after it.", badTo: "The answer has no code of the account. Write the number with the country code, like +44 7700 900123.",
+                help: "The bot does not answer? Its number changes at times, the valid one is always on", web: "the CallMeBot page",
+                row: "Messages to Signal", state: "State", none: "NOT SET", fail: "NOT GOING OUT", set: "SET UP",
+                on: "ON", off: "OFF", offNote: "The messages are off.", to3: "They go to the Signal account", ends: "ending with {n}",
+                pick: "WHAT TO SEND", pickHide: "HIDE THE CHOICE", yes: "YES", no: "NO", test: "SEND A TEST", change: "CHANGE THE NUMBER OR KEY", back: "BACK", del: "DELETE", sure: "Really delete the account and the key from the Nano? Click again.",
+                kinds: {heat: "Overheating: a chip at 105 °C or more", stop: "Mining stands for over 2 minutes", chips: "Not all chips work (10 minutes)", pool: "The pool does not answer (3 minutes)",
+                    guard: "Protection: the Boost is off or a restart for the power", boot: "The Nano runs again after a power cut or a crash", block: "A block found", err: "A chip has many errors (10 minutes)"},
+                end: "Write also when the trouble is over", keepNote: "What you leave empty stays as saved.",
+                last: {"-": "Nothing was sent yet.", ok: "The last message went out at {t}.", refused: "CallMeBot refused the message ({t}). Check the number and the key.", busy: "CallMeBot is overloaded ({t}), the Nano tries again.",
+                    "no answer": "CallMeBot did not answer ({t}). The message may have come, look in Signal.", net: "The Nano could not reach the internet ({t}), it tries again.", tls: "The secure connection to CallMeBot failed ({t}), the Nano tries again."},
+                wait: "Sending a message to Signal, at most {t}", waitLong: "A message waits to be sent.",
+                note: "The messages go through CallMeBot. It is free, it is not ours, it sees the messages (and your number unless it is hidden in Signal) and it can be down. Block the bot in Signal and the stored key is of no use to anybody. Without power or Wi-Fi the Nano cannot write, it does so once it runs again."},
             hk: {start: "Nano start", unclean: "End without shutdown", chip: "Chip restart", gave: "Chip given up", wifi: "Wi-Fi adapter restart",
                 boot: "Start repair", safety: "Fuse trip"},
             hd: {start: "The Nano started.", unclean: "The Nano ended without a proper shutdown (power cut, crash or update).",
@@ -715,7 +752,7 @@
                 tAuto: "Automatic: the running mode's profile sets frequency and voltage (without a profile factory settings).", tManual: "Manual tuning: rail voltage and the frequency shift of single chips. Unsaved settings are undone after 15 min.",
                 tMinus: "Take 2 MHz from this chip; the other chips do not change. Sent to the Nano with Apply.",
                 tPlus: "Add 2 MHz to this chip; the other chips do not change. Sent to the Nano with Apply.",
-                tApply: "Sends the voltage and shifts to the Nano (only 105 °C is watched). Then wait 5 min for it to settle.",
+                tApply: "Sends the voltage, shifts and fan to the Nano (only 105 °C is watched). Then wait 5 min for it to settle.",
                 tReset: "Sets the shifts of all chips to 0; sent to the Nano with Apply.",
                 tExtend: "Tells the Nano you are still tuning: the shifts last another 15 min.",
                 cdEdit: "Editing profile {n}: nothing is undone by itself – save or discard.",
@@ -898,7 +935,7 @@
                         run: {fac: "Factory settings run", prof: "A stored profile runs", man: "Manual settings run"}, standby: {on: "Standby on", off: "Standby off, the Nano mines"}, button: {on: "Round button: standby", off: "Round button: back to mining"},
                         search: {chips: "Chip tuning started", boost: "Boost search started", end: "Tuning or search ended"}, block: "BLOCK FOUND!", pool: "Mines on pool {w}", set: "Changed on request: {w}", no: "The Nano refused a change: {w}",
                         chip: "The chip watchdog restarted the chips", chipNo: "chip {n} gave no result (try {a} of {m})", chipFew: "fewer than {n} chips (try {a} of {m})", full: "Too many records in this hour, the further ones were not written", gave: "The chip watchdog gave up", wifi: "The Wi-Fi watchdog woke the adapter", boot: "The Wi-Fi watchdog restarted the Nano", safety: "A fuse acted",
-                        cmd: {"sh-tune": "tuning or a profile", "sh-fan": "fan", workmode: "mode", "sh-pools": "pools", "sh-split": "split between pools", "sh-wnet": "Wi-Fi", "sh-wifi": "Wi-Fi", "sh-light": "light", "sh-sound": "sounds", "sh-lic": "paid version", "sh-app": "phone app", "sh-power": "supply", password: "password"}},
+                        cmd: {"sh-tune": "tuning or a profile", "sh-fan": "fan", workmode: "mode", "sh-pools": "pools", "sh-split": "split between pools", "sh-wnet": "Wi-Fi", "sh-wifi": "Wi-Fi", "sh-light": "light", "sh-signal": "messages to Signal", "sh-sound": "sounds", "sh-lic": "paid version", "sh-app": "phone app", "sh-power": "supply", password: "password"}},
                     al: {hot: "a chip is at 105 °C or more", stopped: "mining is stopped", chips: "not all chips work", gave: "the chip watchdog gave up", "fuse-stop": "the fuse switched the power off", "fuse-wait": "the fuse waits for the next try", plast: "restart for a power over 155 W", low: "the fuse lowered the frequency", err: "chip {n} has too many errors (over 2.5 %)", restart: "the chips restart", pool: "no pool answers", wifi: "weak Wi-Fi signal"},
                     load: "Reading the records from the Nano.", none: "No record. The Nano has not stopped or restarted by itself.", fail: "The records could not be read. The page tries again in a while.", bad: "The record could not be read.",
                     noTime: "time unknown (the Nano was not on the network)", upAgain: "exact time unknown (the Nano was not on the network), came up again {t}", ran: "had run {t}", what: "WHAT HAPPENED", get: "DOWNLOAD THE RECORD", send: "If you are not sure what to do, download the record and send it to {m}. It holds no passwords.",
@@ -976,6 +1013,54 @@
         var q = /QUAL\[(-?\d+)\]/.exec(msg), l = /LEVEL\[(-?\d+)\]/.exec(msg), i = /IF\[([^\]]*)\]/.exec(msg);
         return q || l ? {iface: i ? i[1] : "", qual: q ? +q[1] : null, level: l ? +l[1] : null} : null;
     };
+    /* ADR-0102: sh-flash "FLASH[ec 431 life 60000 bad 3 ro 0]" -> {ec, life, bad, ro, pct} or null (older firmware, not known) */
+    C.parseFlash = function (resp) {
+        var st = resp && resp.STATUS && resp.STATUS[0];
+        var m = /FLASH\[ec (\d+) life (\d+) bad (\d+) ro (\d)\]/.exec(st && st.Msg || "");
+        if (!m || !+m[2]) return null;
+        return {ec: +m[1], life: +m[2], bad: +m[3], ro: +m[4] === 1, pct: Math.min(100, +m[1] / +m[2] * 100)};
+    };
+    /* ADR-0103 (krok 242): "SIGNAL[on] TO[222] EV[7f] END[1] LAST[ok 1798000000] NAME[Dilna]" ->
+       {on, to, ev: {heat, ..}, end, last, at, name}, null: a firmware without it */
+    C.SIG = ["heat", "stop", "chips", "pool", "guard", "boot", "block", "err"];
+    C.SIG_BOT = "+34644527488"; /* https://www.callmebot.com/blog/free-api-signal-send-messages/ (30. 12. 2026) */
+    C.SIG_SAY = "I allow callmebot to send me messages";
+    C.SIG_WEB = "https://www.callmebot.com/blog/free-api-signal-send-messages/";
+    C.parseSignal = function (resp) {
+        var st = resp && resp.STATUS && resp.STATUS[0];
+        var m = /SIGNAL\[(on|off)\] TO\[([^\]]*)\] EV\[([0-9a-f]+)\] END\[(\d)\] LAST\[(.*?) (\d+)\] NAME\[([^\]]*)\]/.exec(st && st.STATUS !== "E" && st.Msg || "");
+        if (!m) return null;
+        var ev = {}, b = parseInt(m[3], 16);
+        C.SIG.forEach(function (k, i) { ev[k] = (b >> i & 1) === 1; });
+        return {on: m[1] === "on", to: m[2], ev: ev, end: m[4] === "1", last: m[5], at: +m[6], name: m[7]};
+    };
+    /* the key: alone, or anywhere in the pasted answer of the bot */
+    C.sigKey = function (t) {
+        t = String(t || "").trim();
+        if (/^[A-Za-z0-9]{3,32}$/.test(t) && /\d/.test(t)) return t;
+        var m = /api\s*key(?:\s+is)?[\s:=*"'“„]*([A-Za-z0-9]*\d[A-Za-z0-9]*)/i.exec(t);
+        return m && m[1].length >= 3 && m[1].length <= 32 ? m[1] : "";
+    };
+    /* the number with the country code, or the code of an account with a hidden number; "" bad */
+    C.sigTo = function (t) {
+        t = String(t || "").trim();
+        if (/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(t)) return t.toLowerCase();
+        t = t.replace(/[\s().\/-]/g, "").replace(/^00/, "+");
+        return /^\+[1-9]\d{7,14}$/.test(t) ? t : "";
+    };
+    /* who it goes to, from the pasted answer. krok 244 (Libor 30. 12. 23:13 "aby nikdo nemohl získat klíč a číslo"):
+       with the number hidden in Signal the bot gives a code of the account, then the Nano never has the number */
+    C.sigToIn = function (t) {
+        var u = /(?:^|[^0-9a-f-])([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?![0-9a-f-])/i.exec(String(t || ""));
+        if (u) return u[1].toLowerCase();
+        var m = /phone=(?:%2B|\+)?([0-9a-f-]+)/i.exec(String(t || ""));
+        return m ? C.sigTo(/-/.test(m[1]) ? m[1] : "+" + m[1]) : "";
+    };
+    C.sigName = function (t) {
+        t = String(t || "").trim();
+        if (t.normalize) t = t.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        return t.replace(/[^A-Za-z0-9 ._-]/g, "").slice(0, 16).trim();
+    };
     /* ADR-0047: sh-light "LIGHT[on] STATE[caut] W[..] C[err6]" -> {on, state, w, c} or null (older firmware) */
     /* 0.8.18 krok 91: "SOUND[on blk warn pov caut]" -> {on, ev: {blk, warn, pov, caut}}
      * 0.8.20 krok 100: "SOUND[on .. chg] BUZ[tone] OUT[tone 12]" -> also ev.chg, bell, out {via, n}
@@ -1001,7 +1086,7 @@
         return from(0);
     };
     /* 0.9.0: the version of this page = of the firmware that serves it (a test keeps it equal to VERSION) */
-    C.VERSION = "1.0.8";
+    C.VERSION = "1.0.9";
     /* krok 205 (Libor 24. 12. 19:19): the Nano comes with UTC, so the night mode and the dark light of a customer ran an
        hour or two late. The zone to set, or "" = leave it: only the one from the factory is ever replaced */
     C.zoneFor = function (nano, browser) {
@@ -1242,7 +1327,9 @@
             night: P.parseNight(r.fan),
             health: P.parseHealth(r.health),
             net: C.parseNet(r.net),
+            flash: C.parseFlash(r.flash), /* ADR-0102 */
             light: C.parseLight(r.light), /* ADR-0047 */
+            signal: C.parseSignal(r.signal), /* ADR-0103 */
             sound: C.parseSound(r.sound), /* krok 91 */
             app: C.parseApp(r.app), /* krok 159 */
             activated: sys.Activation === undefined ? null : Number(sys.Activation) === 1, /* ADR-0076 */
@@ -1933,10 +2020,14 @@
         ["Wi-Fi change: back to the saved network (%s)", "Změna Wi-Fi: zpátky na uloženou síť ({0})"],
         ["Wi-Fi change: the new network connected (%s), waiting 2 min for the confirmation", "Změna Wi-Fi: nová síť připojena ({0}), 2 minuty čeká na potvrzení"],
         ["Wi-Fi change: joining a new network (%s), %d s to connect", "Změna Wi-Fi: připojuje novou síť ({0}), má {1} s"],
-        ["Wi-Fi change: the new network confirmed and saved", "Změna Wi-Fi: nová síť potvrzena a uložena"]
+        ["Wi-Fi change: the new network confirmed and saved", "Změna Wi-Fi: nová síť potvrzena a uložena"],
+        ["signal: message sent", "Signal: zpráva odeslána"],
+        ["signal: message not sent (%s)", "Signal: zpráva neodeslána ({0})"],
+        ["signal: not started", "Signal: posílání se nespustilo"]
     ];
     /* values that are English words themselves (reasons, states) */
     var LOG_W = {
+        "not logged in": "nepřihlášeno", "answered": "odpověděla", "gave no result": "nevrátila výsledek", "the upload was truncated": "soubor nedorazil celý", "no firmware image in the request": "v požadavku není firmware", "invalid credentials": "špatné jméno nebo heslo", "command not allowed": "povel není povolený", "invalid parameter": "chybný parametr", "invalid request body": "chybný obsah požadavku", "no such resource": "taková adresa neexistuje", "not a JSON request": "chybný tvar požadavku", "only POST is accepted": "chybný způsob požadavku", "too many failed attempts": "moc neúspěšných pokusů", "device not activated": "Nano není aktivované",
         "accepted": "přijato", "enabled": "zapnuto", "disabled": "vypnuto",
         "on": "zapnuto", "off": "vypnuto", "default target": "výchozí cíl", "automatic": "automatika", "auto": "automaticky", "auto (0 = PID)": "automaticky", "fixed": "pevně",
         "kept": "necháno", "not kept": "nenecháno", "keep": "necháno", "no change": "beze změny", "deleted": "smazána", "saved": "uloženo",
@@ -1962,7 +2053,8 @@
         "ok": "v pořádku", "user": "na přání", "mode": "změnil se režim", "mining": "netěží", "reset": "reset čipů", "rail": "napětí čipů", "data": "chybí data", "refused": "odmítnuto", "limit": "mez", "save": "neuloženo", "none": "nic nevyhovělo",
         "hottest chip at 103 degC": "nejteplejší čip 103 °C", "power or input over the limit": "příkon nebo zdroj nad mezí", "sh-tune: autotest or Boost change already running": "hledání nebo změna Boostu už běží",
         "open": "zkouší", "flat": "beze změny", "span": "mimo rozsah", "cut": "ukončeno",
-        "http": "chyba serveru", "answer": "nesrozumitelná odpověď", "dna": "kód Nana se nepřečetl", "server": "server neodpověděl", "dns": "adresa se nedá najít", "socket": "chyba sítě", "connect": "nejde se připojit", "send": "nejde odeslat"
+        "http": "chyba serveru", "answer": "nesrozumitelná odpověď", "dna": "kód Nana se nepřečetl", "server": "server neodpověděl", "dns": "adresa se nedá najít", "socket": "chyba sítě", "connect": "nejde se připojit", "send": "nejde odeslat",
+        "refused": "odmítnuto", "busy": "služba je přetížená", "no answer": "bez odpovědi", "no tls": "chybí zabezpečené spojení", "tls": "zabezpečené spojení se nepovedlo", "tls verify": "neověřený certifikát"
     };
     var logRe = null;
     function logRules() {
@@ -2442,6 +2534,57 @@
         ["WDT: the previous boot ended in %s (status 0x%x)", "Hlídací obvod: předchozí běh skončil: {0} (stav 0x{1})"],
         ["LED strip: cannot open %s", "Světelný pásek: nejde otevřít {0}"],
         ["API command %s %s (code %d: %s)", "Povel rozhraní {0}: {1} (kód {2}: {3})"],
+        /* krok 241: the web server of the Nano */
+        ["REST %s requested from /api/v1/%s", "Povel ze stránky: {0}"],
+        ["REST /api/v1/%s refused: %s", "Požadavek /api/v1/{0} odmítnut: {1}"],
+        ["REST %s failed: core_miner did not answer", "Povel {0} selhal: těžba neodpověděla"],
+        ["REST %s failed: core_miner reply too large", "Povel {0} selhal: odpověď těžby je moc dlouhá"],
+        ["file %s downloaded from the web page", "Soubor {0} stažen ze stránky"],
+        ["%s download failed: file not readable (%s)", "Stažení {0} selhalo: soubor nejde přečíst ({1})"],
+        ["%s download failed: out of memory", "Stažení {0} selhalo: došla paměť"],
+        ["%s download refused: %s does not exist", "Stažení {0} odmítnuto: {1} neexistuje"],
+        ["%s download refused: %s is not a regular file", "Stažení {0} odmítnuto: {1} není běžný soubor"],
+        ["%s download refused: no file to send", "Stažení {0} odmítnuto: není co poslat"],
+        ["log download refused: HTTPS required", "Stažení záznamu odmítnuto: je potřeba HTTPS"],
+        ["log download refused: no such log \"%s\"", "Stažení záznamu odmítnuto: „{0}“ neexistuje"],
+        ["log download refused: not logged in", "Stažení záznamu odmítnuto: nepřihlášeno"],
+        ["log download refused: only POST is accepted", "Stažení záznamu odmítnuto: chybný způsob požadavku"],
+        ["log export of %s stopped: the client closed the connection", "Stahování {0} přerušeno: prohlížeč zavřel spojení"],
+        ["log export of %s ended %lld bytes short of the %lld announced; the file shrank or could not be read, so the download is incomplete", "Stahování {0} skončilo o {1} bajtů dřív z {2}: soubor není celý"],
+        ["firmware upload received from the web page (%lld bytes), passing it to the upgrade service", "Přijat nový firmware ze stránky ({0} bajtů), předává se k aktualizaci"],
+        ["firmware upload complete; the upgrade service is verifying and writing flash", "Firmware je v Nanu; kontroluje se a zapisuje"],
+        ["firmware upload finished: upgrade service %s, result code %d", "Nahrání firmwaru skončilo: aktualizace {0}, výsledek {1}"],
+        ["firmware upload failed: the upgrade service stopped accepting data (result code %d)", "Nahrání firmwaru selhalo: aktualizace přestala přijímat data (výsledek {0})"],
+        ["firmware upload refused: another upload is in progress", "Nahrání firmwaru odmítnuto: jiné právě běží"],
+        ["firmware upload refused: the upgrade service is not reachable", "Nahrání firmwaru odmítnuto: aktualizace není dostupná"],
+        ["firmware upload refused: %s", "Nahrání firmwaru odmítnuto: {0}"],
+        ["web login", "Přihlášení na stránku"],
+        ["web logout", "Odhlášení ze stránky"],
+        ["web token issued", "Vydáno oprávnění pro přihlášený program"],
+        ["web token key created", "Vytvořen klíč pro oprávnění"],
+        ["web token refused: %s", "Oprávnění odmítnuto: {0}"],
+        ["web token request refused: %s", "Žádost o oprávnění odmítnuta: {0}"],
+        ["no web token key; no token is issued or accepted", "Chybí klíč pro oprávnění; žádné se nevydá ani nepřijme"],
+        ["cannot keep the web token key on the data partition; using a temporary one until reboot", "Klíč pro oprávnění nejde uložit; do restartu platí dočasný"],
+        ["cannot keep the HTTPS certificate on the data partition; using a new one until reboot", "Certifikát HTTPS nejde uložit; do restartu platí nový"],
+        ["%u %s in %u s, %s refused for %u s", "{0} neúspěšných pokusů o přihlášení za {2} s, dalších {4} s se odmítá"],
+        ["web server starting", "Server stránky se spouští"],
+        ["web server on port %s", "Server stránky běží na portu {0}"],
+        ["web server could not start on ports %s and %s", "Server stránky se nespustil na portech {0} a {1}"],
+        ["civetweb is built without TLS; the web server does not start", "Server stránky nemá šifrování; nespustí se"],
+        ["no HTTPS certificate could be made; the web server does not start", "Certifikát HTTPS nejde vytvořit; server stránky se nespustí"],
+        ["HTTPS could not start on port %s; the web server stops", "HTTPS se nespustilo na portu {0}; server stránky končí"],
+        ["HTTPS could not start on port %s; the REST API is served on port %s only", "HTTPS se nespustilo na portu {0}; rozhraní běží jen na portu {1}"],
+        ["reboot requested from the web page", "Restart Nana ze stránky"],
+        ["reboot request from the web page was not accepted by the miner", "Restart ze stránky těžba nepřijala"],
+        ["timezone set from the web page: %s", "Časové pásmo nastaveno ze stránky: {0}"],
+        ["setting the timezone from the web page failed: %s", "Nastavení časového pásma ze stránky selhalo: {0}"],
+        ["pool settings saved from the web page (%d pool(s))", "Pooly uloženy ze stránky (počet: {0})"],
+        ["saving pool settings from the web page failed: %s", "Uložení poolů ze stránky selhalo: {0}"],
+        ["%s from the web page refused: %s", "Povel ze stránky ({0}) odmítnut: {1}"],
+        ["%s missing — copied from the factory default", "{0} chybí; zkopírováno z továrního nastavení"],
+        ["miner %s reply not understood, ignored (starts: %s)", "Odpověď těžby na {0} je nesrozumitelná, vynechána (začíná: {1})"],
+        ["cannot read miner %s; the dashboard shows it as empty until the miner answers", "Od těžby nejde přečíst {0}; stránka to ukáže prázdné, dokud neodpoví"],
         ["API connection failed (%s); retrying", "Spojení s rozhraním selhalo ({0}); zkouší se znovu"],
         ["API reply to %s is %zu bytes or more, at most %zu fit: not sent", "Odpověď rozhraní na {0} má {1} bajtů a víc, vejde se {2}: neodeslána"],
         ["API request of %zu bytes or more refused", "Požadavek na rozhraní o {0} bajtech a víc odmítnut"],
@@ -2477,7 +2620,7 @@
         ["mm_miner did not exit within 8 s; force-killed (hashboard power may still be on)", "Řízení Nana neskončilo do 8 s; ukončeno natvrdo (deska může být dál pod proudem)"],
         ["miner programs did not exit within 8 s; force-killed", "Těžební programy neskončily do 8 s; ukončeny natvrdo"]
     ];
-    var PROG = {mm_miner: ["Řízení Nana", "Control"], core_miner: ["Těžba", "Mining"], asic_miner: ["Čipy", "Chips"], "avalon-miner": ["Spouštění", "Service"]};
+    var PROG = {mm_miner: ["Řízení Nana", "Control"], core_miner: ["Těžba", "Mining"], asic_miner: ["Čipy", "Chips"], "avalon-miner": ["Spouštění", "Service"], miner_web: ["Stránka Nana", "Web page"]};
     var canRe = null;
     function canRules() {
         if (canRe) return canRe;
@@ -2559,10 +2702,13 @@
         }
         return args;
     };
+    /* krok 241 (Libor 30. 12. 22:00: "tyhle zprávy jsem chtěl odstranit"): what an open page reads; older records still have it */
+    var PAGE_READ = /;log;(?:\[\w+\] )?miner_web: (?:REST sh-\S+ requested from \/api\/|file sh-\S+ downloaded from the web page)/;
+    C.dropReads = function (text) { return String(text || "").split("\n").filter(function (l) { return !PAGE_READ.test(l); }).join("\n"); };
     C.parseDiary = function (texts) {
         var runs = [], by = {}, m = [], e = [], last = 0;
         texts.forEach(function (x) {
-            String(x || "").split("\n").forEach(function (l) {
+            C.dropReads(x).split("\n").forEach(function (l) {
                 var p = l.split(";"), t = +p[2], up = +p[3];
                 if (!/^[MCE]$/.test(p[0]) || p.length < 6 || isNaN(t) || isNaN(up)) return;
                 if (!by[p[1]]) runs.push(by[p[1]] = {base: null, l: []});
@@ -2934,6 +3080,7 @@
             voltWant: null, voltSent: null, voltTarget: 0, renSlot: 0, dropSure: 0, srcSure: 0, supSure: 0, nameForm: null,
             profTab: -1, lastRun: null, win: null, applyN: -1};
         try { st.manualAt = +sget("sh_chip_at") || 0; st.manualSent = JSON.parse(sget("sh_chip_sent") || "null"); } catch (e) { st.manualAt = 0; st.manualSent = null; }
+        st.fanAt = +sget("sh_fan_at") || 0; /* krok 246 */
         try { st.acked = JSON.parse(sget("sh_ack_w") || "[]"); st.ackedC = JSON.parse(sget("sh_ack_c") || "[]"); } catch (e) { st.acked = []; st.ackedC = []; }
         var K = {};
         function T() { return TXT[st.lang]; }
@@ -3025,12 +3172,14 @@
             /* krok 92: the Wi-Fi change every read while it runs, else with the slow reads */
             var wb = st.s && st.s.wnet && (st.s.wnet.state === "join" || st.s.wnet.state === "keep");
             if (wb || slow) jobs.push(postRead({command: "sh-wnet"}).then(function (j) { st.raw.wnet = j; }, function () { st.raw.wnet = null; }));
+            if (slow || st.sigN > 0) jobs.push(postRead({command: "sh-signal"}).then(function (j) { st.raw.signal = j; }, function () { st.raw.signal = null; })); /* ADR-0103 */
             if (slow || testing)
                 jobs.push(fetchT("/runlog", {method: "POST", cache: "no-store", body: "sh-source.json"}, 8000)
                     .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { st.raw.src = j && j.v === 1 ? j : null; if (st.raw.src) srcTimes(st.raw.src); }));
             if (slow) {
                 jobs.push(postRead({command: "sh-fan"}).then(function (j) { st.raw.fan = j; }));
                 jobs.push(postRead({command: "sh-health"}).then(function (j) { st.raw.health = j; }));
+                jobs.push(postRead({command: "sh-flash"}).then(function (j) { st.raw.flash = j; }, function () { st.raw.flash = null; })); /* ADR-0102 */
                 jobs.push(postRead({command: "sh-net"}).then(function (j) { st.raw.net = j; }));
                 jobs.push(postRead({command: "sh-light"}).then(function (j) { st.raw.light = j; }, function () { st.raw.light = null; })); /* ADR-0047 */
                 jobs.push(postRead({command: "sh-split"}).then(function (j) { st.raw.split = j; }, function () { st.raw.split = null; })); /* 0.9.0 */
@@ -3278,6 +3427,24 @@
         function manualClear() {
             st.manualAt = 0; st.manualSent = null;
             sset("sh_chip_at", ""); sset("sh_chip_sent", "");
+            if (st.fanAt) { st.fanAt = 0; sset("sh_fan_at", ""); }
+        }
+        /* krok 246 (Libor 30. 12. 23:21: a change of the fan alone did not start the 5 minutes): the chips settle again
+           and their values are from before. While unsaved shifts run, the Nano gets a ping: its 15 min and those of
+           the page start again together, as after a change of the voltage or MHz */
+        function fanChanged() {
+            var mc = C.manualClock(st.manualAt, +nowF()), sent = st.chipSent || st.manualSent;
+            st.applyN = st.win ? st.win.n : 0;
+            if (sent && st.manualAt && (editing() || mc && mc.state === "run"))
+                return write("/api/v1/solarhash", {command: "sh-tune", parameter: "ping"}).then(function () { manualSet(sent.slice()); });
+            st.fanAt = +nowF(); sset("sh_fan_at", String(st.fanAt));
+            return Promise.resolve();
+        }
+        /* the settling after a change of the fan when no unsaved shifts run: nothing goes back by itself */
+        function fanLine() {
+            var E = T().ci, d = +nowF() - st.fanAt;
+            if (!st.fanAt || d < 0 || d >= MAN_REVERT_MS) return "";
+            return "<p class=\"cd" + (d < SETTLE_MS ? " v" : "") + "\">" + esc(d < SETTLE_MS ? fill(E.cdSettle, {t: C.mmss(SETTLE_MS - d)}) : E.cdSettled) + "</p>";
         }
         /* 0.8.2: the times of manual tuning, redrawn every second without redrawing the page */
         function rampLine() {
@@ -3349,7 +3516,7 @@
                 return "<p class=\"cd" + (d < SETTLE_MS ? " v" : "") + "\">" + esc(d < SETTLE_MS ? fill(E.cdSettle, {t: C.mmss(SETTLE_MS - d)}) : E.cdSettled) + "</p>" +
                     "<p class=\"cd\">" + esc(fill(E.cdEdit, {n: ed})) + "</p>";
             }
-            if (!mc || mc.state === "gone") return "";
+            if (!mc || mc.state === "gone") return fanLine();
             if (mc.state === "expired") return "<p class=\"cd w\">" + esc(fill(E.cdExpired, {t: C.mmss(mc.boost)})) + "</p>";
             if (mc.state === "back") return "<p class=\"cd\">" + esc(E.cdBack) + "</p>";
             return "<p class=\"cd" + (mc.settle > 0 ? " v" : "") + "\">" + esc(mc.settle > 0 ? fill(E.cdSettle, {t: C.mmss(mc.settle)}) : E.cdSettled) + "</p>" +
@@ -3372,6 +3539,10 @@
                 var fw = doc.getElementById && doc.getElementById("shc-fw");
                 if (fw) fw.innerHTML = esc(C.fill(T().al.fuseWait, {t: P.clock(st.s.fuseEnd - (+nowF()) / 1000)}));
             }
+            if (st.sigEnd && st.s && st.s.signal) { /* ADR-0103 */
+                var sg = doc.getElementById && doc.getElementById("shc-sg");
+                if (sg) sg.innerHTML = sigLast(T().sg, st.s.signal);
+            }
             if (st.povEnd) { /* ADR-0045 */
                 var pe = doc.getElementById && doc.getElementById("shc-pov");
                 if (pe) pe.innerHTML = esc(povLeft());
@@ -3387,7 +3558,7 @@
                 var we = doc.getElementById && doc.getElementById("shc-win");
                 if (we) we.innerHTML = winHtml();
             }
-            if (st.view === "cipy" && (st.manualAt || st.voltTarget || st.cdAct)) {
+            if (st.view === "cipy" && (st.manualAt || st.voltTarget || st.cdAct || st.fanAt)) {
                 var el2 = doc.getElementById && doc.getElementById("shc-cd");
                 if (el2) el2.innerHTML = cdHtml();
                 var mc = C.manualClock(st.manualAt, +nowF());
@@ -3588,7 +3759,16 @@
             return "<b class=\"clk\">" + (hh < 10 ? "0" : "") + hh + ":" + (mm < 10 ? "0" : "") + mm + "</b>" +
                 "<div class=\"band\">" + bands + "<em style=\"left:" + ((hh + mm / 60) / 24 * 100).toFixed(1) + "%\"></em></div>" +
                 "<div class=\"gs1\" style=\"color:" + CY + "\">" + (nt && nt.mode >= 0 ? fill(D.night, {m: t.modeName[["low", "mid", "high", "standby"][nt.mode] || "low"].toUpperCase(), f: nt.from, t: nt.to}) : D.nightOff) + "</div>" +
-                "<div class=\"gs1\" style=\"color:" + (trips ? AMB : G) + "\">" + (trips ? fill(D.healthN, {n: trips}) : D.health0) + "</div>";
+                "<div class=\"gs1\" style=\"color:" + (trips ? AMB : G) + "\">" + (trips ? fill(D.healthN, {n: trips}) : D.health0) + "</div>" + wearBar(s.flash, D);
+        }
+        /* krok 240 (Libor 30. 12.): how much of the flash is worn, a horizontal bar under the rest */
+        function wearBar(f, D) {
+            var col = !f ? null : f.ro || f.pct >= 90 ? RED : f.pct >= 70 ? AMB : G;
+            var p = !f ? "–" : f.pct > 0 && f.pct < 0.1 ? "&lt; " + fmt(0.1, 1) : fmt(f.pct, f.pct < 10 ? 1 : 0);
+            var tip = !f ? "" : f.ro ? D.wearRoTip : fill(D.wearTip, {p: p, n: f.ec, l: f.life, b: f.bad});
+            return "<div class=\"wear\"" + (tip ? tipA(tip) : "") + "><span>" + D.wear + "</span><span class=\"wb\">" +
+                (f ? "<i style=\"width:" + (f.ro ? 100 : f.pct).toFixed(1) + "%;background:" + col + "\"></i>" : "") + "</span><span" + (col ? " style=\"color:" + col + "\"" : "") + ">" +
+                (f && f.ro ? D.wearRo : p + (f ? " %" : "")) + "</span></div>";
         }
         function pedestal() {
             var s = st.s || {chips: [], pool: {}}, t = T(), L = t.lamps, al = st.load ? {warn: [], caut: []} : C.alerts(st.s, t, +nowF() / 1000);
@@ -3632,7 +3812,8 @@
                 "<div class=\"p3\">" + a("#/den", "pd lk dn", "<span class=\"dt\">" + esc(t.d.den) + " ›</span>" + denBody(), t.d.den, t.tip.den) +
                 a("#/svetlo", "pd lk", "<span class=\"dt\">" + esc(P0.light) + " ›</span>" + lightTile(s, t.sv), P0.light, t.tip.plight) +
                 a("#/system", "pd lk", "<span class=\"dt\">" + esc(P0.sys) + " ›</span>" + kv([[P0.fw, "SolarHash " + C.VERSION, G],
-                    [t.sy.paid, s.prof || st.locked ? (isLocked() ? t.sy.paidNo : t.sy.paidYes) : "–", isLocked() ? null : G]]), P0.sys, t.tip.psys) + "</div></div>";
+                    [t.sy.paid, s.prof || st.locked ? (isLocked() ? t.sy.paidNo : t.sy.paidYes) : "–", isLocked() ? null : G]]
+                    .concat(s.signal ? [[t.sg.row].concat(sigState(s.signal, t.sg))] : [])), P0.sys, t.tip.psys) + "</div></div>";
         }
         /* 0.8.1 (Libor 11. 12.): the Výkon page in the cockpit style – the numbers in tiles, the
            tested power widget (modes, Boost, night mode) below in a panel, restyled by the page CSS */
@@ -4121,6 +4302,70 @@
                 panel(6, E.cautT, kv(E.rulesC.map(function (r) { return [r, ""]; }))) +
                 panel(12, E.log, logRows ? kv(logRows) : note(E.logNone));
         }
+        /* krok 242 (ADR-0103, Libor 30. 12. "musí to být jednoduché na nastavení pro uživatele a taky ať si vybere, co mu
+           tam bude chodit"): three steps, then what is sent */
+        function sigForm(E, g) {
+            var url = "https://signal.me/#p/" + C.SIG_BOT;
+            if (st.sigSvg === undefined) st.sigSvg = P && P.qrSvg ? P.qrSvg(url) : "";
+            return "<div class=\"sgs\"><div><h3 class=\"sub\">" + esc(E.s1) + "</h3><div class=\"sgq\">" + st.sigSvg + "</div>" +
+                note(fill(E.s1t, {n: C.SIG_BOT.replace(/^(\+34)(\d{3})(\d\d)(\d\d)(\d\d)$/, "$1 $2 $3 $4 $5")})) + "<div class=\"bt\"><a class=\"b\" href=\"" + url + "\" target=\"_blank\" rel=\"noopener noreferrer\">" + esc(E.open) + "</a></div></div>" +
+                "<div><h3 class=\"sub\">" + esc(E.s2) + "</h3><p class=\"sgm\">" + esc(C.SIG_SAY) + "</p>" + note(E.s2t) + "<div class=\"bt\">" + btn("sg-copy", st.sigCopied ? E.copied : E.copy) + "</div>" + note(E.hide) + "</div>" +
+                "<div><h3 class=\"sub\">" + esc(E.s3) + "</h3>" + note(E.s3t) +
+                "<div class=\"g2 g1\"><label>" + esc(E.key) + "<input type=\"text\" id=\"shc-gk\" maxlength=\"600\" autocomplete=\"off\" spellcheck=\"false\"></label>" +
+                "<label>" + esc(E.to) + "<input type=\"tel\" id=\"shc-gt\" maxlength=\"40\" autocomplete=\"off\" placeholder=\"" + (g.to ? "… " + esc(g.to) : st.lang === "en" ? "+44 7700 900123" : "+420 777 123 456") + "\"></label>" +
+                "<label>" + esc(E.name) + "<input type=\"text\" id=\"shc-gn\" maxlength=\"16\" autocomplete=\"off\" value=\"" + esc(g.name) + "\"></label></div>" +
+                (g.to ? note(E.keepNote) : "") + "<div class=\"bt\">" + btn("sg-save", E.save, true) + btn("sg-back", E.back) + "</div></div></div>" + sigMsg() +
+                "<p class=\"nt\">" + esc(E.help) + " <a href=\"" + C.SIG_WEB + "\" target=\"_blank\" rel=\"noopener noreferrer\">" + esc(E.web) + "</a>.</p>" + note(E.note);
+        }
+        function sigLast(E, g) {
+            var d = new Date(g.at * 1000), p = function (n) { return (n < 10 ? "0" : "") + n; };
+            var when = p(d.getHours()) + ":" + p(d.getMinutes());
+            if (d.toDateString() !== nowF().toDateString()) when = d.getDate() + ". " + (d.getMonth() + 1) + ". " + when;
+            if (g.last === "wait") {
+                var left = st.sigEnd ? Math.ceil((st.sigEnd - +nowF()) / 1000) : 0;
+                return left > 0 ? note(fill(E.wait, {t: P.clock(left)}), VI) : note(E.waitLong, AMB);
+            }
+            var k = E.last[g.last] ? g.last : /tls/.test(g.last) ? "tls" : "net";
+            return note(fill(E.last[k], {t: when}), k === "ok" ? G : k === "-" ? null : k === "refused" ? RED : AMB);
+        }
+        /* the state in a word, also on the main page: [text, colour] */
+        function sigState(g, E) {
+            return !g.to ? [E.none, null] : !g.on ? [E.off, AMB] : /^(ok|-|wait)$/.test(g.last) ? [E.on, G] : [E.fail, AMB];
+        }
+        /* krok 245 (Libor 30. 12. 23:19: "přidal bych ho na stránku systém pod email"): closed it is a few lines, the
+           three steps and the choice open by a button */
+        function sigPart(s) {
+            var g = s.signal, E = T().sg;
+            if (!g) return ""; /* an older firmware */
+            var w = sigState(g, E), h = "<div class=\"don\"><h3 class=\"pa\">" + esc(E.title) + "</h3>";
+            if (st.sigEdit) return h + sigForm(E, g) + "</div>";
+            if (!g.to) return h + note(E.intro) + kv([[E.state, w[0], w[1]]]) + "<div class=\"bt\">" + btn("sg-edit", E.set, true) + "</div>" + sigMsg() + "</div>";
+            var row = function (lab, id, on) {
+                return "<div class=\"sor\"><span>" + esc(lab) + "</span>" + btn("sg-" + id + "-on", E.yes, on) + btn("sg-" + id + "-off", E.no, !on) + "</div>";
+            };
+            return h + "<div class=\"bt\">" + btn("sg-on", E.on, g.on) + btn("sg-off", E.off, !g.on) + "</div>" + (g.on ? "" : note(E.offNote, AMB)) +
+                "<div id=\"shc-sg\">" + sigLast(E, g) + "</div>" + kv([[E.to3, fill(E.ends, {n: g.to})]]) +
+                "<div class=\"bt\">" + (g.on ? btn("sg-pick", st.sigPick ? E.pickHide : E.pick, st.sigPick) + btn("sg-test", E.test) : "") + btn("sg-edit", E.change) + btn("sg-del", E.del) + "</div>" +
+                (st.sigSure ? note(E.sure, RED) : "") + sigMsg() +
+                (g.on && st.sigPick ? "<div class=\"sgr\">" + C.SIG.map(function (k) { return row(E.kinds[k], k, g.ev[k]); }).join("") + row(E.end, "end", g.end) + "</div>" : "") + note(E.note) + "</div>";
+        }
+        /* the answer to a click stands where the click was: here, or at the password */
+        function sigMsg() { return st.msgSig ? msgLine() : ""; }
+        /* after a test: the result is read every 3 s, at most 45 s */
+        function sigWait() {
+            st.sigN = 15;
+            st.sigEnd = +nowF() + 45000;
+            var next = function () {
+                if (!(st.sigN > 0)) return;
+                st.sigN--;
+                K.refresh().then(function () {
+                    if (!st.s || !st.s.signal || st.s.signal.last !== "wait") st.sigN = 0;
+                    if (!(st.sigN > 0)) { st.sigEnd = 0; render(); return; }
+                    setT(next, 3000);
+                }, function () { setT(next, 3000); });
+            };
+            setT(next, 1500);
+        }
         function pSvetlo() {
             var s = st.s || {}, t = T(), E = t.sv, led = s.led;
             if (!st.ledForm && led) st.ledForm = {effect: led.effect, bright: led.bright || 100, color: P.ledShown(led)};
@@ -4246,7 +4491,7 @@
                 if (x.err || c.err) return;
                 /* krok 231: first every event in words, oldest first, then the records as they are */
                 var B = T().sy.bb, story = x.d ? x.d.e.slice().reverse().map(function (e) { return (e.t ? new Date(e.t * 1000).toLocaleString(st.lang === "en" ? "en-GB" : "cs-CZ") : "–") + ";" + C.diaryEvent(e, B).text; }) : [];
-                saveText("SolarHash-cerna-skrinka-vse.csv", "SolarHash " + C.VERSION + ";" + (st.s && st.s.nanoId || "") + "\n" + B.evT + "\n" + story.join("\n") + "\n\n" + Object.keys(x.f).map(Number).sort(function (a, b) { return a - b; }).map(function (k) { return x.f[k]; }).join("") +
+                saveText("SolarHash-cerna-skrinka-vse.csv", "SolarHash " + C.VERSION + ";" + (st.s && st.s.nanoId || "") + "\n" + B.evT + "\n" + story.join("\n") + "\n\n" + Object.keys(x.f).map(Number).sort(function (a, b) { return a - b; }).map(function (k) { return C.dropReads(x.f[k]); }).join("") +
                     (c.ids || []).map(function (id) { return "\nCRASH;" + id + "\n" + c.rec[id].text; }).join(""));
                 x.days = was; render();
             });
@@ -4338,11 +4583,11 @@
                 panel(6, E.nano, kv([[E.up, C.upText(s.elapsed)], [E.clock, clock + (st.zone ? " · " + st.zone : ""), G], [E.board, s.board !== null && s.board !== undefined ? s.board + " °C" : "–"], [E.ml.id, s.nanoId || "–"]]) +
                     /* 0.8.12 (Libor 17. 12.): the Nano restart clearly red */
                     "<div class=\"bt\"><button type=\"button\" class=\"b dng\" data-a=\"reboot\"" + (st.busy ? " disabled" : "") + ">" + esc(E.reboot) + "</button></div>" +
-                    note(st.rebootSure ? E.rebootSure : E.rebootNote, st.rebootSure ? RED : null) + mailPanel(s, E.ml)) +
+                    note(st.rebootSure ? E.rebootSure : E.rebootNote, st.rebootSure ? RED : null) + mailPanel(s, E.ml) + sigPart(s)) +
                 panel(6, E.login, "<div class=\"g3\"><label>" + esc(E.old) + "<input type=\"password\" id=\"shc-p0\" autocomplete=\"current-password\"></label>" +
                     "<label>" + esc(E.nw) + "<input type=\"password\" id=\"shc-p1\" autocomplete=\"new-password\"></label>" +
                     "<label>" + esc(E.nw2) + "<input type=\"password\" id=\"shc-p2\" autocomplete=\"new-password\"></label></div>" +
-                    "<div class=\"bt\">" + btn("pw", E.change, true) + btn("logout", t.logout) + "</div>" + msgLine()) +
+                    "<div class=\"bt\">" + btn("pw", E.change, true) + btn("logout", t.logout) + "</div>" + (st.msgSig ? "" : msgLine())) +
                 (s.app ? panel(6, t.ap.title, "<div class=\"bt\">" + btn("app-on", t.ap.on, s.app.on) + btn("app-off", t.ap.off, !s.app.on) + "</div>" + note(t.ap.note) +
                     (s.app.seen.length ? note(fill(t.ap.seen, {l: s.app.seen.join(", ")})) : "") + actvPart(s, t.ap)) : "") +
                 panel(6, E.lang, "<div class=\"bt\">" + btn("lang-cs", LANG_NAMES.cs.toUpperCase(), st.lang === "cs") + btn("lang-en", LANG_NAMES.en.toUpperCase(), st.lang === "en") + "</div>") +
@@ -4573,6 +4818,7 @@
                 st.chipSent = want;
                 if (v !== null) { st.voltSent = v; st.voltTarget = rail && v > rail + 13 ? v : 0; }
                 if (cmds.length) { manualSet(want); st.applyN = st.win ? st.win.n : 0; }
+                else if (fw) return fanChanged(); /* krok 246 */
             });
         }
         function plCmd(p) { return {url: "/api/v1/solarhash", body: {command: "sh-pools", parameter: p}}; }
@@ -4748,6 +4994,7 @@
             }).then(function () { return pname(rk, to, nm); }).then(function () { return op === "save" ? pname(rk, to + "t", null) : null; }).then(function () { auto(); st.profTab = -1; }), fill(E.pSaved, {n: to, m: E.mn[rk]}));
         }
         K.act = function (id) {
+            st.msgSig = /^sg-/.test(id); /* krok 245: where the answer is written */
             var t = T(), sh = "/api/v1/solarhash", s = st.s;
             if (id === "logout") sset("sh_last", "");
             if (id === "logout")
@@ -4849,8 +5096,10 @@
                 return act(write(sh, {command: "sh-tune", parameter: "ping"}).then(function () { manualSet(st.chipSent.slice()); }), t.ci.extended);
             if (id === "fan-use" && s && s.fan) { /* krok 78: the running mode's fan now (RAM) */
                 var ft = +val("shc-ft") || 0, fd = +val("shc-fd") || 0, rku = C.runSet(s);
+                var fcur = fanNow(s, rku);
                 st.fanForm = {target: ft, fixed: fd};
-                return act(write(sh, {command: "sh-fan", parameter: "use-" + (fd || "auto") + "-" + (ft || "def")}),
+                return act(write(sh, {command: "sh-fan", parameter: "use-" + (fd || "auto") + "-" + (ft || "def")})
+                    .then(function () { return ft !== fcur.target || fd !== fcur.fixed ? fanChanged() : null; }), /* krok 246 */
                     fill(t.te.useDone, {m: rku >= 0 ? t.ci.mn[rku] : "–"}));
             }
             if (id === "fan-save" && s && s.fan) {
@@ -4859,6 +5108,27 @@
                 var fc = SH.fanCommands(s.fan, want2);
                 return act(writes(fc.map(function (p) { return {url: sh, body: {command: "sh-fan", parameter: p}}; })));
             }
+            /* krok 242 (ADR-0103) */
+            if (id !== "sg-del" && st.sigSure) st.sigSure = 0;
+            if (id === "sg-copy") return copyText(C.SIG_SAY, function () { st.sigCopied = 1; render(); });
+            if (id === "sg-edit" || id === "sg-back") { st.sigEdit = id === "sg-edit"; st.msg = ""; st.forget = true; render(); return Promise.resolve(); }
+            if (id === "sg-pick") { st.sigPick = !st.sigPick; st.msg = ""; render(); return Promise.resolve(); }
+            if (id === "sg-del") {
+                if (!st.sigSure) { st.sigSure = 1; render(); return Promise.resolve(); }
+                st.sigSure = 0;
+                return act(write(sh, {command: "sh-signal", parameter: "del"}));
+            }
+            if (id === "sg-save") {
+                var G0 = T().sg, has = st.s && st.s.signal && st.s.signal.to, raw = val("shc-gk"), rawTo = val("shc-gt");
+                var gk = C.sigKey(raw), gt = C.sigTo(rawTo) || (rawTo.trim() ? "" : C.sigToIn(raw)), why = "";
+                if (!gk && (raw.trim() || !has)) why = G0.badKey;
+                else if (!gt && (rawTo.trim() || !has)) why = G0.badTo;
+                if (why) { st.msg = why; st.msgErr = true; render(); return Promise.resolve(); }
+                return act(write(sh, {command: "sh-signal", parameter: "set-" + (st.lang === "en" ? "en" : "cs") + "-" + C.hexUtf8(gt) + "-" + C.hexUtf8(gk) + "-" + C.hexUtf8(C.sigName(val("shc-gn")))}))
+                    .then(function () { if (!st.msgErr) { st.sigEdit = false; st.sigPick = true; sigWait(); render(); } });
+            }
+            var sgm = /^sg-(on|off|test|(?:end|heat|stop|chips|pool|guard|boot|block|err)-(?:on|off))$/.exec(id);
+            if (sgm) return act(write(sh, {command: "sh-signal", parameter: sgm[1]})).then(function () { if (id === "sg-test" && !st.msgErr) { sigWait(); render(); } });
             if (id === "health-clear") {
                 if (!st.healthSure) { st.healthSure = 1; render(); return Promise.resolve(); }
                 st.healthSure = 0;

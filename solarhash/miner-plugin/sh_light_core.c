@@ -10,6 +10,7 @@
 #include "miner_ipc.h"
 #include "sh_diary.h"
 #include "sh_light.h"
+#include "sh_signal.h"
 #include "sh_sound.h"
 #include "sh_quiet.h"
 #include "sh_tune.h"
@@ -219,6 +220,7 @@ void sh_app_result(const char *subcmd, int result) __attribute__((weak)); /* sh_
 /* krok 211: the diary; not linked in the tests of the light */
 #pragma weak sh_diary_look
 #pragma weak sh_diary_set
+#pragma weak sh_signal_look
 
 void sh_api_set_done(const char *subcmd, const char *args, int reads, int result)
 {
@@ -263,6 +265,8 @@ static void diary(const mc_api_stats *s, const sh_light_in *in, const sh_light_k
             l.pool_url = s->pool[i].url;
         }
     sh_diary_look(&l, now_ms);
+    if (sh_signal_look)
+        sh_signal_look(&l, now_ms);
 }
 
 void sh_light_core_tick(uint64_t now_ms)

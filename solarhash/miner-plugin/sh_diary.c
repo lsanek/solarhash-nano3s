@@ -350,6 +350,18 @@ void sh_diary_flush(void)
     pthread_mutex_unlock(&g_nm);
 }
 
+/* krok 241 (Libor 30. 12. 22:00: "tyhle zprávy jsem chtěl odstranit"): an open page of the Nano
+ * reads its data, the web server logs every read. What the owner changes is there as kind "set" */
+static int page_read(const char *p)
+{
+    const char *m = strstr(p, "miner_web: ");
+    if (!m)
+        return 0;
+    m += strlen("miner_web: ");
+    return (!strncmp(m, "REST sh-", 8) && strstr(m, " requested from /api/")) ||
+            (!strncmp(m, "file sh-", 8) && strstr(m, " downloaded from the web page"));
+}
+
 /* "[2026-12-29 10:00:00.000] [OP] mm_miner: text" -> "[OP] mm_miner: text"; 0 = not to be kept */
 static int log_line(const char *line, char *out, size_t cap)
 {
@@ -361,6 +373,8 @@ static int log_line(const char *line, char *out, size_t cap)
     }
     const char *m = strstr(p, ": ");
     if (!*p || (m && !strncmp(m + 2, "SolarHash", 9))) /* ours is there already */
+        return 0;
+    if (page_read(p))
         return 0;
     char        t[SH_DIARY_NOTE_CAP];
     const char *s = strstr(p, "workerpassword is "); /* Canaan's setpool */

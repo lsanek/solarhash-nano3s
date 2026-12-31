@@ -19,4 +19,7 @@
 int sh_tls_get(const char *host, int port, const char *path, const char *extra_pem, char *resp,
         size_t cap, size_t *len, const char **err);
 
+/* how long this thread waits for an answer, s; 0 = 10 */
+extern __thread int sh_tls_wait_s;
+
 #endif /* SH_TLS_H */

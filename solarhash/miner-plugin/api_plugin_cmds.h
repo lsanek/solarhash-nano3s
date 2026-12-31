@@ -148,7 +148,18 @@ mc_set_result sh_sv2_setter(uint16_t op, const char *args, const mc_api_stats *s
         size_t msgcap, void *ctx);
 int           sh_sv2_reads(const char *args);
 
-/* MC_API_SETTER_SECRET: the arguments hold a password (Wi-Fi, pool) and never go to the log */
+/* krok 240 "ascset|0,sh-flash": the wear of the flash, only reads (sh_flash.h, ADR-0102) */
+mc_set_result sh_flash_setter(uint16_t op, const char *args, const mc_api_stats *s, char *msg,
+        size_t msgcap, void *ctx);
+int           sh_flash_reads(const char *args);
+
+/* krok 242 "ascset|0,sh-signal[,..]": messages to Signal (sh_signal.h, ADR-0103) */
+mc_set_result sh_signal_setter(uint16_t op, const char *args, const mc_api_stats *s, char *msg,
+        size_t msgcap, void *ctx);
+int           sh_signal_reads(const char *args);
+
+/* MC_API_SETTER_SECRET: the arguments hold a password (Wi-Fi, pool) or a key (Signal) and never
+ * go to the log */
 #define API_PLUGIN_SETTERS(X) \
     X("sh-power", sh_power_setter, CTRL_OP_NONE, 0, NULL, sh_power_reads) \
     X("sh-fan", sh_fan_setter, CTRL_OP_SH_FAN, 0, NULL, sh_fan_reads) \
@@ -165,6 +176,8 @@ int           sh_sv2_reads(const char *args);
     X("sh-lic", sh_lic_setter, CTRL_OP_NONE, 0, NULL, sh_lic_reads) \
     X("sh-app", sh_app_setter, CTRL_OP_NONE, 0, NULL, sh_app_reads) \
     X("sh-split", sh_split_setter, CTRL_OP_NONE, 0, NULL, sh_split_reads) \
-    X("sh-sv2", sh_sv2_setter, CTRL_OP_NONE, 0, NULL, sh_sv2_reads)
+    X("sh-sv2", sh_sv2_setter, CTRL_OP_NONE, 0, NULL, sh_sv2_reads) \
+    X("sh-flash", sh_flash_setter, CTRL_OP_NONE, 0, NULL, sh_flash_reads) \
+    X("sh-signal", sh_signal_setter, CTRL_OP_NONE, MC_API_SETTER_SECRET, NULL, sh_signal_reads)
 
 #endif /* API_PLUGIN_CMDS_H */

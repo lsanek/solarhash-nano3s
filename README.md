@@ -4,9 +4,9 @@
 
 ## Download
 
-**[SolarHash 1.0.8 – ZIP (84 MB)](https://github.com/lsanek/solarhash-nano3s/raw/main/download/SolarHash-Nano3S-1.0.8.zip)**
+**[SolarHash 1.0.9 – ZIP (84 MB)](https://github.com/lsanek/solarhash-nano3s/raw/main/download/SolarHash-Nano3S-1.0.9.zip)**
 
-SHA-256: `a361a8c9da32c96a95423f5ca2cd77ae6b2e41fe29cca1d19f4f45a8b56bf53d`
+SHA-256: `7ff526d151c2c9506390e9e9b30dfcb9b2137829a40e922bcd297192d745cd2a`
 
 In the package: `MANUAL-EN.html` (read it first), `1-INSTALL-EN.bat`, `2-RESTORE-EN.bat` (back to the original firmware).
 
@@ -21,8 +21,9 @@ Web: [solarhash.cz](https://solarhash.cz/firmware-nano3s-en)
 | | “More TH/s” tuning: add 1–10 W per run, up to 168 W with a confirmed stronger supply |
 | Stratum V2, multiple pools and load splitting | |
 | fan, light, sounds, stats | |
+| Signal messages (via CallMeBot), memory wear indicator | |
 
-**Version 1.0.8.** Install at your own risk. Avalon Nano 3S only.
+**Version 1.0.9.** Install at your own risk. Avalon Nano 3S only.
 
 ## Source code
 
@@ -38,7 +39,7 @@ Comments in the code are in Czech.
 | Voltage, power and temperature safeties | `solarhash/miner-plugin/sh_tune_mm.c`, `sh_pover_mm.c`, `sh_fan_mm.c` |
 | Web page | `solarhash/web/` |
 
-The Nano connects only to the pools you enter, to `pool.ntp.org` (time) and, when mining on ckpool, to its public
+The Nano connects only to the pools you enter, to `pool.ntp.org` (time), to `signal.callmebot.com` if you turn on Signal messages, and, when mining on ckpool, to its public
 statistics. When buying the paid version also to `solarhash.cz` and `coinos.io`. The firmware takes no share of your mining.
 
 **Not included:** the per-chip tuning, a part of the paid version. `solarhash/miner-plugin/sh_ct_none.c` stands in its
@@ -72,7 +73,7 @@ Tests on a PC: `solarhash/run_tests.sh`.
 
 ## Česky
 
-**[Stáhnout SolarHash 1.0.8 – ZIP](https://github.com/lsanek/solarhash-nano3s/raw/main/download/SolarHash-Nano3S-1.0.8.zip)** (SHA-256 výše)
+**[Stáhnout SolarHash 1.0.9 – ZIP](https://github.com/lsanek/solarhash-nano3s/raw/main/download/SolarHash-Nano3S-1.0.9.zip)** (SHA-256 výše)
 
 V balíčku: `NAVOD.html` (přečtěte nejdřív), `1-INSTALACE.bat`, `2-NAVRAT-K-PUVODNIMU.bat`.
 
@@ -87,6 +88,7 @@ Web: [solarhash.cz](https://solarhash.cz/firmware-nano3s)
 | | ladění „Víc TH/s“: přidá 1–10 W na spuštění, se silnějším zdrojem až do 168 W |
 | Stratum V2, více poolů a rozdělení výkonu | |
 | ventilátor, světlo, zvuky, statistiky | |
+| zprávy na Signal (přes CallMeBot), ukazatel opotřebení paměti | |
 
 Instalace je na vlastní riziko. Pouze pro Avalon Nano 3S.
 
@@ -108,7 +110,7 @@ Každý si může zkontrolovat, co firmware dělá:
 | Pojistky napětí, příkonu a teploty | `solarhash/miner-plugin/sh_tune_mm.c`, `sh_pover_mm.c`, `sh_fan_mm.c` |
 | Webová stránka | `solarhash/web/` |
 
-Nano se připojuje jen na pooly, které zadáte, na `pool.ntp.org` (čas) a při těžbě na ckpool na jeho veřejnou
+Nano se připojuje jen na pooly, které zadáte, na `pool.ntp.org` (čas), po zapnutí zpráv na Signal na `signal.callmebot.com` a při těžbě na ckpool na jeho veřejnou
 statistiku. Při nákupu placené verze ještě na `solarhash.cz` a `coinos.io`. Žádný podíl z těžby si firmware nebere.
 
 #### Co tu není

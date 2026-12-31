@@ -49,6 +49,8 @@ function raw(o) {
         app: o.app ? msg(o.app) : null, /* krok 159 */
         split: o.split ? msg(o.split) : null, /* 0.9.0 */
         sv2: o.sv2 ? msg(o.sv2) : null, /* 0.10.0 */
+        flash: o.flash ? msg(o.flash) : null, /* ADR-0102 */
+        signal: o.signal ? msg(o.signal) : null, /* ADR-0103 */
         wnet: msg(o.wnet || "WNET[idle]")}; /* krok 92 */
 }
 /* 0.8.5: sh-profiles.json of mm_miner; the Boost carries the offsets of TUNE */
@@ -340,7 +342,7 @@ const ALLOWED = (/sh_ascset\[\] = \{([^}]*)\}/.exec(SHWEB)[1].match(/"sh-[a-z0-9
             if (url === "/api/v1/solarhash" && ALLOWED.indexOf(body.command) < 0 || o.refuseRead && body && body.command === o.refuseRead && !body.parameter)
                 return Promise.resolve({status: 400, ok: false, json: () => Promise.resolve({error: "command not allowed"})});
             if (url === "/api/v1/solarhash" && !body.parameter) {
-                const m = {"sh-power": r.power, "sh-tune": r.tune, "sh-fan": r.fan, "sh-health": r.health, "sh-net": r.net, "sh-light": r.light, "sh-sound": r.sound, "sh-wnet": r.wnet, "sh-app": r.app, "sh-split": r.split, "sh-sv2": r.sv2}[body.command];
+                const m = {"sh-power": r.power, "sh-tune": r.tune, "sh-fan": r.fan, "sh-health": r.health, "sh-net": r.net, "sh-light": r.light, "sh-sound": r.sound, "sh-wnet": r.wnet, "sh-app": r.app, "sh-split": r.split, "sh-sv2": r.sv2, "sh-flash": r.flash, "sh-signal": typeof o.signalNow === "function" ? msg(o.signalNow()) : r.signal}[body.command];
                 return m ? ok(m) : ok({STATUS: [{STATUS: "E", Msg: "unknown"}]});
             }
             if (body && body.command === "sh-bbox" && body.parameter === "list")
@@ -460,6 +462,28 @@ const ALLOWED = (/sh_ascset\[\] = \{([^}]*)\}/.exec(SHWEB)[1].match(/"sh-[a-z0-9
         const used = Array.from(new Set(SRC.match(/command: "(sh-[a-z]+)"/g).map(x => x.slice(10, -1))));
         assert.deepEqual(used.filter(c => ALLOWED.indexOf(c) < 0), [], "not allowed: " + used.filter(c => ALLOWED.indexOf(c) < 0));
         ["sh-power", "sh-tune", "sh-fan", "sh-health", "sh-net", "sh-wifi"].forEach(c => assert.ok(used.indexOf(c) >= 0, c));
+    });
+    await check("krok 240: the wear of the memory, a bar at the bottom of DEN · ZDRAVÍ", async () => {
+        const see = async (flash, lang) => {
+            const p = page({flash});
+            await p.K.refresh(true);
+            if (lang) await p.K.act("lang-" + lang);
+            const h = p.el.innerHTML;
+            assert.deepEqual(bad(h), []);
+            const dn = /<a href="#\/den" class="pd lk dn".*?<\/a>/.exec(h)[0];
+            assert.ok(/<div class="wear"/.test(dn) && dn.indexOf('class="wear"') > dn.lastIndexOf('class="gs1"'), "under what was there");
+            return dn;
+        };
+        let d = await see("FLASH[ec 431 life 60000 bad 3 ro 0]");
+        assert.ok(/>OPOTŘEBENÍ PAMĚTI</.test(d) && />0,7 %</.test(d) && /width:0\.7%/.test(d), d);
+        assert.ok(/smazán 431×/.test(d) && /60000 smazání/.test(d) && /Vadných bloků: 3 /.test(d), d);
+        assert.ok(/>&lt; 0,1 %<|>< 0,1 %</.test(await see("FLASH[ec 12 life 60000 bad 0 ro 0]")));
+        assert.ok(/>0,0 %</.test(await see("FLASH[ec 0 life 60000 bad 0 ro 0]")));
+        d = await see("FLASH[ec 45000 life 60000 bad 0 ro 0]"); assert.ok(/>75 %</.test(d) && /background:#ffb000/.test(d), d);
+        d = await see("FLASH[ec 90000 life 60000 bad 0 ro 0]"); assert.ok(/>100 %</.test(d) && /width:100\.0%/.test(d), d);
+        d = await see("FLASH[ec 431 life 60000 bad 3 ro 1]"); assert.ok(/NEZAPISUJE/.test(d) && !/0,7 %/.test(d), d);
+        d = await see("FLASH[ec 431 life 60000 bad 3 ro 0]", "en"); assert.ok(/>MEMORY WEAR</.test(d) && />0\.7 %</.test(d) && /erased 431×/.test(d), d);
+        for (const f of ["FLASH[-]", undefined]) { d = await see(f); assert.ok(/>–</.test(d) && !/<i style/.test(d), "not known: a dash, no number"); }
     });
     await check("Wi-Fi window shows the signal from sh-net", async () => {
         const p = page();
@@ -1848,6 +1872,60 @@ const ALLOWED = (/sh_ascset\[\] = \{([^}]*)\}/.exec(SHWEB)[1].match(/"sh-[a-z0-9
         assert.equal(shw(c).filter(x => /^sh-fan/.test(x))[0], "sh-fan use-60-def", shw(c).join(" | "));
         assert.ok(shw(c).indexOf("sh-fan use-60-def") < shw(c).indexOf("sh-tune chip-3-2"), "the fan first");
     });
+    await check("krok 246: a change of the fan alone starts the settling again, as the voltage or MHz do", async () => {
+        const fan = (p, tg, fx) => { p.inputs["shc-cft"] = {value: String(tg)}; p.inputs["shc-cfd"] = {value: String(fx)}; };
+        const mk = async (o, hash) => {
+            const clk = {t: new Date(2026, 11, 30, 23, 0, 0).getTime()}, est = JSON.parse(JSON.stringify(FIX)), hb = est.STATS[0].HBinfo.HB_0_Info;
+            const p = page(Object.assign({now: () => new Date(clk.t), estats: est}, o), hash || "#/cipy");
+            p.clk = clk; p.cd = {innerHTML: ""}; p.inputs["shc-cd"] = p.cd;
+            p.win = async ms => { clk.t += ms; hb.C_00_00[0] += 1000; await p.K.refresh(true); };
+            await p.K.refresh(true);
+            return p;
+        };
+        /* 1. nothing sent before: 5 min, nothing goes back by itself, no command to sh-tune */
+        const a = await mk({});
+        await a.win(10000); await a.win(300000); await a.win(300000);
+        await a.K.act("chips-manual"); fan(a, 0, 60); await a.K.act("chips-apply");
+        assert.deepEqual(shw(a).slice(-1), ["sh-fan use-60-def"]); assert.ok(!shw(a).some(x => /^sh-tune/.test(x)));
+        assert.ok(/Ustálení po změně: zbývá 5:00/.test(a.el.innerHTML) && !/vrátí za/.test(a.el.innerHTML), "5 min, no 15 min that would not be true");
+        assert.ok(/ještě z doby před změnou/.test(a.K.winHtml()) && /class="tiles old"/.test(a.el.innerHTML), "the values are from before the change");
+        a.clk.t += 61000; a.K.tick(); assert.ok(/zbývá 3:59/.test(a.cd.innerHTML), "it ticks");
+        a.clk.t += 240000; a.K.tick(); assert.ok(/Ustáleno/.test(a.cd.innerHTML));
+        fan(a, 85, 0); await a.K.act("chips-apply"); assert.ok(/zbývá 5:00/.test(a.el.innerHTML), "another change of the fan: again");
+        a.clk.t += 16 * 60000; a.K.tick(); assert.equal(a.cd.innerHTML, "", "after 15 min nothing");
+        /* 2. unsaved shifts run: the ping, both times again */
+        const b = await mk({});
+        await b.K.act("chips-manual"); fan(b, 0, 0); await b.K.act("chip-2-2"); await b.K.act("chips-apply");
+        const shifts = b.K.state.manualSent.slice();
+        b.clk.t += 6 * 60000; b.K.tick(); assert.ok(/Ustáleno/.test(b.cd.innerHTML) && /vrátí za 9:00/.test(b.cd.innerHTML));
+        fan(b, 0, 70); await b.K.act("chips-apply");
+        assert.deepEqual(shw(b).slice(-2), ["sh-fan use-70-def", "sh-tune ping"], "the 15 min in the Nano too");
+        assert.ok(/zbývá 5:00/.test(b.el.innerHTML) && /vrátí za 15:00/.test(b.el.innerHTML)); assert.deepEqual(b.K.state.manualSent, shifts, "the shifts stay");
+        /* 3. nothing changed: no new start */
+        const c = await mk({fan: FAN + " USE[2:70-def]"});
+        await c.K.act("chips-manual"); fan(c, 0, 70); await c.K.act("chips-apply");
+        assert.ok(!/Ustálení/.test(c.el.innerHTML) && !shw(c).length, "the same fan: nothing sent, nothing started");
+        /* 4. the fan and a chip together: one start, no ping */
+        const d = await mk({});
+        await d.K.act("chips-manual"); fan(d, 0, 60); await d.K.act("chip-2-2"); await d.K.act("chips-apply");
+        assert.ok(!sent(d).some(x => /ping/.test(x)) && /zbývá 5:00/.test(d.el.innerHTML) && /vrátí za 15:00/.test(d.el.innerHTML));
+        /* 5. the Teploty page changes the same fan */
+        const e = await mk({}, "#/teploty");
+        e.inputs["shc-ft"] = {value: "92"}; e.inputs["shc-fd"] = {value: "0"}; await e.K.act("fan-use"); assert.ok(!e.K.state.fanAt, "92 degC runs already: no start");
+        e.inputs["shc-ft"] = {value: "85"}; await e.K.act("fan-use");
+        e.K.state.view = "cipy"; await e.K.refresh(true); assert.ok(/zbývá 5:00/.test(e.el.innerHTML));
+        /* 6. the Nano refused the fan: nothing starts */
+        const f = await mk({refuse: "use-60-def"});
+        await f.K.act("chips-manual"); fan(f, 0, 60); await f.K.act("chips-apply"); assert.ok(!/Ustálení/.test(f.el.innerHTML) && !f.K.state.fanAt);
+        /* 7. editing a stored profile: 5 min again, it still never runs out */
+        const g = await mk({});
+        await g.K.act("prof-edit-1"); await g.K.refresh(true); g.clk.t += 6 * 60000; fan(g, 0, 75); await g.K.act("chips-apply");
+        assert.ok(/zbývá 5:00/.test(g.el.innerHTML) && !/vrátí za/.test(g.el.innerHTML), g.K.cdHtml());
+        /* 8. a reload of the page keeps it; ZAHODIT / another profile ends it; English */
+        const h = await mk({}); await h.K.act("chips-manual"); fan(h, 0, 60); await h.K.act("chips-apply");
+        assert.equal(h.store.sh_fan_at, String(h.clk.t)); await h.K.act("lang-en"); assert.ok(/Settling after the change: 5:00 left/.test(h.el.innerHTML));
+        await h.K.act("prof-use-3"); assert.equal(h.K.state.fanAt, 0); assert.equal(h.store.sh_fan_at, "");
+    });
     await check("krok 77: ZAHODIT NEULOŽENÉ – the stored profile back at once, with a countdown", async () => {
         let t = new Date(2026, 11, 11, 14, 0, 0).getTime();
         const p = page({now: () => new Date(t)}, "#/cipy");
@@ -2814,7 +2892,7 @@ const ALLOWED = (/sh_ascset\[\] = \{([^}]*)\}/.exec(SHWEB)[1].match(/"sh-[a-z0-9
         assert.equal(p.win.location.href, "/login.html");
     });
     await check("every data-a in every page has a handler", async () => {
-        const known = /^(logout|mail-(to|sub)|dy-(1|7|30|all|more)|crash(get)?-\d+|supply-(strong|orig|no)|lim-(up|down|save|no)|lang-(cs|en)|chips-(auto|manual|apply|reset|extend|discard|all--?2)|volt--?26|prof-(new|cancel|(use|edit|ren|renok|renno|drop|save)-[1-5])|pl-(add|ok|no|apply|(main|back|edit|del)-[0-7])|up-send|chip-\d+--?\d+|fan-save|fan-use|health-clear|usb-reset|ack|sl-(on|off|sched|nosched|exc-on|exc-off)|so-(on|off|test-(blk|warn|pov|caut)|(blk|warn|pov|caut)-(on|off))|wn-(join|keep|back)|led-(day|dark|save)|col-[0-9a-f]{6}|lamp-\d+|reboot|pw)$/;
+        const known = /^(logout|mail-(to|sub)|dy-(1|7|30|all|more)|crash(get)?-\d+|supply-(strong|orig|no)|lim-(up|down|save|no)|lang-(cs|en)|chips-(auto|manual|apply|reset|extend|discard|all--?2)|volt--?26|prof-(new|cancel|(use|edit|ren|renok|renno|drop|save)-[1-5])|pl-(add|ok|no|apply|(main|back|edit|del)-[0-7])|up-send|chip-\d+--?\d+|fan-save|fan-use|health-clear|usb-reset|ack|sg-(copy|pick|save|edit|back|del|test|on|off|(end|heat|stop|chips|pool|guard|boot|block|err)-(on|off))|sl-(on|off|sched|nosched|exc-on|exc-off)|so-(on|off|test-(blk|warn|pov|caut)|(blk|warn|pov|caut)-(on|off))|wn-(join|keep|back)|led-(day|dark|save)|col-[0-9a-f]{6}|lamp-\d+|reboot|pw)$/;
         for (const v of [""].concat(C.DETAIL)) {
             const p = page({}, v ? "#/" + v : "");
             await p.K.refresh(true);
@@ -3039,8 +3117,112 @@ const ALLOWED = (/sh_ascset\[\] = \{([^}]*)\}/.exec(SHWEB)[1].match(/"sh-[a-z0-9
             {text: "Těžba: Nejde se připojit k poolu 0 (pool.example:3333): Connection refused; zkouší se znovu", col: "warn"});
         assert.equal(C.canaan("[OP] core_miner: API setting sh-fan accepted (code 0: ok)", true).text, "Těžba: Nastavení sh-fan: přijato (kód 0: v pořádku)");
         assert.equal(C.canaan("[INFO] asic_miner: board 0 asic 3: set PLL freq 462/462/462/462", true).text, "Čipy: Deska 0, čip 3: nastavena frekvence 462/462/462/462 MHz");
+        assert.equal(C.canaan("[WARN] miner_web: REST /api/v1/solarhash refused: not logged in", true).text, "Stránka Nana: Požadavek /api/v1/solarhash odmítnut: nepřihlášeno");
+        assert.equal(C.canaan("[INFO] miner_web: REST workmode requested from /api/v1/mode", true).text, "Stránka Nana: Povel ze stránky: workmode");
+        assert.equal(C.canaan("[INFO] miner_web: web login", false).text, "Web page: web login");
+        /* krok 241: the reads of an open page are gone, also from the records of 1.0.7 and 1.0.8 */
+        const L = ["REST sh-sv2 requested from /api/v1/solarhash", "REST sh-tune requested from /api/v1/solarhash", "file sh-pool.json downloaded from the web page", "file sh-diary-12.csv downloaded from the web page",
+            "REST workmode requested from /api/v1/mode", "file miner.log downloaded from the web page", "web login"].map((x, i) => "E;aa;" + (1798000000 + i) + ";" + (100 + i) + ";log;[INFO] miner_web: " + x);
+        L.push("E;aa;1798000009;109;set;ok sh-tune boost-on");
+        const dd = C.parseDiary([L.join("\n") + "\n"]);
+        assert.deepEqual(dd.e.map(x => x.kind + x.d.replace(/^.*miner_web: /, " ")).sort(), ["log REST workmode requested from /api/v1/mode", "log file miner.log downloaded from the web page", "log web login", "setok sh-tune boost-on"]);
+        assert.ok(C.dropReads(L.join("\n")).split("\n").length === 4 && C.dropReads("a\nb\n") === "a\nb\n", "the saved file too");
         assert.deepEqual(C.canaan("[ERR] mm_miner: something new 5", true), {text: "Řízení Nana (anglicky): something new 5", col: "bad"});
         assert.equal(C.canaan("=== avalon-miner start ===", true).text, "Nano (anglicky): === avalon-miner start ===");
+    });
+
+    await check("krok 242 (ADR-0103): messages to Signal – setup in three steps, the choice, the result", async () => {
+        const NEW = "SIGNAL[off] TO[] EV[7f] END[1] LAST[- 0] NAME[]", SET = "SIGNAL[on] TO[222] EV[7e] END[1] LAST[ok 1796994000] NAME[Dilna]";
+        assert.equal(C.parseSignal({STATUS: [{STATUS: "E", Msg: "unknown"}]}), null);
+        const g = C.parseSignal({STATUS: [{STATUS: "I", Msg: SET}]});
+        assert.deepEqual([g.on, g.to, g.ev.heat, g.ev.stop, g.ev.block, g.ev.err, g.end, g.last, g.at, g.name], [true, "222", false, true, true, false, true, "ok", 1796994000, "Dilna"]);
+        assert.equal(C.parseSignal({STATUS: [{STATUS: "I", Msg: "SIGNAL[on] TO[222] EV[ff] END[0] LAST[no answer 5] NAME[]"}]}).last, "no answer");
+        /* what the bot can answer */
+        [["1234567", "1234567"], ["  abC123 ", "abC123"], ["API Activated for your phone number. Your APIKEY is 123456", "123456"], ["Your apikey is: 987654.", "987654"],
+            ["API key = 55512", "55512"], ["You can now send messages using the API.\nhttps://signal.callmebot.com/signal/send.php?phone=+420777111222&apikey=445566&text=This+is+a+test", "445566"],
+            ["hello", ""], ["", ""], ["Your apikey is", ""], ["I allow callmebot to send me messages", ""]].forEach(x => assert.equal(C.sigKey(x[0]), x[1], x[0]));
+        [["+420 777 111 222", "+420777111222"], ["00420777111222", "+420777111222"], ["+44 (7700) 900-123", "+447700900123"], ["777111222", ""], ["+420", ""], ["abc", ""],
+            ["25A7D32B-0c51-44d8-b11b-c5bc73294abc", "25a7d32b-0c51-44d8-b11b-c5bc73294abc"]].forEach(x => assert.equal(C.sigTo(x[0]), x[1], x[0]));
+        assert.equal(C.sigToIn("send.php?phone=+420777111222&apikey=1"), "+420777111222");
+        assert.equal(C.sigToIn("send.php?phone=25a7d32b-0c51-44d8-b11b-c5bc73294abc&apikey=1"), "25a7d32b-0c51-44d8-b11b-c5bc73294abc");
+        assert.equal(C.sigToIn("Your apikey is 123456. Use 25A7D32B-0c51-44d8-b11b-c5bc73294abc instead of the phone."), "25a7d32b-0c51-44d8-b11b-c5bc73294abc", "krok 244: the code of the account anywhere");
+        assert.equal(C.sigToIn("Your apikey is 123456"), "");
+        assert.equal(C.sigName(" Dílna č. 1 <b> "), "Dilna c. 1 b");
+        /* an older firmware: nothing */
+        const old = page({}, "#/system"); await old.K.refresh(true);
+        assert.ok(!/SIGNAL/.test(old.el.innerHTML));
+        /* not set yet */
+        const p = page({signal: NEW}, "#/system"); await p.K.refresh(true);
+        assert.ok(/NENASTAVENO/.test(p.el.innerHTML) && /data-a="sg-edit"[^>]*>NASTAVIT</.test(p.el.innerHTML) && !/Naskenujte/.test(p.el.innerHTML), "krok 245: closed, a button opens it");
+        assert.ok(p.el.innerHTML.indexOf("NAPIŠTE NÁM") > 0 && p.el.innerHTML.indexOf("NAPIŠTE NÁM") < p.el.innerHTML.indexOf("ZPRÁVY NA SIGNAL"), "under the e-mail");
+        await p.K.act("sg-edit");
+        const h = p.el.innerHTML;
+        assert.ok(/1\. Naskenujte/.test(h) && /2\. Pošlete/.test(h) && /3\. Vložte/.test(h) && /<svg[^>]*aria-label="QR"/.test(h) && /I allow callmebot to send me messages/.test(h), "three steps");
+        assert.ok(/href="https:\/\/signal\.me\/#p\/\+34644527488"/.test(h) && /\+34 644 52 74 88/.test(h) && !bad(h).length);
+        const inp = (q, k, t, n) => { q.inputs["shc-gk"] = {value: k}; q.inputs["shc-gt"] = {value: t}; q.inputs["shc-gn"] = {value: n}; };
+        inp(p, "ahoj", "+420777111222", ""); await p.K.act("sg-save");
+        assert.ok(/není klíč/.test(p.el.innerHTML) && !p.n.writes().length, "no key: said, nothing sent");
+        inp(p, "Your APIKEY is 123456", "777111222", ""); await p.K.act("sg-save");
+        assert.ok(/i s předvolbou, třeba/.test(p.el.innerHTML) && !p.n.writes().length, "no country code");
+        inp(p, "Your APIKEY is 123456", "+420 777 111 222", "Dílna"); await p.K.act("sg-save");
+        const hex = x => Buffer.from(x).toString("hex");
+        assert.deepEqual(shw(p).filter(x => /sh-signal/.test(x)), ["sh-signal set-cs-" + hex("+420777111222") + "-" + hex("123456") + "-" + hex("Dilna")]);
+        /* the number from the pasted link, in English */
+        const e = page({signal: NEW}, "#/system"); e.K.state.lang = "en"; await e.K.refresh(true); await e.K.act("sg-edit");
+        assert.ok(/Scan the code/.test(e.el.innerHTML) && !bad(e.el.innerHTML).length);
+        inp(e, "https://signal.callmebot.com/signal/send.php?phone=+447700900123&apikey=445566&text=x", "", ""); await e.K.act("sg-save");
+        assert.deepEqual(shw(e).filter(x => /sh-signal/.test(x)), ["sh-signal set-en-" + hex("+447700900123") + "-" + hex("445566") + "-"]);
+        /* krok 244: the number hidden in Signal – the code, the number never typed */
+        const u = page({signal: NEW}, "#/system"); await u.K.refresh(true); await u.K.act("sg-edit");
+        assert.ok(/nechte v Signalu skryté/.test(u.el.innerHTML));
+        inp(u, "Your APIKEY is 123456 and your ID is 25a7d32b-0c51-44d8-b11b-c5bc73294abc", "", ""); await u.K.act("sg-save");
+        assert.deepEqual(shw(u).filter(x => /sh-signal/.test(x)), ["sh-signal set-cs-" + hex("25a7d32b-0c51-44d8-b11b-c5bc73294abc") + "-" + hex("123456") + "-"]);
+        /* set: the choice */
+        const q = page({signal: SET, now: () => new Date(1796994000000 + 60000)}, "#/system"); await q.K.refresh(true);
+        assert.ok(!/sg-heat-/.test(q.el.innerHTML)); await q.K.act("sg-pick");
+        const s = q.el.innerHTML;
+        assert.ok(/končí na 222/.test(s) && /Poslední zpráva odešla v \d\d:\d\d\./.test(s) && !/Naskenujte/.test(s) && !bad(s).length);
+        assert.ok(/class="b on" data-a="sg-heat-off"/.test(s) && /class="b on" data-a="sg-pool-on"/.test(s) && /class="b on" data-a="sg-err-off"/.test(s) && /class="b on" data-a="sg-end-on"/.test(s));
+        for (const k of C.SIG.concat("end")) for (const v of ["on", "off"]) await q.K.act("sg-" + k + "-" + v);
+        await q.K.act("sg-off"); await q.K.act("sg-on");
+        assert.deepEqual(shw(q).filter(x => /sh-signal/.test(x)), [].concat(...C.SIG.concat("end").map(k => ["sh-signal " + k + "-on", "sh-signal " + k + "-off"]), ["sh-signal off", "sh-signal on"]));
+        await q.K.act("sg-del");
+        assert.ok(/Opravdu smazat/.test(q.el.innerHTML) && !shw(q).some(x => /signal del/.test(x)), "asked first");
+        await q.K.act("sg-del");
+        assert.equal(shw(q).slice(-1)[0], "sh-signal del");
+        await q.K.act("sg-edit");
+        assert.ok(/Naskenujte/.test(q.el.innerHTML) && /data-a="sg-back"/.test(q.el.innerHTML) && /zůstane uložené/.test(q.el.innerHTML));
+        inp(q, "", "", "Sklep"); await q.K.act("sg-save");
+        assert.equal(shw(q).slice(-1)[0], "sh-signal set-cs---" + hex("Sklep"), "only the name");
+        assert.ok(/data-a="sg-heat-on"/.test(q.el.innerHTML), "after the setup the choice is open");
+        /* the message once, where the click was */
+        const twice = x => (x.match(/class="msg/g) || []).length;
+        inp(p, "ahoj", "", ""); await p.K.act("sg-save"); assert.equal(twice(p.el.innerHTML), 1);
+        /* the main page: the state */
+        for (const [m, w] of [[NEW, "NENASTAVENO"], [SET, "ZAPNUTO"], [SET.replace("[on]", "[off]"), "VYPNUTO"], [SET.replace("ok 1", "refused 1"), "NEODCHÁZEJÍ"], [SET.replace("ok 1", "wait 1"), "ZAPNUTO"]]) {
+            const y = page({signal: m}, ""); await y.K.refresh(true);
+            const tile = y.el.innerHTML.slice(y.el.innerHTML.indexOf('href="#/system"'));
+            assert.ok(new RegExp("Zprávy na Signal</span><b[^>]*>" + w + "<").test(tile), w);
+        }
+        assert.ok(!/Zprávy na Signal/.test(await (async () => { const y = page({}, ""); await y.K.refresh(true); return y.el.innerHTML; })()), "an older firmware: no line");
+        const al = page({signal: SET}, "#/vystrahy"); await al.K.refresh(true); assert.ok(!/SIGNAL/.test(al.el.innerHTML), "not among the alerts any more");
+        /* the test and its result */
+        let n = 0;
+        const w = page({signal: SET, signalNow: () => SET.replace("ok 1796994000", n++ < 3 ? "wait 0" : "refused 1796994000"), now: () => new Date(1796994000000 + 60000)}, "#/system");
+        await w.K.refresh(true); await w.K.act("sg-test"); await settle();
+        for (let i = 0; i < 20; i++) await settle();
+        assert.equal(shw(w).slice(-1)[0], "sh-signal test");
+        assert.ok(/CallMeBot zprávu odmítl/.test(w.el.innerHTML) && w.K.state.sigN === 0 && !w.K.state.sigEnd, "read until the result is known");
+        const v = page({signal: SET.replace("ok 1796994000", "wait 0"), now: () => new Date(1796994000000)}, "#/system");
+        await v.K.refresh(true); v.K.state.sigEnd = 1796994000000 + 30000; await v.K.refresh(true);
+        assert.ok(/Posílám zprávu na Signal, nejdéle 0:30/.test(v.el.innerHTML), "counts down");
+        for (const [x, t] of [["connect", /nedostalo na internet/], ["dns", /nedostalo na internet/], ["tls verify", /spojení s CallMeBot se nepovedlo/], ["no answer", /mohla přijít/], ["busy", /přetížený/], ["-", /Zatím se nic/]]) {
+            const y = page({signal: SET.replace("ok 1796994000", x + " 1796994000")}, "#/system"); await y.K.refresh(true);
+            assert.ok(t.test(y.el.innerHTML), x);
+        }
+        assert.equal(C.logText("SolarHash signal: message not sent (refused)"), "Signal: zpráva neodeslána (odmítnuto)");
+        assert.equal(C.logText("SolarHash signal: message not sent (tls verify)"), "Signal: zpráva neodeslána (neověřený certifikát)");
+        assert.equal(C.logText("SolarHash signal: message sent"), "Signal: zpráva odeslána");
     });
 
     console.log((fails ? "test_sh_cockpit: " + fails + " FAIL" : "test_sh_cockpit: 0 FAIL") + " (" + oks + " ok)");

@@ -22,7 +22,8 @@ target_sources(core_miner PRIVATE ${CMAKE_CURRENT_LIST_DIR}/sh_power.c
     ${CMAKE_CURRENT_LIST_DIR}/sh_light_core.c ${CMAKE_CURRENT_LIST_DIR}/sh_pname.c
     ${CMAKE_CURRENT_LIST_DIR}/sh_pname_core.c ${CMAKE_CURRENT_LIST_DIR}/sh_bbox_core.c
     ${CMAKE_CURRENT_LIST_DIR}/sh_wnet.c ${CMAKE_CURRENT_LIST_DIR}/sh_wnet_core.c
-    ${CMAKE_CURRENT_LIST_DIR}/sh_app.c
+    ${CMAKE_CURRENT_LIST_DIR}/sh_app.c ${CMAKE_CURRENT_LIST_DIR}/sh_flash.c
+    ${CMAKE_CURRENT_LIST_DIR}/sh_signal.c ${CMAKE_CURRENT_LIST_DIR}/sh_signal_core.c
     ${CMAKE_CURRENT_LIST_DIR}/sh_split.c ${CMAKE_CURRENT_LIST_DIR}/sh_split_core.c
     ${CMAKE_CURRENT_LIST_DIR}/sh_pstat.c ${CMAKE_CURRENT_LIST_DIR}/sh_pstat_core.c
     ${CMAKE_CURRENT_LIST_DIR}/sh_sv2.c ${CMAKE_CURRENT_LIST_DIR}/sh_sv2_core.c

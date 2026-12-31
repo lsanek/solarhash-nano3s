@@ -586,8 +586,8 @@
             var m = st && st.STATUS !== "E" && /LIC\[(on|off)\] STATE\[([a-z]+)\] MIN\[(\d+)\](?: ID\[([0-9a-f]{8})\])?/.exec(st.Msg || "");
             return m ? {unlocked: m[1] === "on", state: m[2], min: +m[3], id: m[4] || ""} : null;
         },
-        /* QR code (ISO/IEC 18004) of an alphanumeric text, error correction M: rows of booleans.
-           Only what a Lightning invoice in capitals needs; every version is checked by a decoder. */
+        /* QR code (ISO/IEC 18004), error correction M: rows of booleans. A Lightning invoice in capitals
+           goes as alphanumeric, krok 242: a link in small letters as bytes (printable ASCII); checked by a decoder. */
         qr: function (text) {
             var ALNUM = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:";
             var ECC = [10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26,
@@ -595,20 +595,27 @@
             var BLK = [1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16,
                        17, 17, 18, 20, 21, 23, 25, 26, 28, 29, 31, 33, 35, 37, 38, 40, 43, 45, 47, 49];
             var i, j, k, x, y, v, raw, ndata, bits = [];
-            for (i = 0; i < text.length; i++) if (ALNUM.indexOf(text.charAt(i)) < 0) return null;
+            var bytes = false;
+            for (i = 0; i < text.length; i++) {
+                if (text.charCodeAt(i) < 32 || text.charCodeAt(i) > 126) return null;
+                if (ALNUM.indexOf(text.charAt(i)) < 0) bytes = true;
+            }
             function push(val, n) { for (var b = n - 1; b >= 0; b--) bits.push((val >>> b) & 1); }
             for (v = 1; v <= 40; v++) {
                 raw = (16 * v + 128) * v + 64;
                 if (v >= 2) { k = Math.floor(v / 7) + 2; raw -= (25 * k - 10) * k - 55; if (v >= 7) raw -= 36; }
                 ndata = Math.floor(raw / 8) - ECC[v - 1] * BLK[v - 1];
-                var cc = v <= 9 ? 9 : v <= 26 ? 11 : 13;
-                if (4 + cc + 11 * Math.floor(text.length / 2) + 6 * (text.length % 2) <= ndata * 8) break;
+                var cc = bytes ? (v <= 9 ? 8 : 16) : v <= 9 ? 9 : v <= 26 ? 11 : 13;
+                if (4 + cc + (bytes ? 8 * text.length : 11 * Math.floor(text.length / 2) + 6 * (text.length % 2)) <= ndata * 8) break;
             }
             if (v > 40) return null;
-            push(2, 4);
-            push(text.length, v <= 9 ? 9 : v <= 26 ? 11 : 13);
-            for (i = 0; i + 1 < text.length; i += 2) push(ALNUM.indexOf(text.charAt(i)) * 45 + ALNUM.indexOf(text.charAt(i + 1)), 11);
-            if (text.length % 2) push(ALNUM.indexOf(text.charAt(text.length - 1)), 6);
+            push(bytes ? 4 : 2, 4);
+            push(text.length, cc);
+            if (bytes) for (i = 0; i < text.length; i++) push(text.charCodeAt(i), 8);
+            else {
+                for (i = 0; i + 1 < text.length; i += 2) push(ALNUM.indexOf(text.charAt(i)) * 45 + ALNUM.indexOf(text.charAt(i + 1)), 11);
+                if (text.length % 2) push(ALNUM.indexOf(text.charAt(text.length - 1)), 6);
+            }
             push(0, Math.min(4, ndata * 8 - bits.length));
             while (bits.length % 8) bits.push(0);
             for (i = 0; bits.length < ndata * 8; i++) push(i % 2 ? 0x11 : 0xEC, 8);

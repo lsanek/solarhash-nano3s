@@ -56,6 +56,8 @@ solarhash/
 │   ├── sh_fan_args.c         B: řídicí operace sh-fan (mc_ctrl_args: core i mm)
 │   ├── sh_fan_core.c         B: ascset sh-fan v core_miner (čtení, předání do mm)
 │   ├── sh_fan_mm.c           B: mm_miner – uložení, regulátor na nejteplejší čip (ADR-0008)
+│   ├── sh_flash.c            opotřebení paměti (sh-flash, jen čtení, ADR-0102)
+│   ├── sh_signal.c / _core.c zprávy na Signal přes CallMeBot (sh-signal, ADR-0103)
 │   ├── sh_net.c              Wi-Fi Nana (sh-net, jen čtení)
 │   ├── sh_tune*.c            ladění napětí/frekvence, profil Boost, razítko pro autotest (ADR-0012, 0016)
 │   ├── sh_ct.c, sh_ct_run.c  ladění po čipech – rozhodování a běh (ADR-0051, 0053)

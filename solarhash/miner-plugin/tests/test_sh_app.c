@@ -99,9 +99,9 @@ int main(void)
           "ascset|0,softon,1:1766500000", "ascset|0,reboot,0",
           "{\"command\":\"ascset\",\"parameter\":\"0,workmode,set,2\"}" };
     static const char *const never[] = { "ascset|0,sh-tune,boost-on", "ascset|0,sh-app,on",
-        "ascset|0,sh-app,restore-activation", "ascset|0,sh-lic,cancel", "ascset|0,sh-wnet,keep",
-        "ascset|0,wallpaper,none", "ascset|0,reboot_web,0", "ascset|0,fan-spd,50",
-        "ascset|0,xx\"]|y,1" };
+        "ascset|0,sh-app,restore-activation", "ascset|0,sh-lic,cancel", "ascset|0,sh-signal,test",
+        "ascset|0,sh-wnet,keep", "ascset|0,wallpaper,none", "ascset|0,reboot_web,0",
+        "ascset|0,fan-spd,50", "ascset|0,xx\"]|y,1" };
     char                     msg[128];
     int                      bad = 0;
 
